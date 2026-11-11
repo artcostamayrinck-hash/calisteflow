@@ -10,10 +10,17 @@
  * - Não recarrega o app no meio de um treino ativo (skipWaiting só sob comando do usuário)
  */
 
-const CACHE_NAME = 'calisteflow-v4.2.0';
+const CACHE_NAME = 'calisteflow-v4.3.0';
 
-// Lista de arquivos fundamentais para inicialização offline no escopo /calisteflow/
+// Lista de arquivos fundamentais para inicialização offline nos escopos / e /calisteflow/
 const PRECACHE_ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/favicon.ico?v=4',
+  '/logo.png',
+  '/robots.txt',
+  '/sitemap.xml',
   '/calisteflow/',
   '/calisteflow/index.html',
   '/calisteflow/manifest.json',

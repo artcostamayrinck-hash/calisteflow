@@ -24,6 +24,7 @@ import {
   type BackupValidationResult,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
+import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface BackupRestoreModalProps {
   isOpen: boolean;
@@ -42,6 +43,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [autoBackups, setAutoBackups] = useState(getAutomaticDataBackups);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useBodyScrollLock(isOpen, onClose);
 
   if (!isOpen) return null;
 

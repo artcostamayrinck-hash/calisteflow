@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
 import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords } from '../../utils/storage';
 import { calculateUserGamificationProfile } from '../../utils/gamificationStorage';
@@ -30,22 +30,45 @@ import {
   LayoutGrid,
   UserCheck,
   Wand2,
+  Sliders,
 } from 'lucide-react';
 import { GuidedJourneyCard } from '../retention/GuidedJourneyCard';
-import { StrengthRadarModal } from '../assessment/StrengthRadarModal';
-import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
-import { ProgressionHubModal } from '../progression/ProgressionHubModal';
-import { InstallGuideModal } from '../pwa/InstallGuideModal';
-import { BackupRestoreModal } from '../pwa/BackupRestoreModal';
 import { ThemeSelector } from '../layout/ThemeSelector';
 import {
-  DashboardCustomizerModal,
   getDashboardConfig,
   type DashboardModuleConfig,
 } from './DashboardCustomizerModal';
-import { TrainingProfileModal } from '../profile/TrainingProfileModal';
-import { WorkoutGeneratorModal } from '../workout/WorkoutGeneratorModal';
+import { isFeatureEnabled } from '../../utils/featureFlags';
 import type { WorkoutSession, ActiveWorkoutBackup } from '../../types';
+
+// Code Splitting / Lazy Loading de Modais Secundários (Fase 6 Performance)
+const ProgressionHubModal = lazy(() =>
+  import('../progression/ProgressionHubModal').then(m => ({ default: m.ProgressionHubModal }))
+);
+const FeatureFlagsModal = lazy(() =>
+  import('../settings/FeatureFlagsModal').then(m => ({ default: m.FeatureFlagsModal }))
+);
+const WorkoutGeneratorModal = lazy(() =>
+  import('../workout/WorkoutGeneratorModal').then(m => ({ default: m.WorkoutGeneratorModal }))
+);
+const TrainingProfileModal = lazy(() =>
+  import('../profile/TrainingProfileModal').then(m => ({ default: m.TrainingProfileModal }))
+);
+const BackupRestoreModal = lazy(() =>
+  import('../pwa/BackupRestoreModal').then(m => ({ default: m.BackupRestoreModal }))
+);
+const InstallGuideModal = lazy(() =>
+  import('../pwa/InstallGuideModal').then(m => ({ default: m.InstallGuideModal }))
+);
+const StrengthRadarModal = lazy(() =>
+  import('../assessment/StrengthRadarModal').then(m => ({ default: m.StrengthRadarModal }))
+);
+const StyleComparisonGalleryModal = lazy(() =>
+  import('../visuals/figure/StyleComparisonGalleryModal').then(m => ({ default: m.StyleComparisonGalleryModal }))
+);
+const DashboardCustomizerModal = lazy(() =>
+  import('./DashboardCustomizerModal').then(m => ({ default: m.DashboardCustomizerModal }))
+);
 
 interface HomeViewProps {
   stats: WorkoutStats;
@@ -109,6 +132,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showStrengthRadar, setShowStrengthRadar] = useState(false);
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [showFeatureFlagsModal, setShowFeatureFlagsModal] = useState(false);
 
   // Fase 4: Perfil de Gamificação (Níveis, XP, Conquistas)
   const userGamifProfile = useMemo(
@@ -1213,53 +1237,87 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <span>Feedback & Erros</span>
           </button>
         )}
-      </div>
-      {/* D13, D14, D18: Modais Interativos */}
-      {showStrengthRadar && <StrengthRadarModal onClose={() => setShowStrengthRadar(false)} />}
-      {showSkillTree && (
-        <ProgressionHubModal
-          isOpen={showSkillTree}
-          onClose={() => setShowSkillTree(false)}
-          stats={stats}
-          history={history}
-          personalRecords={getPersonalRecords()}
-          onStartRoutine={onStartRoutine}
-          onOpenExerciseDetails={() => {
-            setShowSkillTree(false);
-            onNavigateTo('exercises');
+
+        <span className="text-white/10">•</span>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([20]);
+            setShowFeatureFlagsModal(true);
           }}
-        />
-      )}
-      {showInstallGuide && <InstallGuideModal onClose={() => setShowInstallGuide(false)} />}
-      {showStyleComparison && (
-        <StyleComparisonGalleryModal
-          isOpen={showStyleComparison}
-          onClose={() => setShowStyleComparison(false)}
-        />
-      )}
-      {showBackupRestoreModal && (
-        <BackupRestoreModal
-          isOpen={showBackupRestoreModal}
-          onClose={() => setShowBackupRestoreModal(false)}
-        />
-      )}
-      <DashboardCustomizerModal
-        isOpen={showCustomizerModal}
-        onClose={() => setShowCustomizerModal(false)}
-        config={dashboardConfig}
-        onChange={setDashboardConfig}
-      />
-      {/* Fase 2: Perfil do Praticante & Gerador Inteligente */}
-      <TrainingProfileModal
-        isOpen={showProfileModal}
-        onClose={() => setShowProfileModal(false)}
-      />
-      <WorkoutGeneratorModal
-        isOpen={showGeneratorModal}
-        onClose={() => setShowGeneratorModal(false)}
-        onStartRoutine={onStartRoutine}
-        history={history}
-      />
+          className="text-slate-400 hover:text-purple-400 font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+          title="Configurações e Feature Flags"
+        >
+          <Sliders className="w-3.5 h-3.5" />
+          <span>Flags</span>
+        </button>
+      </div>
+
+      <div className="text-center pt-2 pb-6 text-[11px] text-slate-500 font-mono tracking-tight">
+        CalisteFlow v4.3.0 • Plataforma Local-First de Calistenia • 100% Offline
+      </div>
+
+      {/* D13, D14, D18: Modais Interativos com Carregamento sob Demanda */}
+      <Suspense fallback={null}>
+        {showStrengthRadar && <StrengthRadarModal onClose={() => setShowStrengthRadar(false)} />}
+        {showSkillTree && isFeatureEnabled('skillTree') && (
+          <ProgressionHubModal
+            isOpen={showSkillTree}
+            onClose={() => setShowSkillTree(false)}
+            stats={stats}
+            history={history}
+            personalRecords={getPersonalRecords()}
+            onStartRoutine={onStartRoutine}
+            onOpenExerciseDetails={() => {
+              setShowSkillTree(false);
+              onNavigateTo('exercises');
+            }}
+          />
+        )}
+        {showInstallGuide && <InstallGuideModal onClose={() => setShowInstallGuide(false)} />}
+        {showStyleComparison && (
+          <StyleComparisonGalleryModal
+            isOpen={showStyleComparison}
+            onClose={() => setShowStyleComparison(false)}
+          />
+        )}
+        {showBackupRestoreModal && (
+          <BackupRestoreModal
+            isOpen={showBackupRestoreModal}
+            onClose={() => setShowBackupRestoreModal(false)}
+          />
+        )}
+        {showFeatureFlagsModal && (
+          <FeatureFlagsModal
+            isOpen={showFeatureFlagsModal}
+            onClose={() => setShowFeatureFlagsModal(false)}
+          />
+        )}
+        {showCustomizerModal && (
+          <DashboardCustomizerModal
+            isOpen={showCustomizerModal}
+            onClose={() => setShowCustomizerModal(false)}
+            config={dashboardConfig}
+            onChange={setDashboardConfig}
+          />
+        )}
+        {/* Fase 2: Perfil do Praticante & Gerador Inteligente */}
+        {showProfileModal && (
+          <TrainingProfileModal
+            isOpen={showProfileModal}
+            onClose={() => setShowProfileModal(false)}
+          />
+        )}
+        {showGeneratorModal && (
+          <WorkoutGeneratorModal
+            isOpen={showGeneratorModal}
+            onClose={() => setShowGeneratorModal(false)}
+            onStartRoutine={onStartRoutine}
+            history={history}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

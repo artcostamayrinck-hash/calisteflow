@@ -59,7 +59,7 @@ export const saveRoutines = (routines: Routine[]): void => {
   try {
     localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(routines));
     // Assíncrono para IndexedDB
-    routines.forEach(r => idbStorage.put('routines', r).catch(() => {}));
+    routines.forEach(r => idbStorage.put('routines', r).catch(() => { }));
   } catch (error) {
     console.error('Failed to save routines to storage:', error);
   }
@@ -117,7 +117,7 @@ export const saveWorkoutSession = (session: WorkoutSession): WorkoutSession[] =>
     const updated = [session, ...current];
     localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
     // Persistência assíncrona robusta no IndexedDB
-    idbStorage.put('sessions', session).catch(() => {});
+    idbStorage.put('sessions', session).catch(() => { });
     return updated;
   } catch (error) {
     console.error('Failed to save workout session to storage:', error);
@@ -131,7 +131,7 @@ export const deleteWorkoutSession = (sessionId: string): WorkoutSession[] => {
     const updated = current.filter(s => s.id !== sessionId);
     localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
     // Exclui também do IndexedDB
-    idbStorage.delete('sessions', sessionId).catch(() => {});
+    idbStorage.delete('sessions', sessionId).catch(() => { });
     return updated;
   } catch (error) {
     console.error('Failed to delete workout session:', error);
@@ -805,6 +805,10 @@ export interface FullBackupBundle {
   recents?: string[];
   strengthAssessments?: StrengthAssessment[];
   skillTreeProgress?: Record<string, SkillStatus>;
+  skillsProgressV2?: Record<string, unknown>;
+  programsEnrollments?: unknown[];
+  achievementsCache?: Record<string, unknown>;
+  challenges?: unknown[];
   settings?: AppSettings;
 }
 
@@ -835,6 +839,38 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
     recents: getRecentExerciseIds(),
     strengthAssessments: getStrengthAssessments(),
     skillTreeProgress: getSkillTreeProgress(),
+    skillsProgressV2: (() => {
+      try {
+        const raw = localStorage.getItem('calistheflow_skills_progress_v2');
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
+    programsEnrollments: (() => {
+      try {
+        const raw = localStorage.getItem('calistheflow_programs_enrollments_v1');
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
+    achievementsCache: (() => {
+      try {
+        const raw = localStorage.getItem('calistheflow_achievements_v1');
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
+    challenges: (() => {
+      try {
+        const raw = localStorage.getItem('calistheflow_challenges_v1');
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
     settings: getAppSettings(),
   };
 };
@@ -912,17 +948,34 @@ export const importFullBackupBundle = (
       createAutomaticDataBackup();
     }
 
-    // 1. Rotinas
+    // 1. Rotinas (Deduplicação por ID e título)
     if (Array.isArray(bundle.routines) && bundle.routines.length > 0) {
-      saveRoutines(bundle.routines);
+      const current = getStoredRoutines();
+      const currentIds = new Set(current.map(r => r.id));
+      const currentTitles = new Set(current.map(r => r.title.toLowerCase().trim()));
+
+      const newRoutines = bundle.routines.filter(
+        r => !currentIds.has(r.id) && !currentTitles.has(r.title.toLowerCase().trim())
+      );
+      saveRoutines([...current, ...newRoutines]);
     }
 
-    // 2. Histórico de Treinos
+    // 2. Histórico de Treinos (Deduplicação estrita por ID e startTime)
     if (Array.isArray(bundle.history)) {
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(bundle.history));
-      // Sincroniza todas as sessões com o IndexedDB para retenção robusta no iOS PWA
-      bundle.history.forEach(session => {
-        idbStorage.put('sessions', session).catch(() => {});
+      const existing = getWorkoutHistory();
+      const existingIds = new Set(existing.map(s => s.id));
+      const existingStartTimes = new Set(existing.map(s => s.startTime));
+
+      const newSessions = bundle.history.filter(
+        s => !existingIds.has(s.id) && !existingStartTimes.has(s.startTime)
+      );
+      const mergedHistory = [...existing, ...newSessions].sort(
+        (a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime()
+      );
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(mergedHistory));
+      // Sincroniza com IndexedDB
+      mergedHistory.forEach(session => {
+        idbStorage.put('sessions', session).catch(() => { });
       });
     }
 
@@ -961,9 +1014,21 @@ export const importFullBackupBundle = (
       localStorage.setItem(STORAGE_KEYS.STRENGTH_ASSESSMENTS, JSON.stringify(bundle.strengthAssessments));
     }
 
-    // 10. Progresso da Árvore de Habilidades
+    // 10. Progresso da Árvore de Habilidades & Gamificação Fase 4
     if (bundle.skillTreeProgress && typeof bundle.skillTreeProgress === 'object') {
       localStorage.setItem(STORAGE_KEYS.SKILL_TREE_PROGRESS, JSON.stringify(bundle.skillTreeProgress));
+    }
+    if (bundle.skillsProgressV2 && typeof bundle.skillsProgressV2 === 'object') {
+      localStorage.setItem('calistheflow_skills_progress_v2', JSON.stringify(bundle.skillsProgressV2));
+    }
+    if (Array.isArray(bundle.programsEnrollments)) {
+      localStorage.setItem('calistheflow_programs_enrollments_v1', JSON.stringify(bundle.programsEnrollments));
+    }
+    if (bundle.achievementsCache && typeof bundle.achievementsCache === 'object') {
+      localStorage.setItem('calistheflow_achievements_v1', JSON.stringify(bundle.achievementsCache));
+    }
+    if (Array.isArray(bundle.challenges)) {
+      localStorage.setItem('calistheflow_challenges_v1', JSON.stringify(bundle.challenges));
     }
 
     // 11. Configurações do App

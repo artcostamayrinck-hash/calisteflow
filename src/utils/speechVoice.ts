@@ -1,4 +1,5 @@
 import { getAppSettings, saveAppSettings } from './appSettings';
+import { isFeatureEnabled } from './featureFlags';
 
 /**
  * Utilitário de narração por voz (Audio Coach via Web Speech API) para comandos de treino em português.
@@ -38,6 +39,7 @@ class SpeechVoiceService {
 
   public speak(text: string, force = false): void {
     if (!this.isSupported || !text) return;
+    if (!isFeatureEnabled('audioCoach') && !force) return;
 
     const settings = getAppSettings();
     if (!settings.voiceEnabled && !force) return;

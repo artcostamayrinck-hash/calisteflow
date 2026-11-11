@@ -15,7 +15,7 @@ function versionedServiceWorkerPlugin() {
       if (fs.existsSync(swDistPath)) {
         let content = fs.readFileSync(swDistPath, 'utf-8');
         const buildHash = Date.now().toString(36);
-        const cacheVersion = `calisteflow-v4.2.0-${buildHash}`;
+        const cacheVersion = `calisteflow-v4.3.0-${buildHash}`;
         content = content.replace(/const CACHE_NAME = ['"][^'"]+['"];/, `const CACHE_NAME = '${cacheVersion}';`);
         fs.writeFileSync(swDistPath, content, 'utf-8');
         console.log(`[SW-Plugin] Injected versioned CACHE_NAME: ${cacheVersion}`);
@@ -28,7 +28,7 @@ function versionedServiceWorkerPlugin() {
 export default defineConfig({
   base: './',
   define: {
-    __APP_VERSION__: JSON.stringify('4.2.0'),
+    __APP_VERSION__: JSON.stringify('4.3.0'),
     __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()),
   },
   build: {

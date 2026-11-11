@@ -34,6 +34,8 @@ import { FeedbackModal } from './components/retention/FeedbackModal';
 import { ChangelogFaqModal } from './components/retention/ChangelogFaqModal';
 import { UpdatePromptBanner } from './components/pwa/UpdatePromptBanner';
 import { StorageRobustnessBanner } from './components/pwa/StorageRobustnessBanner';
+import { OfflineIndicatorBanner } from './components/pwa/OfflineIndicatorBanner';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { BottomNav, type NavTab } from './components/layout/BottomNav';
 import { soundManager } from './utils/audio';
 import { requestPersistentStorage } from './utils/platform';
@@ -370,6 +372,9 @@ export function App() {
         </div>
       </header>
 
+      {/* Offline Status & Recovery Banner */}
+      <OfflineIndicatorBanner />
+
       {/* PWA Update Banner - Protegido contra recarga em treino ativo */}
       <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
 
@@ -406,59 +411,61 @@ export function App() {
       )}
 
       {/* Main Tab Content View */}
-      <main className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
-        {activeTab === 'home' && (
-          <HomeView
-            stats={stats}
-            history={history}
-            weeklyPlan={weeklyPlan}
-            routines={routines}
-            onStartRoutine={handleStartRoutine}
-            onNavigateTo={tab => setActiveTab(tab)}
-            onOpenOnboarding={() => setIsOnboardingOpen(true)}
-            onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
-            onOpenFeedback={() => setIsFeedbackOpen(true)}
-            onOpenFaq={() => setIsFaqOpen(true)}
-          />
-        )}
+      <ErrorBoundary>
+        <main className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
+          {activeTab === 'home' && (
+            <HomeView
+              stats={stats}
+              history={history}
+              weeklyPlan={weeklyPlan}
+              routines={routines}
+              onStartRoutine={handleStartRoutine}
+              onNavigateTo={tab => setActiveTab(tab)}
+              onOpenOnboarding={() => setIsOnboardingOpen(true)}
+              onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
+              onOpenFeedback={() => setIsFeedbackOpen(true)}
+              onOpenFaq={() => setIsFaqOpen(true)}
+            />
+          )}
 
-        {activeTab === 'routines' && (
-          <RoutineListView
-            routines={routines}
-            history={history}
-            onStartRoutine={handleStartRoutine}
-            onEditRoutine={handleEditRoutine}
-            onDuplicateRoutine={handleDuplicateRoutine}
-            onDeleteRoutine={handleDeleteRoutine}
-            onViewDetails={routine => setDetailRoutine(routine)}
-            onCreateNewRoutine={handleCreateNewRoutine}
-            onResetDefaults={handleResetDefaults}
-          />
-        )}
+          {activeTab === 'routines' && (
+            <RoutineListView
+              routines={routines}
+              history={history}
+              onStartRoutine={handleStartRoutine}
+              onEditRoutine={handleEditRoutine}
+              onDuplicateRoutine={handleDuplicateRoutine}
+              onDeleteRoutine={handleDeleteRoutine}
+              onViewDetails={routine => setDetailRoutine(routine)}
+              onCreateNewRoutine={handleCreateNewRoutine}
+              onResetDefaults={handleResetDefaults}
+            />
+          )}
 
-        {activeTab === 'planner' && (
-          <WeeklyPlannerView
-            plan={weeklyPlan}
-            onUpdatePlan={handleUpdateWeeklyPlan}
-            onStartScheduledWorkout={handleStartRoutine}
-            onOpenOnboarding={() => setIsOnboardingOpen(true)}
-          />
-        )}
+          {activeTab === 'planner' && (
+            <WeeklyPlannerView
+              plan={weeklyPlan}
+              onUpdatePlan={handleUpdateWeeklyPlan}
+              onStartScheduledWorkout={handleStartRoutine}
+              onOpenOnboarding={() => setIsOnboardingOpen(true)}
+            />
+          )}
 
-        {activeTab === 'exercises' && (
-          <ExerciseLibraryView initialExerciseId={inspectExerciseId} />
-        )}
+          {activeTab === 'exercises' && (
+            <ExerciseLibraryView initialExerciseId={inspectExerciseId} />
+          )}
 
-        {activeTab === 'history' && (
-          <HistoryView
-            history={history}
-            stats={stats}
-            onDeleteSession={handleDeleteHistorySession}
-            onNavigateToRoutines={() => setActiveTab('routines')}
-            onImportBackup={handleImportBackup}
-          />
-        )}
-      </main>
+          {activeTab === 'history' && (
+            <HistoryView
+              history={history}
+              stats={stats}
+              onDeleteSession={handleDeleteHistorySession}
+              onNavigateToRoutines={() => setActiveTab('routines')}
+              onImportBackup={handleImportBackup}
+            />
+          )}
+        </main>
+      </ErrorBoundary>
 
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (

@@ -47,6 +47,72 @@ const sitemapUrls = [
   { loc: `${BASE_DOMAIN}/?shortcut=timer`, priority: '0.8', changefreq: 'monthly' },
 ];
 
+function generateDemonstrationSvg(ex) {
+  const isPull = ex.category === 'Pull' || ex.id.includes('pullup') || ex.id.includes('barra');
+  const isLegs = ex.category === 'Legs' || ex.id.includes('squat') || ex.id.includes('agachamento') || ex.id.includes('afundo');
+  const isCore = ex.category === 'Core' || ex.id.includes('plank') || ex.id.includes('lsit') || ex.id.includes('abdomen');
+  const isDip = ex.id.includes('dip') || ex.id.includes('paralela');
+
+  let motionDesc = 'Empurrar Horizontal • Extensão de Cotovelo & Flexão Horizontal de Ombro';
+  let pathD = 'M 90 140 L 150 140 L 230 140 L 310 140';
+  let arrowY = 110;
+
+  if (isPull) {
+    motionDesc = 'Tração Vertical • Depressão Escapular & Flexão de Cotovelo';
+    pathD = 'M 200 40 L 200 120 L 200 190';
+    arrowY = 70;
+  } else if (isLegs) {
+    motionDesc = 'Cadeia Tripla • Flexão & Extensão de Quadril, Joelho e Tornozelo';
+    pathD = 'M 200 60 L 180 120 L 210 170 L 200 210';
+    arrowY = 140;
+  } else if (isCore) {
+    motionDesc = 'Isometria de Core • Retroversão Pélvica & Estabilidade Espinhal';
+    pathD = 'M 90 150 L 180 145 L 260 148 L 310 150';
+    arrowY = 125;
+  } else if (isDip) {
+    motionDesc = 'Empurrar Vertical para Baixo • Flexão a 90° & Extensão Total';
+    pathD = 'M 170 80 L 170 140 L 170 190';
+    arrowY = 100;
+  }
+
+  return `
+    <div style="margin: 20px 0; background: #0b132b; border-radius: 16px; border: 1px solid rgba(56, 189, 248, 0.2); padding: 16px; text-align: center;">
+      <div style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">
+        📐 Demonstração do Vetor Biomecânico
+      </div>
+      <svg viewBox="0 0 400 180" style="width: 100%; max-width: 380px; height: auto; margin: 0 auto; display: block;" role="img" aria-label="Diagrama biomecânico do exercício ${ex.name}">
+        <defs>
+          <linearGradient id="neonGlow-${ex.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#10b981" />
+            <stop offset="100%" stop-color="#06b6d4" />
+          </linearGradient>
+          <pattern id="grid-${ex.id}" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect width="400" height="180" rx="12" fill="url(#grid-${ex.id})" />
+        
+        <!-- Linha do Vetor de Força -->
+        <path d="${pathD}" stroke="url(#neonGlow-${ex.id})" stroke-width="4" stroke-linecap="round" fill="none" stroke-dasharray="6,6" />
+        
+        <!-- Articulações Marcadas -->
+        <circle cx="100" cy="140" r="6" fill="#10b981" />
+        <circle cx="170" cy="120" r="7" fill="#38bdf8" />
+        <circle cx="240" cy="130" r="6" fill="#10b981" />
+        <circle cx="310" cy="140" r="5" fill="#a855f7" />
+
+        <!-- Vetor de Movimento Indicativo -->
+        <line x1="200" y1="${arrowY + 20}" x2="200" y2="${arrowY - 10}" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrow)" />
+        <text x="200" y="${arrowY - 15}" fill="#34d399" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">VETOR DE CARGA</text>
+
+        <!-- Legenda Inferior -->
+        <rect x="20" y="152" width="360" height="20" rx="6" fill="rgba(15, 23, 42, 0.7)" />
+        <text x="200" y="166" fill="#94a3b8" font-size="9.5" font-family="sans-serif" text-anchor="middle">${motionDesc}</text>
+      </svg>
+    </div>
+  `;
+}
+
 for (const ex of exercises) {
   const exDir = path.join(DIST_DIR, 'exercicios', ex.id);
   fs.mkdirSync(exDir, { recursive: true });
@@ -62,10 +128,33 @@ for (const ex of exercises) {
   const cleanDesc = ex.description.replace(/"/g, '&quot;');
   const metaDesc = cleanDesc.length > 155 ? `${cleanDesc.slice(0, 152)}...` : cleanDesc;
 
-  // JSON-LD Estruturado (HowTo + ExercisePlan + SoftwareApplication)
+  // JSON-LD Estruturado (HowTo + ExercisePlan + BreadcrumbList + SoftwareApplication)
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Início',
+            item: `${BASE_DOMAIN}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Biblioteca de Exercícios',
+            item: `${BASE_DOMAIN}/?shortcut=exercises`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: ex.name,
+            item: pageUrl,
+          },
+        ],
+      },
       {
         '@type': 'HowTo',
         '@id': `${pageUrl}#howto`,
@@ -108,10 +197,10 @@ for (const ex of exercises) {
         <strong style="color: #fbbf24; font-size: 13px; text-transform: uppercase;">Degrau Anterior (Regressões):</strong>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
           ${ex.regressoes.map(rId => {
-            const ref = exerciseMap.get(rId);
-            const name = ref ? ref.name : rId;
-            return `<a href="/exercicios/${rId}/" style="color: #fde68a; text-decoration: none; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid rgba(245,158,11,0.3);">← ${name}</a>`;
-          }).join('')}
+      const ref = exerciseMap.get(rId);
+      const name = ref ? ref.name : rId;
+      return `<a href="/exercicios/${rId}/" style="color: #fde68a; text-decoration: none; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid rgba(245,158,11,0.3);">← ${name}</a>`;
+    }).join('')}
         </div>
       </div>
     `
@@ -123,11 +212,48 @@ for (const ex of exercises) {
         <strong style="color: #34d399; font-size: 13px; text-transform: uppercase;">Próximo Nível (Progressões):</strong>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
           ${ex.progressoes.map(pId => {
-            const ref = exerciseMap.get(pId);
-            const name = ref ? ref.name : pId;
-            return `<a href="/exercicios/${pId}/" style="color: #a7f3d0; text-decoration: none; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid rgba(16,185,129,0.3);">→ ${name}</a>`;
-          }).join('')}
+      const ref = exerciseMap.get(pId);
+      const name = ref ? ref.name : pId;
+      return `<a href="/exercicios/${pId}/" style="color: #a7f3d0; text-decoration: none; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid rgba(16,185,129,0.3);">→ ${name}</a>`;
+    }).join('')}
         </div>
+      </div>
+    `
+    : '';
+
+  const variationsList = Array.isArray(ex.variacoes) && ex.variacoes.length > 0
+    ? ex.variacoes
+    : exercises.filter(o => o.category === ex.category && o.id !== ex.id).slice(0, 3).map(o => o.id);
+
+  const relatedHtml = variationsList.length > 0
+    ? `
+      <div style="margin-top: 16px; padding: 14px; background: rgba(56, 189, 248, 0.08); border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.25);">
+        <strong style="color: #38bdf8; font-size: 13px; text-transform: uppercase;">Exercícios Relacionados & Variações:</strong>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+          ${variationsList.map(vId => {
+      const ref = exerciseMap.get(vId);
+      const name = ref ? ref.name : vId;
+      return `<a href="/exercicios/${vId}/" style="color: #bae6fd; text-decoration: none; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid rgba(56,189,248,0.3);">⇄ ${name}</a>`;
+    }).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const advanceCriteriaHtml = ex.criterioAvanco
+    ? `
+      <div style="margin-top: 16px; padding: 14px; background: rgba(52, 211, 153, 0.08); border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.25);">
+        <strong style="color: #34d399; font-size: 13px; text-transform: uppercase;">🎯 Critério de Domínio / Avanço:</strong>
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #e2e8f0; line-height: 1.5;">${ex.criterioAvanco}</p>
+      </div>
+    `
+    : '';
+
+  const safetyCautionsHtml = ex.safetyCautions
+    ? `
+      <div style="margin-top: 16px; padding: 14px; background: rgba(239, 68, 68, 0.08); border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.25);">
+        <strong style="color: #f87171; font-size: 13px; text-transform: uppercase;">🛡️ Cautelas Articulares & Segurança:</strong>
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #fecaca; line-height: 1.5;">${ex.safetyCautions}</p>
       </div>
     `
     : '';
@@ -147,7 +273,6 @@ for (const ex of exercises) {
       </div>
     `
     : '';
-
   const preRenderedContent = `
     <article style="max-width: 760px; margin: 32px auto; padding: 24px; background: #0f172a; border-radius: 24px; border: 1px solid rgba(255,255,255,0.1); color: #f8fafc; font-family: system-ui, -apple-system, sans-serif;">
       <!-- Breadcrumbs -->
@@ -165,6 +290,9 @@ for (const ex of exercises) {
           <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px;">
             ${ex.difficulty}
           </span>
+          <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 8px; border-radius: 6px;">
+            Equipamento: ${ex.equipamento || 'Peso Corporal'}
+          </span>
           <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; background: rgba(255, 255, 255, 0.08); color: #cbd5e1; padding: 2px 8px; border-radius: 6px;">
             ${ex.padrao || 'Cadeia Fechada'}
           </span>
@@ -176,6 +304,9 @@ for (const ex of exercises) {
           ${ex.description}
         </p>
       </header>
+
+      <!-- Demonstração Biomecânica em SVG Vetorial -->
+      ${generateDemonstrationSvg(ex)}
 
       <!-- Botão CTA de Ação no PWA -->
       <div style="margin: 20px 0; text-align: center;">
@@ -221,11 +352,14 @@ for (const ex of exercises) {
         </div>
       ` : ''}
 
+      ${advanceCriteriaHtml}
+      ${safetyCautionsHtml}
       ${mistakesHtml}
       ${regressionsHtml}
       ${progressionsHtml}
+      ${relatedHtml}
 
-      <footer style="margin-top: 32px; pt-4; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: #64748b; text-align: center;">
+      <footer style="margin-top: 32px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: #64748b; text-align: center;">
         <p>CalisteFlow • Plataforma Local-First de Calistenia • Auditado por Profissional de Educação Física (CREF)</p>
       </footer>
     </article>
@@ -293,6 +427,24 @@ for (const ex of exercises) {
 
   fs.writeFileSync(path.join(exDir, 'index.html'), pageHtml, 'utf8');
   generatedCount++;
+}
+
+// Gera páginas públicas para aliases amigáveis de URL (retrocompatibilidade & busca)
+const URL_ALIASES = {
+  'flexao-tradicional': 'pushup',
+  'flexao-diamante': 'diamondpushup',
+  'barra-fixa': 'pullup',
+  'agachamento-bulgaro': 'afundo-bulgaro',
+};
+
+for (const [aliasSlug, targetId] of Object.entries(URL_ALIASES)) {
+  const targetDir = path.join(DIST_DIR, 'exercicios', targetId);
+  const aliasDir = path.join(DIST_DIR, 'exercicios', aliasSlug);
+  if (fs.existsSync(targetDir)) {
+    fs.mkdirSync(aliasDir, { recursive: true });
+    let aliasHtml = fs.readFileSync(path.join(targetDir, 'index.html'), 'utf8');
+    fs.writeFileSync(path.join(aliasDir, 'index.html'), aliasHtml, 'utf8');
+  }
 }
 
 console.log(`✅ [SSG Pre-Renderer] ${generatedCount} páginas públicas HTML geradas com sucesso em dist/exercicios/!`);
