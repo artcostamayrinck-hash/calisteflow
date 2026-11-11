@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import type { Routine, ExerciseCategory, WorkoutSession } from '../../types';
 import { RoutineCard } from './RoutineCard';
 import { RoutineShareModal } from './RoutineShareModal';
-import { WorkoutGeneratorModal } from '../workout/WorkoutGeneratorModal';
 import { soundManager } from '../../utils/audio';
 import { Plus, Search, Dumbbell, RotateCcw, X, Sparkles, Wand2 } from 'lucide-react';
+
+const WorkoutGeneratorModal = lazy(() =>
+  import('../workout/WorkoutGeneratorModal').then(m => ({ default: m.WorkoutGeneratorModal }))
+);
 
 interface RoutineListViewProps {
   routines: Routine[];
@@ -199,12 +202,16 @@ export const RoutineListView = ({
         />
       )}
       {/* Fase 2: Gerador Inteligente de Treinos */}
-      <WorkoutGeneratorModal
-        isOpen={showGeneratorModal}
-        onClose={() => setShowGeneratorModal(false)}
-        onStartRoutine={onStartRoutine}
-        history={history}
-      />
+      {showGeneratorModal && (
+        <Suspense fallback={null}>
+          <WorkoutGeneratorModal
+            isOpen={showGeneratorModal}
+            onClose={() => setShowGeneratorModal(false)}
+            onStartRoutine={onStartRoutine}
+            history={history}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

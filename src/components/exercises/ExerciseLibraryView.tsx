@@ -1,15 +1,21 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, lazy, Suspense } from 'react';
 import type { Exercise, MuscleGroup, MovementPattern, ExerciseDifficulty, EquipmentType, ExercisePhase } from '../../types';
 import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById, CREF_REVIEWER_SPECIALIST } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseVideoPlayer } from '../workout/ExerciseVideoPlayer';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { ExerciseGalleryModal } from '../visuals/figure/ExerciseGalleryModal';
-import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
 import { BiomechanicsInspectorModal } from '../visuals/figure/BiomechanicsInspectorModal';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
+
+const StyleComparisonGalleryModal = lazy(() =>
+  import('../visuals/figure/StyleComparisonGalleryModal').then(m => ({ default: m.StyleComparisonGalleryModal }))
+);
+const BiomechanicsHubModal = lazy(() =>
+  import('../biomechanics/BiomechanicsHubModal').then(m => ({ default: m.BiomechanicsHubModal }))
+);
 import {
   getFavoriteExerciseIds,
   toggleFavoriteExercise,
@@ -274,6 +280,7 @@ export const ExerciseLibraryView = ({
   const [showInteractiveMap, setShowInteractiveMap] = useState<boolean>(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [showBiomechanicsModal, setShowBiomechanicsModal] = useState<boolean>(false);
+  const [showBiomechanicsHub, setShowBiomechanicsHub] = useState<boolean>(false);
 
   const handleToggleFavorite = (e: React.MouseEvent, exerciseId: string) => {
     e.stopPropagation();
@@ -990,6 +997,17 @@ export const ExerciseLibraryView = ({
               <Activity className="w-3.5 h-3.5 text-cyan-400" />
               <span>Mapa Muscular Anatômico 2D</span>
               {showInteractiveMap ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+
+            <button
+              onClick={() => {
+                soundManager.triggerHaptic([25]);
+                setShowBiomechanicsHub(true);
+              }}
+              className="px-3.5 py-2 rounded-2xl glass-card text-teal-300 border border-teal-500/30 bg-teal-500/10 text-xs font-bold flex items-center gap-2 hover:bg-teal-500/20 transition active:scale-95"
+            >
+              <Compass className="w-3.5 h-3.5 text-teal-400" />
+              <span>Hub de Biomecânica & Mobilidade</span>
             </button>
 
             {selectedMuscles.length > 0 && (
@@ -1729,10 +1747,12 @@ export const ExerciseLibraryView = ({
 
       {/* Modal Galeria de Estilos & Personalização de Avatar */}
       {showStyleGallery && (
-        <StyleComparisonGalleryModal
-          isOpen={showStyleGallery}
-          onClose={() => setShowStyleGallery(false)}
-        />
+        <Suspense fallback={null}>
+          <StyleComparisonGalleryModal
+            isOpen={showStyleGallery}
+            onClose={() => setShowStyleGallery(false)}
+          />
+        </Suspense>
       )}
 
       {/* Modal Inspetor Técnico de Biomecânica */}
@@ -1742,6 +1762,17 @@ export const ExerciseLibraryView = ({
           isOpen={showBiomechanicsModal}
           onClose={() => setShowBiomechanicsModal(false)}
         />
+      )}
+
+      {/* Hub Geral de Biomecânica, Anatomia & Mobilidade */}
+      {showBiomechanicsHub && (
+        <Suspense fallback={null}>
+          <BiomechanicsHubModal
+            isOpen={showBiomechanicsHub}
+            onClose={() => setShowBiomechanicsHub(false)}
+            onNavigateToExercisesWithMuscle={m => setSelectedMuscles([m])}
+          />
+        </Suspense>
       )}
     </div>
   );

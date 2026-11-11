@@ -1,9 +1,14 @@
+import { useState, lazy, Suspense } from 'react';
 import type { Routine, MuscleGroup } from '../../types';
 import { EXERCISES_DATABASE } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
-import { X, Play, Clock, Dumbbell, Shield, Info, AlertTriangle } from 'lucide-react';
+import { X, Play, Clock, Dumbbell, Shield, Info, AlertTriangle, ShieldCheck, ChevronRight } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+
+const BiomechanicsHubModal = lazy(() =>
+  import('../biomechanics/BiomechanicsHubModal').then(m => ({ default: m.BiomechanicsHubModal }))
+);
 
 interface RoutineDetailModalProps {
   routine: Routine | null;
@@ -18,6 +23,7 @@ export const RoutineDetailModal = ({
   onStart,
   onSelectExerciseToInspect,
 }: RoutineDetailModalProps) => {
+  const [showPrehabModal, setShowPrehabModal] = useState<boolean>(false);
   useBodyScrollLock(Boolean(routine), onClose);
 
   if (!routine) return null;
@@ -141,6 +147,19 @@ export const RoutineDetailModal = ({
               </div>
             )}
 
+            {/* Preparação Articular Prévia (Prehab) */}
+            <button
+              type="button"
+              onClick={() => setShowPrehabModal(true)}
+              className="w-full p-3.5 rounded-2xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 flex items-center justify-between text-xs text-teal-300 font-bold transition active:scale-98"
+            >
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-teal-400" />
+                Preparação Articular Prévia Recomendada (Prehab 3-4 min)
+              </span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+
             <div className="space-y-2.5">
               {routine.exercises.map((re, index) => {
                 const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
@@ -231,6 +250,17 @@ export const RoutineDetailModal = ({
           </button>
         </div>
       </div>
+
+      {showPrehabModal && (
+        <Suspense fallback={null}>
+          <BiomechanicsHubModal
+            isOpen={showPrehabModal}
+            onClose={() => setShowPrehabModal(false)}
+            initialTab="prehab"
+            contextualExerciseIds={routine.exercises.map(re => re.exerciseId)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

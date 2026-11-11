@@ -44,6 +44,20 @@ export interface BiomechanicalJointStress {
   alinhamentoCritico: string;
 }
 
+export interface FunctionalAnatomyData {
+  articulacoesEnvolvidas: string[];
+  movimentosArticulares: string[];
+  musculosPrincipais: string[];
+  musculosAuxiliares: string[];
+  estabilizacaoCorporal: string[];
+  amplitudeMovimento: string;
+  fasesExecucao: {
+    faseConcentrica: string;
+    faseExcentrica: string;
+    faseIsometrica: string;
+  };
+}
+
 export interface BiomechanicalAnalysisData {
   exercicio: {
     nome: string;
@@ -72,6 +86,7 @@ export interface BiomechanicalAnalysisData {
     fase2_pico: BiomechanicalPhaseKeyframe;
     fase3_retorno: BiomechanicalPhaseKeyframe;
   };
+  anatomiaFuncional: FunctionalAnatomyData;
   mapeamentoAtivacaoMuscular: BiomechanicalMuscleActivation[];
   pontosAtencaoStressArticular: BiomechanicalJointStress[];
   errosCriticos: Array<{
@@ -105,6 +120,109 @@ function getMuscleSegment(muscle: string): string {
 /**
  * Gera a análise biomecânica completa e keyframes cinemáticos para qualquer exercício
  */
+function generateFunctionalAnatomy(exercise: Exercise, padrao: string): FunctionalAnatomyData {
+  const primaryMusclesFormatted = exercise.primaryMuscles.map(m => m.toUpperCase());
+  const secondaryMusclesFormatted = exercise.secondaryMuscles.map(m => m.toUpperCase());
+
+  let articulacoes: string[] = [];
+  let movimentos: string[] = [];
+  let estabilizadores: string[] = [];
+  let rom = 'Amplitude fisiológica padrão controlada';
+  let fases = {
+    faseConcentrica: 'Fase de encurtamento dos motores primários acelerando contra a gravidade.',
+    faseExcentrica: 'Fase de controle gravitacional com alongamento sob tensão.',
+    faseIsometrica: 'Ponto de transição e desaceleração controlada sem perda de alinhamento.',
+  };
+
+  switch (padrao) {
+    case 'empurrar-horizontal':
+      articulacoes = ['Glenoumeral (Ombro)', 'Escapulotorácica', 'Úmeroulnar (Cotovelo)', 'Radiocárpica (Punho)', 'Intervertebrais Lombares'];
+      movimentos = ['Adução horizontal do ombro', 'Extensão de cotovelo', 'Protração escapular', 'Manutenção da linha neutra da coluna'];
+      estabilizadores = ['Manguito rotador (supraespinhal, infraespinhal)', 'Transverso do abdômen', 'Serrátil anterior', 'Glúteo máximo'];
+      rom = 'Ombros de 70° a 30° de flexão/abdução; Cotovelos de 180° a 90° de flexão no pico.';
+      fases = {
+        faseConcentrica: 'Empurrada do solo até a extensão completa dos cotovelos com protração escapular final.',
+        faseExcentrica: 'Descida cadenciada até o peito aproximar-se a 2-3cm do solo com retração escapular suave.',
+        faseIsometrica: 'Pausa de 1s no ponto de maior sobrecarga peitoral no fundo.',
+      };
+      break;
+
+    case 'empurrar-vertical':
+    case 'mergulhos':
+      articulacoes = ['Glenoumeral (Ombro)', 'Escapulotorácica', 'Úmeroulnar (Cotovelo)', 'Radiocárpica (Punho)'];
+      movimentos = ['Flexão ou adução de ombro', 'Extensão de cotovelo', 'Depressão escapular ativa'];
+      estabilizadores = ['Manguito rotador', 'Trapézio inferior', 'Pequeno peitoral', 'Core anterior'];
+      rom = 'Cotovelos de 90° a 180° de bloqueio; Ombros em extensão controlada até 45°.';
+      fases = {
+        faseConcentrica: 'Extensão dos braços vencendo o peso corporal com foco em tríceps e peitoral inferior.',
+        faseExcentrica: 'Descida controlada sem permitir que os ombros caiam à frente.',
+        faseIsometrica: 'Sustentação no bloqueio do topo com escápulas deprimidas.',
+      };
+      break;
+
+    case 'puxar-vertical':
+    case 'puxar-horizontal':
+      articulacoes = ['Glenoumeral (Ombro)', 'Escapulotorácica', 'Úmeroulnar (Cotovelo)', 'Radioulnar (Antebraço)', 'Interfalângicas (Pegada)'];
+      movimentos = ['Adução e extensão de ombro', 'Flexão de cotovelo', 'Retração e depressão escapular'];
+      estabilizadores = ['Manguito rotador', 'Rombóides', 'Trapézio médio e inferior', 'Músculos da pegada (flexores profundos)'];
+      rom = 'Braços da extensão completa (180°) até a barra abaixo do queixo (cotovelos a 45°).';
+      fases = {
+        faseConcentrica: 'Tração potente puxando os cotovelos em direção aos bolsos com queixo acima da barra.',
+        faseExcentrica: 'Descida controlada até a extensão total dos braços sem soltar o tônus escapular.',
+        faseIsometrica: 'Pausa no topo com escápulas totalmente aduzidas.',
+      };
+      break;
+
+    case 'agachamento-pernas':
+      articulacoes = ['Coxofemoral (Quadril)', 'Femorotibial / Femoropatelar (Joelho)', 'Talocrural (Tornozelo)', 'Sacroilíaca'];
+      movimentos = ['Extensão de quadril', 'Extensão de joelho', 'Dorsiflexão e flexão plantar'];
+      estabilizadores = ['Glúteo médio (anti-valgo)', 'Eretores da espinha', 'Transverso abdominal', 'Gastrocnêmio'];
+      rom = 'Flexão de joelho de 0° a 120°+; Dorsiflexão de tornozelo >= 15°.';
+      fases = {
+        faseConcentrica: 'Empurrada firme do solo através dos calcanhares até a extensão total de joelho e quadril.',
+        faseExcentrica: 'Descida controlada com joelhos apontando na direção dos dedos dos pés.',
+        faseIsometrica: 'Pausa de transição no ponto mais profundo mantendo o peito ereto.',
+      };
+      break;
+
+    case 'core-anterior':
+    case 'core-lateral':
+    case 'costas-baixa':
+      articulacoes = ['Intervertebrais Lombares e Torácicas', 'Sacroilíaca', 'Coxofemoral (Quadril)'];
+      movimentos = ['Flexão ou antiextensão da coluna', 'Flexão de quadril', 'Retroversão pélvica'];
+      estabilizadores = ['Transverso do abdômen', 'Oblíquos internos e externos', 'Multifídios', 'Assoalho pélvico'];
+      rom = 'Alinhamento neutro ou flexão toracolombar controlada sem compressão discal desordenada.';
+      fases = {
+        faseConcentrica: 'Elevação ou encurtamento do abdômen aproximando costelas da pelve.',
+        faseExcentrica: 'Retorno cadenciado sem permitir hiperlordose lombar compensatória.',
+        faseIsometrica: 'Sustentação isométrica rígida da linha do corpo oco (Hollow Body).',
+      };
+      break;
+
+    default:
+      articulacoes = ['Cíngulo Escapular', 'Glenoumeral', 'Cotovelo', 'Pelve', 'Coluna'];
+      movimentos = ['Estabilização isométrica', 'Controle multiarticular integrado'];
+      estabilizadores = ['Core global', 'Manguito rotador', 'Glúteos'];
+      rom = 'Postura isométrica estrita ou amplitude controlada de habilidade.';
+      fases = {
+        faseConcentrica: 'Entrada na posição com máxima geração de tensão muscular.',
+        faseExcentrica: 'Saída suave e descompressão articular.',
+        faseIsometrica: 'Manutenção da linha biomecânica sem oscilações.',
+      };
+      break;
+  }
+
+  return {
+    articulacoesEnvolvidas: articulacoes,
+    movimentosArticulares: movimentos,
+    musculosPrincipais: primaryMusclesFormatted,
+    musculosAuxiliares: secondaryMusclesFormatted,
+    estabilizacaoCorporal: estabilizadores,
+    amplitudeMovimento: rom,
+    fasesExecucao: fases,
+  };
+}
+
 export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): BiomechanicalAnalysisData {
   const exercise = typeof exerciseOrId === 'string'
     ? getExerciseById(exerciseOrId) || EXERCISES_DATABASE.find(e => e.id === exerciseOrId)
@@ -495,6 +613,7 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
       fase2_pico: k2,
       fase3_retorno: k3,
     },
+    anatomiaFuncional: generateFunctionalAnatomy(exercise, padrao),
     mapeamentoAtivacaoMuscular: [...primaryActivations, ...secondaryActivations],
     pontosAtencaoStressArticular: jointStresses,
     errosCriticos: erros.length > 0 ? erros : [

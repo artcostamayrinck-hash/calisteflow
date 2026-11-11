@@ -37,13 +37,17 @@ import { ThemeSelector } from '../layout/ThemeSelector';
 import {
   getDashboardConfig,
   type DashboardModuleConfig,
-} from './DashboardCustomizerModal';
+} from '../../utils/dashboardConfig';
 import { isFeatureEnabled } from '../../utils/featureFlags';
-import type { WorkoutSession, ActiveWorkoutBackup } from '../../types';
+import type { WorkoutSession, ActiveWorkoutBackup, MuscleGroup } from '../../types';
+import type { BiomechanicsHubTab } from '../../types/biomechanics';
 
 // Code Splitting / Lazy Loading de Modais Secundários (Fase 6 Performance)
 const ProgressionHubModal = lazy(() =>
   import('../progression/ProgressionHubModal').then(m => ({ default: m.ProgressionHubModal }))
+);
+const BiomechanicsHubModal = lazy(() =>
+  import('../biomechanics/BiomechanicsHubModal').then(m => ({ default: m.BiomechanicsHubModal }))
 );
 const FeatureFlagsModal = lazy(() =>
   import('../settings/FeatureFlagsModal').then(m => ({ default: m.FeatureFlagsModal }))
@@ -133,6 +137,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showFeatureFlagsModal, setShowFeatureFlagsModal] = useState(false);
+
+  // Fase 3: Anatomia, Biomecânica e Mobilidade
+  const [showBiomechanicsHub, setShowBiomechanicsHub] = useState<boolean>(false);
+  const [biomechanicsHubTab, setBiomechanicsHubTab] = useState<BiomechanicsHubTab>('muscle_map');
+  const [selectedMuscleForHub] = useState<MuscleGroup | null>(null);
 
   // Fase 4: Perfil de Gamificação (Níveis, XP, Conquistas)
   const userGamifProfile = useMemo(
@@ -1012,25 +1021,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Postura & Mobilidade Articular
             </h2>
             <button
-              onClick={() => onNavigateTo('exercises')}
+              onClick={() => {
+                soundManager.triggerHaptic([20]);
+                setBiomechanicsHubTab('posture_breaks');
+                setShowBiomechanicsHub(true);
+              }}
               className="text-xs text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1 active:scale-95 transition"
             >
-              Biblioteca <ArrowRight className="w-3.5 h-3.5" />
+              Módulo Completo <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { name: 'Punhos & Mãos', icon: '🖐️', desc: 'Prepara flexão/prancha' },
-              { name: 'Ombros & Escápulas', icon: '💪', desc: 'Prepara barra e dips' },
-              { name: 'Coluna & Torácica', icon: '🧘', desc: 'Descompressão espinhal' },
-              { name: 'Quadril & Pelve', icon: '🦵', desc: 'Pistol e agachamentos' },
+              { name: 'Punhos & Mãos', icon: '🖐️', desc: 'Prepara flexão/prancha', tab: 'prehab' as const },
+              { name: 'Ombros & Escápulas', icon: '💪', desc: 'Prepara barra e dips', tab: 'prehab' as const },
+              { name: 'Coluna & Torácica', icon: '🧘', desc: 'Descompressão espinhal', tab: 'posture_breaks' as const },
+              { name: 'Quadril & Pelve', icon: '🦵', desc: 'Pistol e agachamentos', tab: 'mobility_library' as const },
             ].map(item => (
               <button
                 key={item.name}
                 type="button"
                 onClick={() => {
                   soundManager.triggerHaptic([20]);
-                  onNavigateTo('exercises');
+                  setBiomechanicsHubTab(item.tab);
+                  setShowBiomechanicsHub(true);
                 }}
                 className="p-3 rounded-2xl bg-white/[0.04] hover:bg-teal-500/10 border border-white/5 hover:border-teal-500/30 transition text-left active:scale-95 group"
               >
@@ -1315,6 +1329,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onClose={() => setShowGeneratorModal(false)}
             onStartRoutine={onStartRoutine}
             history={history}
+          />
+        )}
+        {/* Fase 3: Anatomia, Biomecânica e Mobilidade Hub */}
+        {showBiomechanicsHub && (
+          <BiomechanicsHubModal
+            isOpen={showBiomechanicsHub}
+            onClose={() => setShowBiomechanicsHub(false)}
+            initialTab={biomechanicsHubTab}
+            initialMuscleGroup={selectedMuscleForHub}
+            onNavigateToExercisesWithMuscle={() => {
+              setShowBiomechanicsHub(false);
+              onNavigateTo('exercises');
+            }}
           />
         )}
       </Suspense>

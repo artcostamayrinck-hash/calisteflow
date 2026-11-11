@@ -236,6 +236,88 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
             </div>
           </div>
 
+          {/* ── ANATOMIA FUNCIONAL DETALHADA DO EXERCÍCIO ── */}
+          {analysis.anatomiaFuncional && (
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+              <span className="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+                <Compass className="w-4 h-4 text-teal-400" />
+                Anatomia Funcional & Cadeia Cinética
+              </span>
+
+              {/* Articulações & Movimentos */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-950/60 border border-white/5 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                    Articulações Envolvidas
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {analysis.anatomiaFuncional.articulacoesEnvolvidas.map((art, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 text-[11px] border border-teal-500/20">
+                        {art}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-950/60 border border-white/5 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                    Movimentos Articulares
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {analysis.anatomiaFuncional.movimentosArticulares.map((mov, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[11px] border border-cyan-500/20">
+                        {mov}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Estabilização & Amplitude de Movimento */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-950/60 border border-white/5 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                    Estabilizadores Corporais
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {analysis.anatomiaFuncional.estabilizacaoCorporal.map((est, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] border border-amber-500/20">
+                        {est}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-950/60 border border-white/5 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                    Amplitude de Movimento (ROM)
+                  </span>
+                  <p className="text-[11px] text-slate-200">
+                    {analysis.anatomiaFuncional.amplitudeMovimento}
+                  </p>
+                </div>
+              </div>
+
+              {/* Fases de Execução Biomecânica */}
+              <div className="p-3 rounded-xl bg-slate-950/60 border border-white/5 space-y-2 text-xs">
+                <span className="text-[10px] font-black uppercase text-slate-400 block">
+                  Fases de Execução Fisiológica
+                </span>
+                <div className="space-y-1 text-[11px]">
+                  <p className="text-emerald-300">
+                    <strong>Fase Concêntrica:</strong> {analysis.anatomiaFuncional.fasesExecucao.faseConcentrica}
+                  </p>
+                  <p className="text-cyan-300">
+                    <strong>Fase Excêntrica:</strong> {analysis.anatomiaFuncional.fasesExecucao.faseExcentrica}
+                  </p>
+                  <p className="text-amber-300">
+                    <strong>Fase Isométrica:</strong> {analysis.anatomiaFuncional.fasesExecucao.faseIsometrica}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Mapeamento de Ativação Muscular (#00FF66 Neon) */}
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
             <div className="flex items-center justify-between">
