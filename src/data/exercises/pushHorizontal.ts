@@ -161,7 +161,7 @@ export const PUSH_HORIZONTAL_EXERCISES: Exercise[] = [
       'sem-equipamento': ['pushup']
     },
     criterioAvanco: '3x15 repetições limpas com amplitude completa',
-    sinonimos: ['pushup', 'push-up', 'apoio de frente', 'pushup'],
+    sinonimos: ['pushup', 'push-up', 'apoio de frente', 'flexão no solo'],
     animationType: 'pushup',
     executionSteps: [
       { step: 1, title: 'Posição de Prancha Rígida', description: 'Palmas firmes no chão na largura dos ombros, dedos espalhados, pés unidos e glúteos contraídos.' },
@@ -370,7 +370,7 @@ export const PUSH_HORIZONTAL_EXERCISES: Exercise[] = [
       'sem-equipamento': ['flexao-escapular']
     },
     criterioAvanco: '3x15 repetições com controle isolado',
-    sinonimos: ['scapular pushup', 'push-up plus', 'ativação de serrátil'],
+    sinonimos: ['scapular pushup', 'push-up plus', 'ativação de serrátil em prancha'],
     animationType: 'pushup',
     executionSteps: [
       { step: 1, title: 'Prancha Rígida', description: 'Mantenha os cotovelos travados em extensão completa.' },

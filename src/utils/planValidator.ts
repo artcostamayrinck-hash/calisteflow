@@ -3,7 +3,7 @@ import type {
   PlanValidationNotice,
   MuscleGroup,
 } from '../types';
-import { EXERCISES_DATABASE, MUSCLE_LABELS } from '../data/exercisesData';
+import { EXERCISES_DATABASE, MUSCLE_LABELS, getExerciseById } from '../data/exercisesData';
 
 export interface WeeklyMuscleVolume {
   muscle: MuscleGroup;
@@ -76,7 +76,7 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
   activeDays.forEach(day => {
     day.blocks.forEach(block => {
       block.exercises.forEach(pe => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === pe.exerciseId);
+        const ex = getExerciseById(pe.exerciseId);
         if (ex) {
           ex.primaryMuscles.forEach(m => {
             volumeMap[m] = (volumeMap[m] || 0) + pe.sets;
@@ -136,7 +136,7 @@ export function calculateWeeklyMuscleVolume(plan: WeeklyPlan): WeeklyMuscleVolum
     if (!day.isActive) return;
     day.blocks.forEach(block => {
       block.exercises.forEach(pe => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === pe.exerciseId);
+        const ex = getExerciseById(pe.exerciseId);
         if (ex) {
           ex.primaryMuscles.forEach(m => {
             volumeMap[m] = (volumeMap[m] || 0) + pe.sets;

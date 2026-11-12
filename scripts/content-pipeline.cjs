@@ -67,8 +67,10 @@ function parseAllExercises() {
       const description = b.match(/description:\s*'([^']+)'/)?.[1] || '';
       const breathingTip = b.match(/breathingTip:\s*'([^']+)'/)?.[1] || '';
       const padrao = b.match(/padrao:\s*'([^']+)'/)?.[1] || '';
+      const fase = b.match(/fase:\s*'([^']+)'/)?.[1] || 'treino';
       const cadencia = b.match(/cadencia:\s*'([^']+)'/)?.[1] || '';
       const criterioAvanco = b.match(/criterioAvanco:\s*'([^']+)'/)?.[1] || '';
+      const weightedEligible = /weightedEligible:\s*true/.test(b);
 
       const defaultSets = parseInt(b.match(/defaultSets:\s*(\d+)/)?.[1] || '3', 10);
       const defaultReps = parseInt(b.match(/defaultReps:\s*(\d+)/)?.[1] || '12', 10);
@@ -110,6 +112,8 @@ function parseAllExercises() {
         description,
         breathingTip,
         padrao,
+        fase,
+        weightedEligible,
         cadencia,
         criterioAvanco,
         safetyCautions,

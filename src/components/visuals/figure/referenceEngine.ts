@@ -5,6 +5,7 @@
  */
 
 import { REFERENCE_POSES_DATA, type RawPoseDef } from './referencePoseData.ts';
+import type { FigureStyle, AvatarSettings, AvatarSkinTone, AvatarBiotype } from './types.ts';
 
 // Constantes fundamentais do protótipo
 export const G = 272; // Altura da linha do chão (px)
@@ -84,10 +85,24 @@ export type MuscleTuple = [
   ry: number
 ];
 
+export interface MuscleRenderStyleOpts {
+  colorBlind?: boolean;
+  lightMode?: boolean;
+  outdoorMode?: boolean;
+  patternPrimaryId?: string;
+  patternSecondaryId?: string;
+  strokeWidth?: number;
+}
+
 /**
- * Renderiza elipse semitransparente de ativação muscular
+ * Renderiza elipse semitransparente de ativação muscular (com reforço tátil/borda para acessibilidade)
  */
-export function mus(p: Record<string, Vec2>, m: MuscleTuple, op: number): string {
+export function mus(
+  p: Record<string, Vec2>,
+  m: MuscleTuple,
+  op: number,
+  opts?: MuscleRenderStyleOpts
+): string {
   const [k, j1, j2, t, wx, wy, off, rx, ry] = m;
   const a = p[j1];
   const b = p[j2];
@@ -104,11 +119,37 @@ export function mus(p: Record<string, Vec2>, m: MuscleTuple, op: number): string
   const cx = a.x + dx * t + nx * off;
   const cy = a.y + dy * t + ny * off;
   const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const fillColor = k === P ? '#34d399' : '#22d3ee';
-  const fillOpacity = k === P ? op : op * 0.8;
-  return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${rx}" ry="${ry}" transform="rotate(${f(
+  const isPrim = k === P;
+
+  let fillColor = isPrim ? '#34d399' : '#22d3ee';
+  if (opts?.colorBlind) {
+    fillColor = isPrim ? '#f97316' : '#3b82f6';
+  } else if (opts?.lightMode) {
+    fillColor = isPrim ? '#059669' : '#0284c7';
+  } else if (opts?.outdoorMode) {
+    fillColor = isPrim ? '#00ff88' : '#38bdf8';
+  }
+
+  const fillOpacity = Math.min(0.95, (isPrim ? op : op * 0.8) + (opts?.outdoorMode ? 0.12 : 0));
+  const strokeAttr = opts?.outdoorMode || opts?.colorBlind
+    ? ` stroke="${opts?.lightMode ? '#0f172a' : '#ffffff'}" stroke-width="${opts?.strokeWidth ?? (isPrim ? 1.1 : 0.8)}"${
+        !isPrim ? ' stroke-dasharray="2.5 1.5"' : ''
+      }`
+    : '';
+
+  let html = `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${rx}" ry="${ry}" transform="rotate(${f(
     angleDeg
-  )} ${f(cx)} ${f(cy)})" fill="${fillColor}" fill-opacity="${f(fillOpacity)}"/>`;
+  )} ${f(cx)} ${f(cy)})" fill="${fillColor}" fill-opacity="${f(fillOpacity)}"${strokeAttr}/>`;
+
+  if (opts?.colorBlind || opts?.outdoorMode) {
+    const patId = isPrim ? opts.patternPrimaryId : opts.patternSecondaryId;
+    if (patId) {
+      html += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${rx}" ry="${ry}" transform="rotate(${f(
+        angleDeg
+      )} ${f(cx)} ${f(cy)})" fill="url(#${patId})" fill-opacity="0.72"/>`;
+    }
+  }
+  return html;
 }
 
 export interface PoseJoints {
@@ -439,7 +480,7 @@ export const pullPose = (
   let topSy = by + 16;
   if (isChinup) topSy = by + 14;
   if (isExplosive) topSy = by + 14;
-  if (isMuscleUp) topSy = L2(by + 70, by - 24, u);
+  if (isMuscleUp) topSy = L2(by + 70, by - 14, u);
 
   const Sy = isMuscleUp ? topSy : L2(by + 70, topSy, u);
   let Sx = isArcher ? L2(bx - 14, bx + 16, u) : bx - 14;
@@ -659,7 +700,7 @@ export const dipPose = (params?: {
     };
   }
 
-  const barY = params?.barY ?? 140;
+  const barY = params?.barY ?? 120;
   const W = V(195, barY);
   const S = V(W.x - 4, L2(barY - L.ua - L.fa + 4, barY - 24, u));
   const H = V(S.x - 4, S.y + L.to);
@@ -871,21 +912,22 @@ export const deadbugPose = (u: number): PoseJoints => {
   const H = V(S.x + L.to, G - 14);
   const hd = V(S.x - L.hd, G - 14);
 
-  // Membros do lado próximo: Braço estende para trás, Perna fica estável em mesa a 90°
-  const armExtAngle = L2(Math.PI / 2, Math.PI * 0.95, u);
+  // Membros do lado próximo: Braço estende para trás da cabeça mantendo punho acima do chão; perna fica estável em mesa 90°/90°
+  const armExtAngle = L2(Math.PI / 2, Math.PI * 0.94, u);
   const E = pol(S, armExtAngle, L.ua);
   const W = pol(E, armExtAngle, L.fa);
   const K = pol(H, Math.PI / 2, L.th);
   const A = pol(K, 0, L.sh);
 
-  // Membros do lado oposto (contralateral): Braço fica estável a 90°, Perna estende para frente
+  // Membros opostos (contralateral): Braço fica vertical a 90°; perna inicia em mesa 90°/90° e estende horizontalmente
   const farS = V(S.x + 5, S.y - 4);
   const farH = V(H.x + 5, H.y - 4);
   const farE = pol(farS, Math.PI / 2, L.ua);
   const farW = pol(farE, Math.PI / 2, L.fa);
-  const farLegAngle = L2(Math.PI / 2, Math.PI * 0.15, u);
-  const farK = pol(farH, farLegAngle, L.th);
-  const farA = pol(farK, farLegAngle, L.sh);
+  const farThighAngle = L2(Math.PI / 2, 0.14, u);
+  const farShinAngle = L2(0, 0.12, u);
+  const farK = pol(farH, farThighAngle, L.th);
+  const farA = pol(farK, farShinAngle, L.sh);
 
   return {
     S,
@@ -1036,9 +1078,9 @@ export const supermanPose = (u: number): PoseJoints => {
   const hd = pol(S, Math.PI - arch - 0.08, L.hd);
   const E = pol(S, Math.PI - arch - 0.06, L.ua);
   const W = pol(E, Math.PI - arch - 0.06, L.fa);
-  const legAngle = L2(0.04, 0.22, u);
-  const K = pol(H, -legAngle, L.th);
-  const A = pol(K, -legAngle, L.sh);
+  const legAngle = L2(0.06, 0.24, u);
+  const K = pol(H, legAngle, L.th);
+  const A = pol(K, legAngle, L.sh);
   return {
     S,
     E,
@@ -1046,7 +1088,7 @@ export const supermanPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 14, A.y + 4),
+    T: V(A.x + 12, A.y - 4),
     hd,
     fc: V(-0.8, -0.6),
     far: [5, -3],
@@ -1227,9 +1269,9 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
   const isToesToBar = params?.isToesToBar ?? false;
   const isKnees = params?.isKnees ?? false;
   const bx = 200;
-  const by = 34;
+  const by = 20;
   const W = V(bx, by + 5);
-  const S = V(bx - 14, by + 71);
+  const S = V(bx - 14, by + 68);
   const H = V(S.x, S.y + L.to);
 
   if (isToesToBar) {
@@ -1298,7 +1340,7 @@ export const dragonFlagPose = (u: number): PoseJoints => {
   const S = V(140, G - 16);
   const hd = V(S.x - L.hd, S.y);
   const W = V(100, G - 24);
-  const E = ik(S, W, L.ua, L.fa, -1);
+  const E = ik(S, W, L.ua, L.fa, 1);
   const angle = L2(Math.PI * 0.08, Math.PI * 0.35, u);
   const H = pol(S, angle, L.to);
   const K = pol(H, angle, L.th);
@@ -1347,15 +1389,17 @@ export const abWheelPose = (u: number): PoseJoints => {
 
 export const mountainClimberPose = (u: number): PoseJoints => {
   const W = V(205, G - 5);
-  const S = V(205, G - 5 - 66);
-  const H = pol(S, Math.PI + 0.28, L.to);
+  const S = V(205, G - 5 - 70);
+  const H = V(S.x - L.to, G - 5 - 66);
   const farH = V(H.x - 4, H.y);
-  const farA = V(65, G - 9);
-  const farK = ik(farH, farA, L.th, L.sh, 1);
-  const cycle = Math.sin(u * 2 * Math.PI) * 0.5 + 0.5;
-  const legAngle = L2(-0.35, -0.95, cycle);
-  const K = pol(H, legAngle, L.th);
-  const A = pol(K, legAngle - 0.4, L.sh);
+  const farA = V(52, G - 9);
+  const farK = ik(farH, farA, L.th, L.sh, -1);
+  // Arco contínuo por baixo do quadril (evita atravessar o chão e suaviza para 0 JERK_DISCONTINUITY)
+  const drive = Math.max(0, Math.min(1, u));
+  const thighAngle = L2(Math.PI - 0.58, 0.24, drive);
+  const shinAngle = L2(Math.PI - 0.56, Math.PI - 0.95, drive);
+  const K = pol(H, thighAngle, L.th);
+  const A = pol(K, shinAngle, L.sh);
   return {
     S,
     W,
@@ -1363,7 +1407,7 @@ export const mountainClimberPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 8, A.y + 6),
+    T: V(A.x + 8, Math.min(G - 1, A.y + 8)),
     hd: pol(S, 0.2, L.hd),
     fc: V(0.8, 0.4),
     far: [6, -2],
@@ -2619,54 +2663,370 @@ export function getReferenceExerciseDef(id: string): ReferenceExerciseDef {
   };
 }
 
+export interface DrawReferenceOptions {
+  style?: FigureStyle;
+  avatar?: Partial<AvatarSettings>;
+  lightMode?: boolean;
+  outdoorMode?: boolean;
+  uidSuffix?: string;
+}
+
+const REF_SKIN_PALETTES: Record<
+  AvatarSkinTone,
+  { top: string; bottom: string; backTop: string; backBottom: string }
+> = {
+  claro: { top: '#f3c4a6', bottom: '#b87a5b', backTop: '#c99577', backBottom: '#8a5a43' },
+  moreno: { top: '#e0a37e', bottom: '#9e6746', backTop: '#ba7f5b', backBottom: '#77492c' },
+  bronze: { top: '#c6865a', bottom: '#824f2c', backTop: '#9f633b', backBottom: '#5c3218' },
+  escuro: { top: '#8d5538', bottom: '#502a16', backTop: '#6b3b22', backBottom: '#38190b' },
+  retinto: { top: '#523223', bottom: '#2c160c', backTop: '#3b2014', backBottom: '#1b0b04' },
+};
+
+const BIOTYPE_SCALE: Record<AvatarBiotype, number> = {
+  magro: 0.86,
+  medio: 1.0,
+  atletico: 1.12,
+  maior: 1.24,
+};
+
+const JOINT_KEYS: Array<keyof PoseJoints> = ['S', 'E', 'W', 'H', 'K', 'A', 'T', 'hd'];
+const FAR_JOINT_KEYS: Array<keyof PoseJoints> = ['farS', 'farE', 'farW', 'farH', 'farK', 'farA', 'farT'];
+
 /**
- * Desenha a cena SVG 400x300 idêntica ao protótipo aprovado
+ * Calcula enquadramento automático (~70% da moldura ocupada pela figura) para qualquer exercício
  */
-export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
+export function computeReferenceFramedViewBox(ex: ReferenceExerciseDef, samples = 9): string {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  const pushPt = (pt?: Vec2) => {
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.y > maxY) maxY = pt.y;
+  };
+
+  for (let i = 0; i < samples; i++) {
+    const u = samples <= 1 ? 0.5 : i / (samples - 1);
+    const p = ex.pose(u);
+    for (const k of JOINT_KEYS) pushPt(p[k] as Vec2 | undefined);
+    for (const k of FAR_JOINT_KEYS) pushPt(p[k] as Vec2 | undefined);
+    const s = (q?: Vec2) => (q ? V(q.x + p.far[0], q.y + p.far[1]) : undefined);
+    if (!p.farH) pushPt(s(p.H));
+    if (!p.farK) pushPt(s(p.K));
+    if (!p.farA) pushPt(s(p.A));
+    if (!p.farT) pushPt(s(p.T));
+    if (!p.farS) pushPt(s(p.S));
+    if (!p.farE) pushPt(s(p.E));
+    if (!p.farW) pushPt(s(p.W));
+  }
+
+  if (!Number.isFinite(minX)) return '0 0 400 300';
+
+  // Inclui barra/chão próximos quando relevantes ao apoio visual
+  if (ex.model === 'pull' || ex.model === 'hanging_core') {
+    minY = Math.min(minY, 8);
+  }
+  maxY = Math.max(maxY, Math.min(G + 8, maxY + 18));
+
+  const padX = 28;
+  const padTop = 24;
+  const padBot = 20;
+
+  let bx = minX - padX;
+  let by = minY - padTop;
+  let bw = maxX - minX + padX * 2;
+  let bh = maxY - minY + padTop + padBot;
+
+  // Mínimos proporcionais (~70% figura) mantendo proporção 4:3 sem faixas vazias gigantes nem cortes
+  bw = Math.max(bw, 196);
+  bh = Math.max(bh, 147);
+
+  const targetRatio = 4 / 3;
+  const currentRatio = bw / bh;
+  if (currentRatio < targetRatio) {
+    const nextW = bh * targetRatio;
+    bx -= (nextW - bw) / 2;
+    bw = nextW;
+  } else {
+    const nextH = bw / targetRatio;
+    by -= (nextH - bh) * 0.55;
+    bh = nextH;
+  }
+
+  // Garante visibilidade do chão quando os apoios estão no solo
+  if (maxY >= G - 18 && by + bh < G + 14) {
+    by = G + 14 - bh;
+  }
+
+  return `${f(bx)} ${f(by)} ${f(bw)} ${f(bh)}`;
+}
+
+/**
+ * Serializa a sequência de poses como JSON inspecionável/reproduzível
+ */
+export function exportPoseSequenceAsJson(exerciseId: string, samples = 9) {
+  const ex = getReferenceExerciseDef(exerciseId);
+  const viewBox = computeReferenceFramedViewBox(ex, samples);
+  const frames = Array.from({ length: samples }, (_, i) => {
+    const u = samples <= 1 ? 0.5 : Number((i / (samples - 1)).toFixed(3));
+    const pose = ex.pose(u);
+    return {
+      u,
+      S: { x: Number(pose.S.x.toFixed(1)), y: Number(pose.S.y.toFixed(1)) },
+      E: { x: Number(pose.E.x.toFixed(1)), y: Number(pose.E.y.toFixed(1)) },
+      W: { x: Number(pose.W.x.toFixed(1)), y: Number(pose.W.y.toFixed(1)) },
+      H: { x: Number(pose.H.x.toFixed(1)), y: Number(pose.H.y.toFixed(1)) },
+      K: { x: Number(pose.K.x.toFixed(1)), y: Number(pose.K.y.toFixed(1)) },
+      A: { x: Number(pose.A.x.toFixed(1)), y: Number(pose.A.y.toFixed(1)) },
+      T: { x: Number(pose.T.x.toFixed(1)), y: Number(pose.T.y.toFixed(1)) },
+      hd: { x: Number(pose.hd.x.toFixed(1)), y: Number(pose.hd.y.toFixed(1)) },
+    };
+  });
+
+  return {
+    exerciseId: ex.id,
+    model: ex.model,
+    durationSeconds: ex.durationSeconds,
+    viewBox,
+    frames,
+  };
+}
+
+/**
+ * Renderiza a cena SVG usando sempre a mesma pose cinemática (trocando só o renderizador de estilo/contraste)
+ */
+export function drawReferenceSvg(
+  ex: ReferenceExerciseDef,
+  u: number,
+  opts?: DrawReferenceOptions
+): string {
+  const style: FigureStyle = opts?.style ?? 'anatomical';
+  const lightMode = Boolean(opts?.lightMode);
+  const outdoorMode = Boolean(opts?.outdoorMode);
+  const biotype: AvatarBiotype = opts?.avatar?.biotype ?? 'medio';
+  const skinTone: AvatarSkinTone = opts?.avatar?.skinTone ?? 'claro';
+  const clothing = opts?.avatar?.clothing ?? 'bermuda';
+  const hairStyle = opts?.avatar?.hairStyle ?? 'curto';
+  const colorBlind = Boolean(opts?.avatar?.colorBlindMode);
+
+  const scale = BIOTYPE_SCALE[biotype] ?? 1.0;
+  const skinPal = REF_SKIN_PALETTES[skinTone] ?? REF_SKIN_PALETTES.claro;
+
   const p = ex.pose(u);
-  // Sanitiza id para identificador de gradiente SVG válido
-  const safeId = ex.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeSuffix = opts?.uidSuffix ? `_${opts.uidSuffix.replace(/[^a-zA-Z0-9_-]/g, '_')}` : '';
+  const uid = `${ex.id.replace(/[^a-zA-Z0-9_-]/g, '_')}_${style}${safeSuffix}`;
   const s = (q: Vec2) => V(q.x + p.far[0], q.y + p.far[1]);
   const op = 0.35 + 0.45 * u;
-  const sk = `url(#sk${safeId})`;
-  const sf = `url(#sf${safeId})`;
+  const sk = `url(#sk_${uid})`;
+  const sf = `url(#sf_${uid})`;
+  const patP = `patP_${uid}`;
+  const patS = `patS_${uid}`;
+  const glowId = `glow_${uid}`;
+
+  const farH = p.farH ?? s(p.H);
+  const farK = p.farK ?? s(p.K);
+  const farA = p.farA ?? s(p.A);
+  const farT = p.farT ?? s(p.T);
+  const farS = p.farS ?? s(p.S);
+  const farE = p.farE ?? s(p.E);
+  const farW = p.farW ?? s(p.W);
+
   const hd = p.hd;
   const fc = p.fc;
   const fl = Math.hypot(fc.x, fc.y) || 1;
 
-  const leg = (H: Vec2, K: Vec2, A: Vec2, T: Vec2, c: string) =>
-    limb(H, K, 24, 17, c) +
-    limb(K, A, 16, 10, c) +
-    limb(A, T, 9, 7, '#e2e8f0') +
-    limb(H, lp(H, K, 0.5), 26, 24, '#1e293b');
+  // Paleta do cenário adaptada para Dark / Light / Alto Contraste Outdoor
+  const bgTop = outdoorMode ? (lightMode ? '#ffffff' : '#000000') : lightMode ? '#f1f5f9' : '#0f1b33';
+  const bgBot = outdoorMode ? (lightMode ? '#f8fafc' : '#000000') : lightMode ? '#e2e8f0' : '#050b18';
+  const groundFill = outdoorMode ? (lightMode ? '#e2e8f0' : '#050505') : lightMode ? '#cbd5e1' : '#0a1222';
+  const groundStroke = outdoorMode ? (lightMode ? '#0f172a' : '#00ff88') : lightMode ? '#64748b' : '#1f3b5c';
+  const shortsColor = lightMode && !outdoorMode ? '#0f172a' : '#1e293b';
+  const shirtColor = lightMode ? '#1e293b' : '#1e293b';
+  const sneakerColor = lightMode ? '#334155' : '#e2e8f0';
+  const sneakerSole = lightMode ? '#0f172a' : '#94a3b8';
 
-  const arm = (S: Vec2, E: Vec2, W: Vec2, c: string) =>
-    limb(S, E, 14, 11, c) +
-    limb(E, W, 11, 8, c) +
-    `<circle cx="${f(W.x)}" cy="${f(W.y)}" r="5.5" fill="${c}"/>`;
+  const musStyle: MuscleRenderStyleOpts = {
+    colorBlind,
+    lightMode,
+    outdoorMode,
+    patternPrimaryId: patP,
+    patternSecondaryId: patS,
+  };
+
+  const muscleSvg = (ex.muscles || ex.mus || [])
+    .map((m: MuscleTuple) => mus(p, m, op, musStyle))
+    .join('');
+
+  const defs =
+    `<defs>` +
+    `<linearGradient id="sk_${uid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="${skinPal.top}"/><stop offset="1" stop-color="${skinPal.bottom}"/></linearGradient>` +
+    `<linearGradient id="sf_${uid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="${skinPal.backTop}"/><stop offset="1" stop-color="${skinPal.backBottom}"/></linearGradient>` +
+    `<linearGradient id="bg_${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bgTop}"/><stop offset="1" stop-color="${bgBot}"/></linearGradient>` +
+    `<pattern id="${patP}" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="6" stroke="${lightMode ? '#0f172a' : '#ffffff'}" stroke-width="1.6" stroke-opacity="0.75"/></pattern>` +
+    `<pattern id="${patS}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="${lightMode ? '#0f172a' : '#ffffff'}" fill-opacity="0.75"/></pattern>` +
+    `<filter id="${glowId}" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
+    `</defs>`;
+
+  const stageBackdrop =
+    `<rect x="-320" y="-320" width="1040" height="940" fill="url(#bg_${uid})"/>` +
+    `<rect x="-320" y="${G}" width="1040" height="620" fill="${groundFill}"/>` +
+    `<path d="M-320 ${G}H720" stroke="${groundStroke}" stroke-width="${outdoorMode ? '2' : '1.2'}"/>` +
+    `<ellipse cx="200" cy="${G + 4}" rx="140" ry="6" fill="#000" fill-opacity="${lightMode ? '.12' : '.35'}"/>` +
+    p.pb;
+
+  // Estilo 2: Esqueleto Geométrico (ossos articulados + discos de junta)
+  if (style === 'mannequin') {
+    const boneBack = lightMode ? '#64748b' : '#334155';
+    const boneNear = lightMode ? '#1e293b' : '#64748b';
+    const jointFill = outdoorMode ? '#00ff88' : lightMode ? '#059669' : '#e2e8f0';
+    const jointStroke = lightMode ? '#ffffff' : '#0f172a';
+    const spineW = 14 * scale;
+    const boneChain = (pts: Vec2[], w: number, col: string) =>
+      pts
+        .slice(0, -1)
+        .map((pt, idx) => limb(pt, pts[idx + 1], w, w * 0.88, col))
+        .join('');
+    const joints = [farS, farE, farW, farH, farK, farA, p.S, p.E, p.W, p.H, p.K, p.A];
+
+    return (
+      defs +
+      stageBackdrop +
+      boneChain([farH, farK, farA, farT], 10 * scale, boneBack) +
+      boneChain([farS, farE, farW], 7.5 * scale, boneBack) +
+      limb(p.S, p.H, spineW * 1.15, spineW, boneNear) +
+      limb(p.S, hd, 6.5 * scale, 5.5 * scale, boneNear) +
+      `<ellipse cx="${f(hd.x)}" cy="${f(hd.y)}" rx="10" ry="11.5" fill="${boneNear}" stroke="${jointFill}" stroke-width="1.4"/>` +
+      boneChain([p.H, p.K, p.A, p.T], 10.5 * scale, boneNear) +
+      boneChain([p.S, p.E, p.W], 8 * scale, boneNear) +
+      `<g opacity="0.65">${muscleSvg}</g>` +
+      joints
+        .map(
+          (j, idx) =>
+            `<circle cx="${f(j.x)}" cy="${f(j.y)}" r="${idx < 6 ? 3.8 : 5.2}" fill="${jointFill}" stroke="${jointStroke}" stroke-width="1.6"/>`
+        )
+        .join('')
+    );
+  }
+
+  // Estilo 3: Silhueta Biomecânica Ativa (silhueta pura + músculos contraídos brilhantes)
+  if (style === 'silhouette') {
+    const bodyNear = outdoorMode ? (lightMode ? '#0f172a' : '#ffffff') : lightMode ? '#1e293b' : '#cbd5e1';
+    const bodyBack = outdoorMode ? (lightMode ? '#334155' : '#94a3b8') : lightMode ? '#475569' : '#64748b';
+    const drawSilLeg = (H: Vec2, K: Vec2, A: Vec2, T: Vec2, c: string) =>
+      limb(H, K, 24 * scale, 17 * scale, c) +
+      limb(K, A, 16 * scale, 10 * scale, c) +
+      limb(A, T, 9 * scale, 7 * scale, c);
+    const drawSilArm = (S: Vec2, E: Vec2, W: Vec2, c: string) =>
+      limb(S, E, 14 * scale, 11 * scale, c) +
+      limb(E, W, 11 * scale, 8 * scale, c) +
+      `<circle cx="${f(W.x)}" cy="${f(W.y)}" r="${f(5.5 * scale)}" fill="${c}"/>`;
+    const activeMusSvg = (ex.muscles || ex.mus || [])
+      .map((m: MuscleTuple) => mus(p, m, Math.min(0.95, op + 0.2), { ...musStyle, strokeWidth: 1.2 }))
+      .join('');
+
+    return (
+      defs +
+      stageBackdrop +
+      `<g opacity="0.72">${drawSilLeg(farH, farK, farA, farT, bodyBack)}${drawSilArm(farS, farE, farW, bodyBack)}</g>` +
+      limb(p.S, p.H, 31 * scale, 26 * scale, bodyNear) +
+      limb(p.S, hd, 10 * scale, 9 * scale, bodyNear) +
+      `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="12" fill="${bodyNear}"/>` +
+      drawSilLeg(p.H, p.K, p.A, p.T, bodyNear) +
+      drawSilArm(p.S, p.E, p.W, bodyNear) +
+      `<g filter="url(#${glowId})">${activeMusSvg}</g>`
+    );
+  }
+
+  // Estilo 4: Análise Mocap (pontos luminosos nas articulações ligados por linhas finas)
+  if (style === 'outline') {
+    const lineNear = outdoorMode ? (lightMode ? '#0f172a' : '#00ff88') : lightMode ? '#0284c7' : '#22d3ee';
+    const lineBack = outdoorMode ? (lightMode ? '#475569' : '#38bdf8') : lightMode ? '#64748b' : '#0284c7';
+    const nodeCore = colorBlind ? '#f97316' : outdoorMode ? (lightMode ? '#059669' : '#00ff88') : lightMode ? '#059669' : '#34d399';
+    const segLine = (a: Vec2, b: Vec2, col: string, w = 2.2) =>
+      `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const mocapNode = (pt: Vec2, r = 4.2) =>
+      `<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${r + 2.6}" fill="${lineNear}" fill-opacity="0.2"/><circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${r}" fill="${nodeCore}" stroke="${lightMode ? '#ffffff' : '#050b18'}" stroke-width="1.3"/>`;
+
+    return (
+      defs +
+      stageBackdrop +
+      `<g opacity="0.45">${segLine(farH, farK, lineBack, 1.7)}${segLine(farK, farA, lineBack, 1.7)}${segLine(farA, farT, lineBack, 1.7)}${segLine(farS, farE, lineBack, 1.7)}${segLine(farE, farW, lineBack, 1.7)}${segLine(farS, farH, lineBack, 1.7)}</g>` +
+      `<g opacity="0.5">${muscleSvg}</g>` +
+      segLine(p.S, p.H, lineNear, 2.5) +
+      segLine(p.S, hd, lineNear, 2) +
+      segLine(p.H, p.K, lineNear, 2.3) +
+      segLine(p.K, p.A, lineNear, 2.3) +
+      segLine(p.A, p.T, lineNear, 2) +
+      segLine(p.S, p.E, lineNear, 2.3) +
+      segLine(p.E, p.W, lineNear, 2.3) +
+      `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="10.5" fill="none" stroke="${lineNear}" stroke-width="1.8" stroke-dasharray="3 2"/>` +
+      [p.S, p.E, p.W, p.H, p.K, p.A, p.T, hd].map((pt, i) => mocapNode(pt, i === 7 ? 3.5 : 4.5)).join('') +
+      [farS, farE, farW, farK, farA].map(pt => mocapNode(pt, 2.6)).join('')
+    );
+  }
+
+  // Estilo 1 (Padrão): Anatômico 2D — ordem rigorosa: Pele -> Músculos -> Bermuda/Roupa/Tênis -> Cabeça
+  const legSkin = (H: Vec2, K: Vec2, A: Vec2, c: string) =>
+    limb(H, K, 24 * scale, 17 * scale, c) +
+    limb(K, A, 16 * scale, 10 * scale, c);
+  const legShoe = (A: Vec2, T: Vec2) =>
+    limb(A, T, 9 * scale, 7 * scale, sneakerColor) +
+    `<line x1="${f(A.x)}" y1="${f(A.y + 3)}" x2="${f(T.x)}" y2="${f(T.y + 3)}" stroke="${sneakerSole}" stroke-width="2" stroke-linecap="round"/>`;
+  const legShorts = (H: Vec2, K: Vec2) =>
+    limb(H, lp(H, K, 0.36), 25.5 * scale, 22.5 * scale, shortsColor);
+  const armSkin = (S: Vec2, E: Vec2, W: Vec2, c: string) =>
+    limb(S, E, 14 * scale, 11 * scale, c) +
+    limb(E, W, 11 * scale, 8 * scale, c) +
+    `<circle cx="${f(W.x)}" cy="${f(W.y)}" r="${f(5.5 * scale)}" fill="${c}"/>`;
+
+  const torsoUpperCloth =
+    clothing === 'regata'
+      ? limb(lp(p.S, p.H, 0.06), lp(p.S, p.H, 0.86), 26 * scale, 23 * scale, shirtColor)
+      : clothing === 'camiseta'
+      ? limb(p.S, lp(p.S, p.H, 0.9), 31.5 * scale, 26.5 * scale, shirtColor) +
+        limb(p.S, lp(p.S, p.E, 0.45), 15.5 * scale, 12.5 * scale, shirtColor)
+      : '';
+
+  const hairHtml =
+    hairStyle === 'careca'
+      ? ''
+      : hairStyle === 'preso'
+      ? `<circle cx="${f(hd.x - 11)}" cy="${f(hd.y - 4)}" r="5" fill="#1f2937"/><circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="12.5" fill="#1f2937"/>`
+      : hairStyle === 'longo'
+      ? `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="13" fill="#1f2937"/><ellipse cx="${f(hd.x - 8)}" cy="${f(hd.y + 6)}" rx="7" ry="11" fill="#1f2937"/>`
+      : `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="13" fill="#1f2937"/>`;
 
   return (
-    `<defs>` +
-    `<linearGradient id="sk${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#f3c4a6"/><stop offset="1" stop-color="#b87a5b"/></linearGradient>` +
-    `<linearGradient id="sf${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#c99577"/><stop offset="1" stop-color="#8a5a43"/></linearGradient>` +
-    `<linearGradient id="bg${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1b33"/><stop offset="1" stop-color="#050b18"/></linearGradient>` +
-    `</defs>` +
-    `<rect width="400" height="300" fill="url(#bg${safeId})"/>` +
-    `<rect y="${G}" width="400" height="${300 - G}" fill="#0a1222"/>` +
-    `<path d="M0 ${G}H400" stroke="#1f3b5c"/>` +
-    `<ellipse cx="200" cy="${G + 4}" rx="140" ry="6" fill="#000" fill-opacity=".35"/>` +
-    p.pb +
-    leg(p.farH ?? s(p.H), p.farK ?? s(p.K), p.farA ?? s(p.A), p.farT ?? s(p.T), sf) +
-    arm(p.farS ?? s(p.S), p.farE ?? s(p.E), p.farW ?? s(p.W), sf) +
-    limb(p.S, p.H, 31, 26, sk) +
-    `<circle cx="${f(p.H.x)}" cy="${f(p.H.y)}" r="13.5" fill="#1e293b"/>` +
-    limb(p.S, hd, 10, 9, sk) +
-    `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="13" fill="#1f2937"/><circle cx="${f(
-      hd.x + (fc.x / fl) * 3
-    )}" cy="${f(hd.y + (fc.y / fl) * 3)}" r="11" fill="${sk}"/>` +
-    leg(p.H, p.K, p.A, p.T, sk) +
-    arm(p.S, p.E, p.W, sk) +
-    (ex.muscles || ex.mus || []).map((m: MuscleTuple) => mus(p, m, op)).join('')
+    defs +
+    stageBackdrop +
+    // 1. Lado oposto (pele e tênis traseiro)
+    legSkin(farH, farK, farA, sf) +
+    armSkin(farS, farE, farW, sf) +
+    // 2. Pele do tronco, quadril, pescoço e lado próximo
+    limb(p.S, p.H, 31 * scale, 26 * scale, sk) +
+    `<circle cx="${f(p.H.x)}" cy="${f(p.H.y)}" r="${f(13 * scale)}" fill="${sk}"/>` +
+    limb(p.S, hd, 10 * scale, 9 * scale, sk) +
+    legSkin(p.H, p.K, p.A, sk) +
+    armSkin(p.S, p.E, p.W, sk) +
+    // 3. Músculos destacados SOBRE A PELE (sempre antes de bermuda, camiseta e tênis)
+    `<g id="highlighted-muscles">${muscleSvg}</g>` +
+    // 4. Vestimenta e Tênis (camada externa sobre pele e músculos)
+    `<g id="clothing-and-shoes">` +
+    legShorts(farH, farK) +
+    legShoe(farA, farT) +
+    torsoUpperCloth +
+    legShorts(p.H, p.K) +
+    `<circle cx="${f(p.H.x)}" cy="${f(p.H.y)}" r="${f(13.5 * scale)}" fill="${shortsColor}"/>` +
+    legShoe(p.A, p.T) +
+    `</g>` +
+    // 5. Cabelo e Cabeça
+    hairHtml +
+    `<circle cx="${f(hd.x + (fc.x / fl) * 3)}" cy="${f(hd.y + (fc.y / fl) * 3)}" r="11" fill="${sk}"/>` +
+    `<circle cx="${f(hd.x + (fc.x / fl) * 7.2)}" cy="${f(hd.y + (fc.y / fl) * 7.2 - 1.5)}" r="1.4" fill="#0f172a"/>`
   );
 }
 

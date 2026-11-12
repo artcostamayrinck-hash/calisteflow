@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Exercise } from '../../types';
 import type { FigureStyle } from './figure/types';
 import { Play, Pause, AlertTriangle, Wind, ChevronDown } from 'lucide-react';
-import { ExerciseFigure } from './figure/ExerciseFigure';
 import { ReferenceFigure } from './figure/ReferenceFigure';
-import { getAnimationDefForExercise } from './figure/poseDatabase';
 
 interface ExercisePostureVisualProps {
   exercise: Exercise;
@@ -44,27 +42,16 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
 
   // Ilustração dinâmica em SVG anatômico do protótipo aprovado com cinemática inversa (IK)
   const renderGraphicIllustration = () => {
-    if (localStyle && localStyle !== 'anatomical') {
-      const animDef = getAnimationDefForExercise(exercise.id, exercise.name);
-      const stepCount = exercise.executionSteps.length;
-      const staticNormTime = stepCount > 1 ? currentStepIndex / (stepCount - 1) : 0.5;
-
-      return (
-        <ExerciseFigure
-          animationDef={animDef}
-          isPaused={!isPlaying}
-          staticFrame={isPlaying ? undefined : staticNormTime}
-          showControls={false}
-          className="w-full h-full"
-          style={localStyle}
-        />
-      );
-    }
+    const stepCount = exercise.executionSteps.length;
+    const staticNormTime = stepCount > 1 ? currentStepIndex / (stepCount - 1) : 0.5;
 
     return (
       <ReferenceFigure
         exerciseId={exercise.id}
         isPaused={!isPlaying}
+        staticFrame={isPlaying ? undefined : staticNormTime}
+        style={localStyle}
+        displayContext="detail"
         className="w-full h-full"
       />
     );
@@ -83,7 +70,7 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
         {/* Play/Pause Animation Button */}
         <button
           onClick={() => setIsPlaying(!isPlaying)}
-          className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition active:scale-95"
+          className="absolute top-2.5 right-2.5 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition active:scale-95"
           title={isPlaying ? 'Pausar animação' : 'Reproduzir animação'}
           aria-label={isPlaying ? 'Pausar animação' : 'Reproduzir animação'}
         >

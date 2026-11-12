@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Routine, RoutineExercise, ExerciseCategory, ExerciseDifficulty } from '../../types';
-import { EXERCISES_DATABASE } from '../../data/exercisesData';
+import { EXERCISES_DATABASE, getExerciseById, sortRoutineExercisesByPhase } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
 import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
@@ -36,7 +36,7 @@ export const RoutineEditorModal = ({
   if (!isOpen) return null;
 
   const handleAddExercise = (exerciseId: string) => {
-    const exData = EXERCISES_DATABASE.find(e => e.id === exerciseId);
+    const exData = getExerciseById(exerciseId);
     if (!exData) return;
 
     const newExercise: RoutineExercise = {
@@ -48,28 +48,7 @@ export const RoutineEditorModal = ({
       notes: '',
     };
 
-    // Sugerir o bloco correto pela fase do exercício: Aquecimento -> Treino -> Alongamento
-    let insertIndex = exercises.length;
-    if (exData.fase === 'aquecimento') {
-      let lastWarmupIdx = -1;
-      exercises.forEach((item, idx) => {
-        const itemEx = EXERCISES_DATABASE.find(e => e.id === item.exerciseId);
-        if (itemEx?.fase === 'aquecimento') lastWarmupIdx = idx;
-      });
-      insertIndex = lastWarmupIdx + 1;
-    } else if (exData.fase === 'treino') {
-      const firstStretchIdx = exercises.findIndex(item => {
-        const itemEx = EXERCISES_DATABASE.find(e => e.id === item.exerciseId);
-        return itemEx?.fase === 'alongamento';
-      });
-      if (firstStretchIdx > -1) {
-        insertIndex = firstStretchIdx;
-      }
-    }
-
-    const updated = [...exercises];
-    updated.splice(insertIndex, 0, newExercise);
-    setExercises(updated);
+    setExercises(sortRoutineExercisesByPhase([...exercises, newExercise]));
     setShowAddDrawer(false);
   };
 
@@ -246,7 +225,7 @@ export const RoutineEditorModal = ({
             {/* List of configured exercises */}
             <div className="space-y-3">
               {exercises.map((re, index) => {
-                const exData = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+                const exData = getExerciseById(re.exerciseId);
                 const isIsometric = exData?.type === 'isometric';
 
                 return (

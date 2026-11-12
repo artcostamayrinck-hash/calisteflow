@@ -9,7 +9,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
     difficulty: 'Iniciante',
     type: 'reps',
     primaryMuscles: ['antebraco'],
-    secondaryMuscles: [],
+    secondaryMuscles: ['biceps', 'triceps'],
     defaultSets: 2,
     defaultReps: 15,
     defaultRestSeconds: 30,
@@ -48,7 +48,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
     difficulty: 'Iniciante',
     type: 'reps',
     primaryMuscles: ['antebraco'],
-    secondaryMuscles: [],
+    secondaryMuscles: ['ombros', 'triceps'],
     defaultSets: 2,
     defaultReps: 12,
     defaultRestSeconds: 30,
@@ -188,7 +188,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
       punho: ['retracao-protracao-escapular']
     },
     criterioAvanco: '12 repetições com protrusão máxima sem dobrar os braços',
-    sinonimos: ['scapular push up aquecimento', 'ativação de serrátil'],
+    sinonimos: ['scapular push up aquecimento', 'ativação de serrátil no apoio'],
     animationType: 'pushup',
     executionSteps: [
       { step: 1, title: 'Quatro Apoios ou Prancha', description: 'Apoie as mãos na largura dos ombros com braços estendidos e tronco alinhado.' },
@@ -451,11 +451,11 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
     breathingTip: 'Solte todo o ar sentindo a coluna alongar para baixo.',
     reviewedBy: CREF_REVIEWER_SPECIALIST,
     safetyCautions: ['Não solte a pegada de forma brusca; desça apoiando as pontas dos pés no solo.'],
-    padrao: 'aquecimento',
+    padrao: 'alongamento',
     fase: 'alongamento',
     fasesSecundarias: ['aquecimento'],
     equipamento: ['barra'],
-    tipoExercicio: 'aquecimento',
+    tipoExercicio: 'alongamento',
     estatico: true,
     cadencia: 'isometria',
     regressoes: [],
@@ -487,7 +487,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
       'ombros',
       'costas'
     ],
-    secondaryMuscles: [],
+    secondaryMuscles: ['abdomen', 'triceps'],
     defaultSets: 2,
     defaultReps: 12,
     defaultRestSeconds: 30,
@@ -567,7 +567,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
       'ombros',
       'costas'
     ],
-    secondaryMuscles: [],
+    secondaryMuscles: ['lombar', 'triceps'],
     defaultSets: 2,
     defaultReps: 12,
     defaultRestSeconds: 30,
@@ -648,7 +648,7 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
     primaryMuscles: [
       'panturrilhas'
     ],
-    secondaryMuscles: [],
+    secondaryMuscles: ['quadriceps', 'posteriores'],
     defaultSets: 2,
     defaultReps: 12,
     defaultRestSeconds: 30,
@@ -668,8 +668,8 @@ export const WARMUP_MOBILITY_EXERCISES: Exercise[] = [
     tipoExercicio: 'aquecimento',
     estatico: false,
     cadencia: '2-1-2',
-    regressoes: [],
-    progressoes: [],
+    regressoes: ['alongamento-panturrilha'],
+    progressoes: ['agachamento-profundo-assistido'],
     variacoes: [
       'agachamento-profundo-assistido'
     ],

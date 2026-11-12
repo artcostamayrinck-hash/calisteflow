@@ -42,7 +42,8 @@ export const QuickProgressionReference: React.FC<QuickProgressionReferenceProps>
         return type === 'easier'
           ? 'Encolha os joelhos junto ao peito (Tuck) para encurtar o torque articular nos ombros e no core.'
           : 'Estenda progressivamente o quadril e as pernas para aumentar o comprimento da alavanca.';
-      case 'agachamento-pernas':
+      case 'membros-inferiores-quadriceps':
+      case 'membros-inferiores-posterior':
         return type === 'easier'
           ? 'Utilize apoio leve das mãos ou sente numa caixa para guiar a descida e reduzir o impacto no joelho.'
           : 'Remova os apoios, aumente a profundidade articular ou transicione para bases unilaterais (Pistol).';

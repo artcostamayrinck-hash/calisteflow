@@ -283,7 +283,7 @@ export const STRETCH_EXERCISES: Exercise[] = [
     difficulty: 'Iniciante',
     type: 'isometric',
     primaryMuscles: ['panturrilhas'],
-    secondaryMuscles: [],
+    secondaryMuscles: ['posteriores'],
     defaultSets: 2,
     defaultHoldSeconds: 30,
     defaultRestSeconds: 15,

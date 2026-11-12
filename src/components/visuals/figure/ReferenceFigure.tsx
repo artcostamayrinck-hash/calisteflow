@@ -7,20 +7,32 @@
  * - Saída SVG 400x300 idêntica ao protótipo aprovado
  */
 
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useId } from 'react';
 import {
   getReferenceExerciseDef,
   drawReferenceSvg,
+  computeReferenceFramedViewBox,
   calculateEffortU,
   type ReferenceExerciseDef,
 } from './referenceEngine';
-import { prefersReducedMotion as checkReducedMotion, getAppSettings } from '../../../utils/appSettings';
+import type { FigureStyle, AvatarSettings } from './types';
+import {
+  prefersReducedMotion as checkReducedMotion,
+  getAppSettings,
+  getAvatarSettings,
+  getEffectiveFigureStyle,
+  SETTINGS_CHANGED_EVENT,
+} from '../../../utils/appSettings';
 
 export interface ReferenceFigureProps {
   exerciseId: string;
   isPaused?: boolean;
   playbackRate?: number; // 1.0 = normal, 0.5 = câmera lenta
   staticFrame?: number;  // 0 a 1 para travar em um frame específico (ex: u=0.5)
+  style?: FigureStyle;
+  displayContext?: 'thumbnail' | 'detail';
+  avatarSettings?: Partial<AvatarSettings>;
+  useFramedViewBox?: boolean;
   className?: string;
   onTogglePlay?: () => void;
 }
@@ -30,23 +42,63 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
   isPaused = false,
   playbackRate = 1.0,
   staticFrame,
+  style,
+  displayContext = 'detail',
+  avatarSettings,
+  useFramedViewBox = true,
   className = '',
   onTogglePlay,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const uidSuffix = useId();
   const [isVisible, setIsVisible] = useState<boolean>(true);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [settingsTick, setSettingsTick] = useState<number>(0);
 
-  // Obtém definição de dados do exercício
+  // Escuta alterações de Ajustes (Animações, Tema, Alto Contraste Outdoor, Avatar)
+  useEffect(() => {
+    const onSettingsChanged = () => setSettingsTick(t => t + 1);
+    window.addEventListener(SETTINGS_CHANGED_EVENT, onSettingsChanged);
+    return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, onSettingsChanged);
+  }, []);
+
+  // Obtém definição de dados do exercício e viewBox enquadrado (~70% da moldura)
   const exDef: ReferenceExerciseDef = useMemo(() => {
     return getReferenceExerciseDef(exerciseId);
   }, [exerciseId]);
 
-  // Checagem de animações desativadas (sistema ou preferência do usuário)
-  const isReducedMotion = useMemo(() => {
+  const framedViewBox = useMemo(() => {
+    if (!useFramedViewBox) return '0 0 400 300';
+    return computeReferenceFramedViewBox(exDef);
+  }, [exDef, useFramedViewBox]);
+
+  const { isReducedMotion, activeStyle, activeAvatar, lightMode, outdoorMode } = useMemo(() => {
     const settings = getAppSettings();
-    return checkReducedMotion() || settings.playAnimations === false;
-  }, []);
+    const globalAvatar = getAvatarSettings();
+    const mergedAvatar: AvatarSettings = {
+      ...globalAvatar,
+      ...(avatarSettings || {}),
+    };
+    const resolvedStyle =
+      style ||
+      avatarSettings?.preferredStyle ||
+      getEffectiveFigureStyle(displayContext);
+    const isOutdoor = Boolean(settings.outdoorMode || settings.theme === 'high-contrast');
+    const isLight =
+      settings.theme === 'light' ||
+      (settings.theme === 'auto' &&
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: light)').matches);
+
+    return {
+      isReducedMotion: checkReducedMotion() || settings.playAnimations === false,
+      activeStyle: resolvedStyle,
+      activeAvatar: mergedAvatar,
+      lightMode: isLight && !isOutdoor,
+      outdoorMode: isOutdoor,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsTick, style, avatarSettings, displayContext]);
 
   // Observador de visibilidade na tela
   useEffect(() => {
@@ -118,10 +170,16 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
     return calculateEffortU(elapsedSeconds, exDef.durationSeconds);
   }, [staticFrame, isReducedMotion, elapsedSeconds, exDef.durationSeconds]);
 
-  // Gera o SVG exato do protótipo aprovado
+  // Gera o SVG a partir da pose cinemática única e do renderizador selecionado
   const innerSvgContent = useMemo(() => {
-    return drawReferenceSvg(exDef, u);
-  }, [exDef, u]);
+    return drawReferenceSvg(exDef, u, {
+      style: activeStyle,
+      avatar: activeAvatar,
+      lightMode,
+      outdoorMode,
+      uidSuffix,
+    });
+  }, [exDef, u, activeStyle, activeAvatar, lightMode, outdoorMode, uidSuffix]);
 
   return (
     <div
@@ -132,9 +190,11 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
       title={onTogglePlay ? (isPaused ? 'Reproduzir animação' : 'Pausar animação') : undefined}
     >
       <svg
-        viewBox="0 0 400 300"
+        viewBox={framedViewBox}
         className="w-full h-full block"
         preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={`Demonstração biomecânica: ${exDef.name}`}
         dangerouslySetInnerHTML={{ __html: innerSvgContent }}
       />
     </div>

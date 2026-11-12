@@ -3,7 +3,7 @@
  * Stored in localStorage, read synchronously to avoid flash on mount.
  */
 
-import type { AvatarSettings } from '../components/visuals/figure/types';
+import type { AvatarSettings, FigureStyle } from '../components/visuals/figure/types';
 import { DEFAULT_AVATAR_SETTINGS } from '../components/visuals/figure/constants';
 
 import { mirrorRawKeyToIDB } from './indexedDb';
@@ -99,12 +99,21 @@ export function getAppSettings(): AppSettings {
   }
 }
 
+export const SETTINGS_CHANGED_EVENT = 'calisteflow-settings-changed';
+
+export function emitSettingsChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SETTINGS_CHANGED_EVENT));
+  }
+}
+
 export function saveAppSettings(settings: AppSettings): void {
   try {
     const raw = JSON.stringify(settings);
     localStorage.setItem(KEY, raw);
     mirrorRawKeyToIDB(KEY, raw);
     applyThemeAndOutdoorClasses(settings.theme, settings.outdoorMode);
+    emitSettingsChanged();
   } catch {
     // quota exceeded – silently ignore
   }
@@ -125,10 +134,29 @@ export function getAvatarSettings(): AvatarSettings {
   try {
     const raw = localStorage.getItem(AVATAR_KEY);
     if (!raw) return { ...DEFAULT_AVATAR_SETTINGS };
-    return { ...DEFAULT_AVATAR_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_AVATAR_SETTINGS,
+      ...parsed,
+      thumbnailStyle: parsed.thumbnailStyle || parsed.preferredStyle || DEFAULT_AVATAR_SETTINGS.thumbnailStyle,
+      detailStyle: parsed.detailStyle || parsed.preferredStyle || DEFAULT_AVATAR_SETTINGS.detailStyle,
+    };
   } catch {
     return { ...DEFAULT_AVATAR_SETTINGS };
   }
+}
+
+/** Resolve estilo efetivo por contexto de tela (miniatura x detalhe) */
+export function getEffectiveFigureStyle(
+  context: 'thumbnail' | 'detail' = 'detail',
+  override?: FigureStyle
+): FigureStyle {
+  if (override) return override;
+  const av = getAvatarSettings();
+  if (context === 'thumbnail') {
+    return av.thumbnailStyle || av.preferredStyle || 'anatomical';
+  }
+  return av.detailStyle || av.preferredStyle || 'anatomical';
 }
 
 /** Salva as configurações do avatar do usuário */

@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react';
 import type { Routine, MuscleGroup } from '../../types';
-import { EXERCISES_DATABASE } from '../../data/exercisesData';
+import { getExerciseById } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { X, Play, Clock, Dumbbell, Shield, Info, AlertTriangle, ShieldCheck, ChevronRight } from 'lucide-react';
@@ -32,7 +32,7 @@ export const RoutineDetailModal = ({
   const allPrimaryMuscles = Array.from(
     new Set(
       routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+        const ex = getExerciseById(re.exerciseId);
         return ex ? ex.primaryMuscles : [];
       })
     )
@@ -41,7 +41,7 @@ export const RoutineDetailModal = ({
   const allSecondaryMuscles = Array.from(
     new Set(
       routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+        const ex = getExerciseById(re.exerciseId);
         return ex ? ex.secondaryMuscles.filter(m => !allPrimaryMuscles.includes(m)) : [];
       })
     )
@@ -50,11 +50,11 @@ export const RoutineDetailModal = ({
   const totalSets = routine.exercises.reduce((acc, curr) => acc + curr.sets, 0);
 
   const hasWarmup = routine.exercises.some(re => {
-    const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+    const ex = getExerciseById(re.exerciseId);
     return ex?.fase === 'aquecimento' || ex?.fasesSecundarias?.includes('aquecimento');
   });
   const hasStretch = routine.exercises.some(re => {
-    const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+    const ex = getExerciseById(re.exerciseId);
     return ex?.fase === 'alongamento' || ex?.fasesSecundarias?.includes('alongamento');
   });
 
@@ -162,7 +162,7 @@ export const RoutineDetailModal = ({
 
             <div className="space-y-2.5">
               {routine.exercises.map((re, index) => {
-                const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+                const ex = getExerciseById(re.exerciseId);
                 return (
                   <div
                     key={index}

@@ -302,15 +302,15 @@ export const MuscleMap = ({
         </div>
       </div>
 
-      {/* Color Code Legend & Targeted Muscle Badges */}
-      <div className="w-full mt-3.5 flex flex-wrap items-center justify-center gap-3 text-xs">
-        <div className="flex items-center gap-1.5 glass-card px-3 py-1 rounded-full border border-emerald-500/30">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 glow-emerald" />
-          <span className="text-emerald-300 font-bold text-[11px]">Primário (Alvo)</span>
+      {/* Color + Text Legend & Targeted Muscle Badges */}
+      <div className="w-full mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-xs">
+        <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-full border border-emerald-500/40">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 glow-emerald" aria-hidden="true" />
+          <span className="text-emerald-300 font-bold text-[11px]">A · Primário (Alvo)</span>
         </div>
-        <div className="flex items-center gap-1.5 glass-card px-3 py-1 rounded-full border border-cyan-500/30">
-          <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 glow-cyan" />
-          <span className="text-cyan-300 font-bold text-[11px]">Secundário (Sinergista)</span>
+        <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-full border border-dashed border-cyan-500/40">
+          <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 glow-cyan" aria-hidden="true" />
+          <span className="text-cyan-300 font-bold text-[11px]">S · Secundário (Sinergista)</span>
         </div>
       </div>
 
@@ -321,18 +321,18 @@ export const MuscleMap = ({
             <span
               key={`p-${m}`}
               onClick={() => handleMuscleClick(m)}
-              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default shadow-sm glow-emerald"
+              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-default shadow-sm glow-emerald"
             >
-              {MUSCLE_LABELS[m] || m}
+              Alvo: {MUSCLE_LABELS[m] || m}
             </span>
           ))}
           {secondaryMuscles.map(m => (
             <span
               key={`s-${m}`}
               onClick={() => handleMuscleClick(m)}
-              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 cursor-default shadow-sm glow-cyan"
+              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-dashed border-cyan-500/40 cursor-default shadow-sm glow-cyan"
             >
-              {MUSCLE_LABELS[m] || m}
+              Sec.: {MUSCLE_LABELS[m] || m}
             </span>
           ))}
         </div>

@@ -76,7 +76,7 @@ export const PULL_HORIZONTAL_EXERCISES: Exercise[] = [
       'sem-equipamento': ['remada-porta-toalha']
     },
     criterioAvanco: '3x12 repetições com pausa de 1s no topo',
-    sinonimos: ['australianpullup', 'australian pullup', 'remada invertida', 'remada australiana', 'australianpullup'],
+    sinonimos: ['australianpullup', 'australian pullup', 'remada invertida', 'remada australiana', 'remada horizontal na barra'],
     animationType: 'australianpullup',
     executionSteps: [
       { step: 1, title: 'Prancha Invertida', description: 'Suspenda-se sob a barra com pernas esticadas e calcanhares firmes no solo.' },

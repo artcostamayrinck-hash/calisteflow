@@ -4,6 +4,7 @@
  */
 
 import type {
+  FigureStyle,
   AvatarGender,
   AvatarBiotype,
   AvatarSkinTone,
@@ -100,12 +101,21 @@ export const FIGURE_PALETTE = {
 
 export const DEFAULT_AVATAR_SETTINGS: AvatarSettings = {
   preferredStyle: 'anatomical',
+  thumbnailStyle: 'anatomical',
+  detailStyle: 'anatomical',
   gender: 'masculino',
   biotype: 'medio',
   skinTone: 'claro',
   hairStyle: 'curto',
   clothing: 'bermuda',
   colorBlindMode: false,
+};
+
+export const FIGURE_STYLE_LABELS: Record<FigureStyle, string> = {
+  anatomical: 'Anatômico 2D',
+  mannequin: 'Esqueleto Geométrico',
+  silhouette: 'Silhueta Biomecânica Ativa',
+  outline: 'Análise Mocap',
 };
 
 // 5 Tons de Pele com iluminação vertical contínua (topo -> base)

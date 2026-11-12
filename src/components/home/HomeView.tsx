@@ -369,8 +369,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div>
                     <span className="text-xs font-bold block text-slate-100">Avatar & Estilos de Figura</span>
-                    <span className="text-[10px] text-cyan-300/80">
-                      4 estilos (Manequim, Anatômico, Silhueta, Contorno), biotipo e cores
+                    <span className="text-[10px] text-cyan-300/90">
+                      Esqueleto Geométrico, Silhueta Ativa, Análise Mocap, Anatômico e padrão por tela
                     </span>
                   </div>
                 </div>

@@ -17,6 +17,8 @@ import {
   ZoomIn,
   ZoomOut,
   Layers,
+  Code2,
+  Download,
 } from 'lucide-react';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { getAvatarSettings, saveAvatarSettings } from '../../../utils/appSettings';
@@ -29,9 +31,9 @@ import type {
   AvatarClothing,
   AvatarSettings,
 } from './types';
-import { SKIN_TONE_PALETTES } from './constants';
-import { getAnimationDefForExercise } from './poseDatabase';
-import { ExerciseFigure } from './ExerciseFigure';
+import { SKIN_TONE_PALETTES, FIGURE_STYLE_LABELS } from './constants';
+import { exportPoseSequenceAsJson } from './referenceEngine';
+import { ReferenceFigure } from './ReferenceFigure';
 
 interface StyleComparisonGalleryModalProps {
   isOpen: boolean;
@@ -50,12 +52,14 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
   const [avatar, setAvatar] = useState<AvatarSettings>(() => getAvatarSettings());
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>(initialExerciseId);
   const [isTest120px, setIsTest120px] = useState<boolean>(false);
+  const [showPoseJson, setShowPoseJson] = useState<boolean>(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
   // Exercícios disponíveis para teste da pose
   const demoExercises = useMemo(() => [
     { id: 'flexao-inclinada', name: 'Flexão Inclinada (Apoio em Caixa)' },
     { id: 'pushup', name: 'Flexão de Braços Tradicional' },
+    { id: 'dead-bug', name: 'Dead Bug (Coordenação Core)' },
     { id: 'squat', name: 'Agachamento Livre' },
     { id: 'pullup', name: 'Barra Fixa (Pronada)' },
     { id: 'plank', name: 'Prancha Isométrica' },
@@ -69,9 +73,10 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
     );
   }, [demoExercises, selectedExerciseId]);
 
-  const animationDef = useMemo(() => {
-    return getAnimationDefForExercise(activeDemo.id, activeDemo.name);
-  }, [activeDemo]);
+  const poseJsonPreview = useMemo(() => {
+    if (!showPoseJson) return '';
+    return JSON.stringify(exportPoseSequenceAsJson(activeDemo.id, 5), null, 2);
+  }, [showPoseJson, activeDemo.id]);
 
   if (!isOpen) return null;
 
@@ -86,7 +91,24 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
   };
 
   const setPreferredStyle = (style: FigureStyle) => {
-    updateAvatar('preferredStyle', style);
+    setAvatar(prev => {
+      const next = { ...prev, preferredStyle: style, thumbnailStyle: style, detailStyle: style };
+      saveAvatarSettings(next);
+      return next;
+    });
+    setSaveSuccessMsg('Padrão atualizado!');
+    setTimeout(() => setSaveSuccessMsg(null), 2000);
+  };
+
+  const handleDownloadPoseJson = () => {
+    const payload = exportPoseSequenceAsJson(activeDemo.id, 9);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pose-${activeDemo.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const styleCards: {
@@ -98,36 +120,36 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
     recommendedFor: string;
   }[] = [
     {
-      id: 'mannequin',
-      title: 'Manequim Neutro',
-      subtitle: 'Padrão em Listas & Miniaturas',
-      tag: 'Minimalista',
-      desc: 'Figura lisa em cinza-azulado com juntas esféricas marcadas nos pontos de articulação. Sem distração facial.',
-      recommendedFor: 'Listas densas, biblioteca e rápida identificação da postura.',
+      id: 'anatomical',
+      title: 'Anatômico 2D (Referência)',
+      subtitle: 'Pele em degradê, bermuda, tênis e músculos',
+      tag: 'Padrão Geral',
+      desc: 'Figura de perfil com membros afunilados, cinemática inversa e músculos ativos (#34D399 / #22D3EE) sempre sobre a pele.',
+      recommendedFor: 'Telas de detalhe, aprendizado técnico e execução guiada.',
     },
     {
-      id: 'anatomical',
-      title: 'Anatômico Simplificado',
-      subtitle: 'Padrão em Detalhes & Progressões',
-      tag: 'Completo',
-      desc: 'Pele com iluminação vertical coerente, vestimenta atlética personalizável e ativação muscular dinâmica em esmeralda e ciano.',
-      recommendedFor: 'Telas de detalhe, aprendizado técnico e visualização dos músculos alvo.',
+      id: 'mannequin',
+      title: 'Esqueleto Geométrico',
+      subtitle: 'Ossos estruturais e articulações marcadas',
+      tag: 'Biomecânica',
+      desc: 'Renderiza a mesma pose como segmentos ósseos rígidos e discos articulares em destaque, sem distrações.',
+      recommendedFor: 'Miniaturas densas e checagem rápida de alinhamento articular.',
     },
     {
       id: 'silhouette',
-      title: 'Silhueta Sólida',
-      subtitle: 'Modo Treino de Alto Contraste',
-      tag: 'Alto Contraste',
-      desc: 'Forma geométrica pura em tom de marfim/giz sobre fundo escuro. Sem linhas internas para legibilidade máxima.',
-      recommendedFor: 'Treino ativo ao sol, telas pequenas e visualização periférica.',
+      title: 'Silhueta Biomecânica Ativa',
+      subtitle: 'Corpo em alto contraste com músculos brilhantes',
+      tag: 'Treino ao Sol',
+      desc: 'Silhueta sólida de alto contraste combinada com contração muscular luminescente para visibilidade periférica.',
+      recommendedFor: 'Treino ativo ao ar livre, sol direto e contraste máximo.',
     },
     {
       id: 'outline',
-      title: 'Contorno (Neon 2px)',
-      subtitle: 'Traço Ciano Futurista',
-      tag: 'Wireframe',
-      desc: 'Traço vetorizado de 2 px com nós luminosos nas juntas. Cumpre rigorosamente contraste AA mesmo em 120 px.',
-      recommendedFor: 'Visual moderno e elegante com consumo visual ultraleve.',
+      title: 'Análise Mocap',
+      subtitle: 'Pontos luminosos ligados por linhas finas',
+      tag: 'Telemetria',
+      desc: 'Captura vetorial com marcadores articulares luminosos e linhas finas sobre a exata mesma sequência de poses.',
+      recommendedFor: 'Inspeção de trajetória e estilo visual minimalista em 120 px.',
     },
   ];
 
@@ -158,7 +180,7 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                A mesma pose biomecânica renderizada simultaneamente nos 5 estilos com suporte a variações
+                A mesma pose biomecânica em Anatômico 2D e nos 3 estilos visuais (Esqueleto, Silhueta Ativa e Mocap)
               </p>
             </div>
           </div>
@@ -354,20 +376,79 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
             </div>
           </div>
 
-          {/* Grid dos 5 Estilos com a Mesma Pose */}
+          {/* Padrão por Tela (Miniatura x Detalhe) + Comparativo */}
+          <div className="p-4 rounded-2xl bg-slate-900/60 border border-white/10 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block mb-1.5">
+                Padrão para Miniaturas (Listas & Biblioteca)
+              </label>
+              <select
+                value={avatar.thumbnailStyle || avatar.preferredStyle}
+                onChange={e => updateAvatar('thumbnailStyle', e.target.value as FigureStyle)}
+                className="w-full min-h-[48px] bg-slate-950 border border-white/15 rounded-xl px-3 text-xs font-bold text-slate-100 focus:outline-none focus:border-emerald-400"
+              >
+                {(Object.keys(FIGURE_STYLE_LABELS) as FigureStyle[]).map(k => (
+                  <option key={k} value={k}>
+                    {FIGURE_STYLE_LABELS[k]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block mb-1.5">
+                Padrão para Detalhes & Treino Ativo
+              </label>
+              <select
+                value={avatar.detailStyle || avatar.preferredStyle}
+                onChange={e => updateAvatar('detailStyle', e.target.value as FigureStyle)}
+                className="w-full min-h-[48px] bg-slate-950 border border-white/15 rounded-xl px-3 text-xs font-bold text-slate-100 focus:outline-none focus:border-emerald-400"
+              >
+                {(Object.keys(FIGURE_STYLE_LABELS) as FigureStyle[]).map(k => (
+                  <option key={k} value={k}>
+                    {FIGURE_STYLE_LABELS[k]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Grid dos Estilos com a Mesma Pose */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Comparativo da Mesma Pose ({activeDemo.name}) nos 5 Estilos
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                Prévia da Mesma Pose ({activeDemo.name})
               </h3>
-              <span className="text-xs text-slate-400">
-                Estilo ativo padrão: <strong className="text-emerald-400 capitalize">{avatar.preferredStyle}</strong>
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPoseJson(p => !p)}
+                  className="px-3 min-h-[40px] rounded-xl text-[11px] font-bold bg-white/5 hover:bg-white/10 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5 transition"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>{showPoseJson ? 'Ocultar Poses JSON' : 'Ver Poses (JSON)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPoseJson}
+                  className="px-3 min-h-[40px] rounded-xl text-[11px] font-bold bg-white/5 hover:bg-white/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Baixar JSON</span>
+                </button>
+              </div>
             </div>
 
-            <div className={`grid gap-4 ${isTest120px ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
+            {showPoseJson && (
+              <pre className="p-3 rounded-2xl bg-slate-950 border border-cyan-500/30 text-[11px] font-mono text-cyan-200 overflow-x-auto max-h-48">
+                {poseJsonPreview}
+              </pre>
+            )}
+
+            <div className={`grid gap-4 ${isTest120px ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 md:grid-cols-2'}`}>
               {styleCards.map(s => {
                 const isSelected = avatar.preferredStyle === s.id;
+                const isThumb = (avatar.thumbnailStyle || avatar.preferredStyle) === s.id;
+                const isDetail = (avatar.detailStyle || avatar.preferredStyle) === s.id;
 
                 return (
                   <div
@@ -381,7 +462,7 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
                     {/* Header do Card */}
                     <div className="p-3.5 border-b border-white/5 flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-black text-sm text-slate-100">{s.title}</span>
                           <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-300 border border-white/10">
                             {s.tag}
@@ -390,21 +471,27 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
                         <p className="text-[11px] text-slate-400 mt-0.5 font-medium">{s.subtitle}</p>
                       </div>
 
-                      {isSelected && (
-                        <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                          <Check className="w-3 h-3" /> Padrão
-                        </span>
-                      )}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {isThumb && (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                            Miniatura
+                          </span>
+                        )}
+                        {isDetail && (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            Detalhe
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Palco SVG da Figura no Estilo Correspondente */}
+                    {/* Palco SVG único (mesma pose, só muda o renderizador) */}
                     <div className={`p-3 flex items-center justify-center bg-slate-950/40 ${isTest120px ? 'min-h-[140px]' : ''}`}>
                       <div className={`${isTest120px ? 'w-[120px] h-[90px]' : 'w-full max-w-[380px]'} aspect-[4/3] rounded-xl overflow-hidden border border-white/10 shadow-md`}>
-                        <ExerciseFigure
-                          animationDef={animationDef}
+                        <ReferenceFigure
+                          exerciseId={activeDemo.id}
                           style={s.id}
-                          avatarSettings={avatar}
-                          showControls={false}
+                          avatarSettings={{ ...avatar, preferredStyle: s.id }}
                           className="w-full h-full object-cover"
                         />
                       </div>

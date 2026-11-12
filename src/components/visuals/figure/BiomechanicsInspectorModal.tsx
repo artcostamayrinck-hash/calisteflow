@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import type { Exercise } from '../../../types';
 import type { FigureStyle } from './types';
 import { generateBiomechanicalAnalysis, type BiomechanicalAnalysisData } from './biomechanicsEngine';
-import { ExerciseFigure } from './ExerciseFigure';
-import { getAnimationDefForExercise } from './poseDatabase';
+import { ReferenceFigure } from './ReferenceFigure';
+import { exportPoseSequenceAsJson } from './referenceEngine';
 import { soundManager } from '../../../utils/audio';
 import {
   Compass,
@@ -33,7 +33,6 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
   if (!isOpen) return null;
 
   const analysis: BiomechanicalAnalysisData = generateBiomechanicalAnalysis(exercise);
-  const animDef = getAnimationDefForExercise(exercise.id, exercise.name);
 
   const activeKeyframe =
     selectedPhase === 1
@@ -44,7 +43,11 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
 
   const handleCopyJSON = () => {
     soundManager.triggerHaptic([30]);
-    const jsonStr = JSON.stringify(analysis, null, 2);
+    const payload = {
+      biomechanics: analysis,
+      poses: exportPoseSequenceAsJson(exercise.id, 9),
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
     navigator.clipboard?.writeText(jsonStr).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
@@ -83,8 +86,8 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
             <button
               type="button"
               onClick={handleCopyJSON}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
-              title="Copiar estrutura JSON completa de biomecânica"
+              className="px-3 min-h-[48px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
+              title="Copiar estrutura JSON de biomecânica e poses"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
               <span className="hidden sm:inline">{copied ? 'Copiado!' : 'JSON'}</span>
@@ -92,7 +95,7 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition"
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition"
               aria-label="Fechar"
             >
               <X className="w-5 h-5" />
@@ -105,33 +108,34 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
           {/* Palco Visual Biomecânico com Poses Interativas */}
           <div className="rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 shadow-xl relative">
             <div className="w-full aspect-[16/10] sm:aspect-[16/9] flex items-center justify-center">
-              <ExerciseFigure
-                animationDef={animDef}
+              <ReferenceFigure
+                exerciseId={exercise.id}
                 isPaused={true}
                 staticFrame={activeKeyframe.normalizedTime}
                 style={selectedStyle}
-                showControls={false}
+                displayContext="detail"
                 className="w-full h-full"
               />
             </div>
 
-            {/* Controles de Estilo Visual Sobrepostos */}
-            <div className="absolute top-2.5 right-2.5 flex items-center gap-1 bg-slate-950/80 backdrop-blur-md border border-white/10 p-1 rounded-xl">
+            {/* Controles de Estilo Visual */}
+            <div className="p-2 bg-slate-950/90 border-t border-white/10 flex items-center justify-center gap-1.5 flex-wrap">
               {(
                 [
                   { id: 'anatomical', label: 'Anatômico' },
-                  { id: 'mannequin', label: 'Manequim' },
+                  { id: 'mannequin', label: 'Esqueleto' },
                   { id: 'silhouette', label: 'Silhueta' },
+                  { id: 'outline', label: 'Mocap' },
                 ] as { id: FigureStyle; label: string }[]
               ).map(st => (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => setSelectedStyle(st.id)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
+                  className={`px-3 min-h-[48px] rounded-xl text-xs font-bold transition ${
                     selectedStyle === st.id
                       ? 'bg-cyan-500 text-slate-950 font-black'
-                      : 'text-slate-400 hover:text-white'
+                      : 'bg-white/[0.04] text-slate-300 hover:text-white border border-white/10'
                   }`}
                 >
                   {st.label}

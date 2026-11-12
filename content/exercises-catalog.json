@@ -20,6 +20,8 @@
     "description": "Variação inicial com menor sobrecarga gravitacional, ideal para iniciantes absolutos, sobrepeso ou reabilitação articular.",
     "breathingTip": "Inspire ao se aproximar da parede; expire ao empurrar o corpo para trás.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições limpas com controle total",
     "safetyCautions": [
@@ -82,6 +84,8 @@
     "description": "Executada com as mãos apoiadas em uma superfície elevada (mesa, banco ou degrau), reduzindo a carga corporal.",
     "breathingTip": "Inspire na descida; expire no impulso de subida.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x12 repetições com boa cadência",
     "safetyCautions": [
@@ -147,6 +151,8 @@
     "description": "Ponte de transição fundamental para a flexão tradicional, diminuindo a alavanca do tronco ao apoiar os joelhos no solo.",
     "breathingTip": "Inspire controlando a gravidade; expire empurrando o chão.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x12 repetições com peito tocando o solo",
     "safetyCautions": [
@@ -211,6 +217,8 @@
     "description": "O exercício de base absoluto de empurrar na calistenia, fortalecendo peitorais, tríceps e estabilidade do tronco.",
     "breathingTip": "Inspire ao descer controladamente; expire ao empurrar o solo para cima.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x15 repetições limpas com amplitude completa",
     "safetyCautions": [
@@ -284,6 +292,8 @@
     "description": "Mãos alinhadas na largura dos ombros com cotovelos colados às costelas, aumentando o recrutamento da cabeça longa do tríceps.",
     "breathingTip": "Inspire mantendo os cotovelos colados ao corpo; expire na subida.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x12 repetições completas com boa cadência",
     "safetyCautions": [
@@ -349,6 +359,8 @@
     "description": "Variação clássica com as mãos unidas sob o peitoral formando um triângulo, com ênfase máxima no tríceps braquial.",
     "breathingTip": "Inspire descendo até tocar as mãos no peito; solte o ar empurrando o chão.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x10 repetições tocando o peito no diamante",
     "safetyCautions": [
@@ -416,6 +428,8 @@
     "description": "Pés apoiados em banco ou cadeira e mãos no chão. Aumenta a porcentagem de massa corporal sustentada e foca no peitoral superior e ombros.",
     "breathingTip": "Inspire na descida mantendo a nuca neutra; expire empurrando.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x12 repetições com pés na altura do quadril",
     "safetyCautions": [
@@ -480,6 +494,8 @@
     "description": "Mãos posicionadas cerca de 1,5x a largura dos ombros, aumentando o torque no peitoral com menor amplitude de tríceps.",
     "breathingTip": "Inspire alongando o peitoral; expire empurrando o solo.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x12 repetições completas com boa amplitude",
     "safetyCautions": [
@@ -542,6 +558,8 @@
     "description": "Movimento focado no serrátil anterior e controle da cintura escapular, essencial para saúde articular e postura.",
     "breathingTip": "Inspire ao aproximar as escápulas; expire ao arredondar as costas para cima.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições com controle isolado",
     "safetyCautions": [
@@ -606,6 +624,8 @@
     "description": "Exercício dinâmico que combina empurrada em arco com mobilidade de coluna torácica e lombar.",
     "breathingTip": "Inspire ao mergulhar o peito rente ao chão; expire ao subir em postura da cobra.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "dinamico",
     "criterioAvanco": "3x10 repetições fluidas sem pausas",
     "safetyCautions": [
@@ -670,6 +690,8 @@
     "description": "Transição avançada para o trabalho unilateral: um braço flexiona com carga pesada enquanto o outro estende como guia lateral.",
     "breathingTip": "Inspire deslocando o peso lateralmente; expire empurrando de volta ao centro.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x8 repetições de cada lado com controle",
     "safetyCautions": [
@@ -735,6 +757,8 @@
     "description": "Mãos posicionadas na altura da cintura com inclinação anterior do corpo. Alavanca biomecânica para força de ombro e preparação para planche.",
     "breathingTip": "Inspire mantendo a protração escapular; expire empurrando o solo.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x10 repetições com as mãos na linha do umbigo",
     "safetyCautions": [
@@ -801,6 +825,8 @@
     "description": "Um braço sustenta a maior parte da carga no chão, enquanto a outra mão repousa sobre um degrau ou apoio apenas com a ponta dos dedos.",
     "breathingTip": "Inspire travando o abdômen oblíquo; expire na força unilateral.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x6 repetições limpas por braço",
     "safetyCautions": [
@@ -865,6 +891,8 @@
     "description": "O ápice da força horizontal de empurrar com peso corporal, exigindo força de peitoral, tríceps e antirotação de tronco.",
     "breathingTip": "Prenda o ar com bracing abdominal descendo; expire forte ao passar do ponto de fixação.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x5 repetições com boa postura de cada lado",
     "safetyCautions": [
@@ -927,6 +955,8 @@
     "description": "Variação pliométrica explosiva onde o atleta empurra o solo com máxima aceleração, batendo as palmas no ar antes de aterrissar suavemente absorvendo o impacto.",
     "breathingTip": "Inspire controladamente na descida; expire com força máxima explosiva no momento do empurrão.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosiva",
     "criterioAvanco": "Executar 3 séries de 8 repetições perfeitas com altura suficiente e aterrissagem amortecida",
     "safetyCautions": [
@@ -994,6 +1024,8 @@
     "description": "Combinação da pegada diamante com a elevação dos pés em um banco, deslocando o centro de massa para a porção superior do tórax e sobrecarregando o tríceps.",
     "breathingTip": "Inspire na flexão dos cotovelos; expire ao empurrar o solo na subida.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 10 repetições descendo o esterno até tocar o topo das mãos",
     "safetyCautions": [
@@ -1064,6 +1096,8 @@
     "description": "Flexão tradicional realizada com sustentação apenas na polpa dos dez dedos em formato de cúpula garra, fortalecendo a musculatura intrínseca da mão e antebraço.",
     "breathingTip": "Inspire ao descer mantendo pressão uniforme nos dedos; expire ao empurrar o chão.",
     "padrao": "empurrar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 10 repetições mantendo os arcos dos dedos firmes sem colapsar as falanges",
     "safetyCautions": [
@@ -1131,6 +1165,8 @@
     "description": "Introdução ao empurrar vertical sobrecarregando os deltoides anteriores e médios com alavanca reduzida.",
     "breathingTip": "Inspire descendo a cabeça à frente das mãos; expire empurrando o chão.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x12 repetições com cabeça projetada à frente",
     "safetyCautions": [
@@ -1194,6 +1230,8 @@
     "description": "Movimento essencial para construir força vertical pura de ombros, ponte direta para handstand push-up.",
     "breathingTip": "Inspire descendo o topo da cabeça à frente das mãos; expire empurrando forte.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x10 repetições com tronco bem vertical",
     "safetyCautions": [
@@ -1260,6 +1298,8 @@
     "description": "Com os pés em banco de 40-50 cm, o tronco se aproxima da verticalidade de 90°, suportando mais de 75% da massa corporal.",
     "breathingTip": "Inspire na descida mantendo as pernas ativas; expire empurrando o chão.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x8 repetições com quadril alinhado aos ombros",
     "safetyCautions": [
@@ -1324,6 +1364,8 @@
     "description": "Sustentação isométrica vertical com o peito voltado para a parede, desenvolvendo alinhamento hollow e força escapular.",
     "breathingTip": "Respire ritmicamente de forma diafragmática sem soltar o abdômen.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 45 segundos em alinhamento perfeito",
     "safetyCautions": [
@@ -1388,6 +1430,8 @@
     "description": "Sustentação isométrica vertical completa contra a parede, forjando ombros fortes e densidade no core.",
     "breathingTip": "Mantenha respiração constante pelo nariz; nunca prenda o ar totalmente.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 45 segundos com boa forma",
     "safetyCautions": [
@@ -1454,6 +1498,8 @@
     "description": "Descida excêntrica lenta (4-5 segundos) em parada de mãos, acumulando força neural para o handstand push-up completo.",
     "breathingTip": "Inspire enquanto desce controlando a gravidade; apoie os pés para reiniciar.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "5-1-0",
     "criterioAvanco": "3x5 repetições com 5 segundos de descida pura",
     "safetyCautions": [
@@ -1519,6 +1565,8 @@
     "description": "Empurrada vertical com amplitude reduzida (usando um bloco sob a cabeça), desenvolvendo força de empurrada concêntrica.",
     "breathingTip": "Inspire na descida; solte o ar empurrando o solo de volta ao topo.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x8 repetições com bloco baixo",
     "safetyCautions": [
@@ -1583,6 +1631,8 @@
     "description": "O padrão ouro de força vertical: empurrar 100% da própria massa corporal da cabeça ao bloqueio completo dos braços.",
     "breathingTip": "Inspire na descida controlada; expire vigorosamente empurrando o chão.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x6 repetições limpas tocando o chão",
     "safetyCautions": [
@@ -1649,6 +1699,8 @@
     "description": "Equilíbrio vertical sobre as mãos sem apoio de parede, dominando os micro-ajustes dos dedos e punhos.",
     "breathingTip": "Mantenha respiração constante e suave pelo nariz.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 20 segundos em linha reta no centro do espaço",
     "safetyCautions": [
@@ -1714,6 +1766,8 @@
     "description": "A combinação máxima de equilíbrio ginástico e força pura de empurrar vertical sem qualquer suporte externo.",
     "breathingTip": "Prenda o ar com controle descendo; expire empurrando de volta ao equilíbrio.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x3 repetições limpas sem tocar os pés",
     "safetyCautions": [
@@ -1775,6 +1829,8 @@
     "description": "Excelente introdução ao padrão de mergulho, onde as pernas suportam parte do peso e o tríceps é isolado.",
     "breathingTip": "Inspire descendo o quadril rente ao banco; expire empurrando.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-1",
     "criterioAvanco": "3x15 repetições com boa profundidade",
     "safetyCautions": [
@@ -1838,6 +1894,8 @@
     "description": "Pés apoiados em outro banco na mesma altura, elevando a carga corporal sobre os tríceps e peitoral inferior.",
     "breathingTip": "Inspire na descida controlada; solte o ar empurrando o banco.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x12 repetições com cadência perfeita",
     "safetyCautions": [
@@ -1901,6 +1959,8 @@
     "description": "Suba com salto até o topo e controle a descida por 4-5 segundos, preparando os tendões e fibras para o dip completo.",
     "breathingTip": "Inspire durante a descida sustentada; apoie os pés e recupere o fôlego.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "4-1-0",
     "criterioAvanco": "3x5 repetições com 5 segundos de descida controlada",
     "safetyCautions": [
@@ -1964,6 +2024,8 @@
     "description": "Exercício rei da cadeia anterior de empurrar para tríceps e peitoral inferior, sustentando 100% do peso corporal no ar.",
     "breathingTip": "Inspire na descida controlada; solte o ar empurrando as barras para baixo.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x12 repetições completas com boa profundidade",
     "safetyCautions": [
@@ -2031,6 +2093,8 @@
     "description": "Tronco inclinado para frente a 30-45° com cotovelos levemente afastados, maximizando o estiramento das fibras inferiores do peitoral.",
     "breathingTip": "Inspire descendo com o tronco inclinado; expire empurrando.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x10 repetições com tronco inclinado e peito ativo",
     "safetyCautions": [
@@ -2095,6 +2159,8 @@
     "description": "A instabilidade multidirecional das argolas recruta estabilizadores profundos, exigindo bloqueio RTO no topo.",
     "breathingTip": "Inspire mantendo as argolas coladas ao corpo; expire empurrando e girando as mãos para fora.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x8 repetições com RTO perfeito no topo",
     "safetyCautions": [
@@ -2158,6 +2224,8 @@
     "description": "Sobrecarga progressiva utilizando cinto de peso ou mochila com carga, gerando hipertrofia máxima de tríceps e peitoral.",
     "breathingTip": "Inspire travando o core na descida; expire com força máxima na subida.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-1",
     "criterioAvanco": "3x6 repetições com +20% do peso corporal",
     "safetyCautions": [
@@ -2219,6 +2287,8 @@
     "description": "Variação calistênica de isolamento para tríceps (bodyweight skull crusher) onde a cabeça se projeta por baixo de uma barra baixa ou mesa com flexão pura dos cotovelos.",
     "breathingTip": "Inspire ao flexionar os cotovelos levando a testa em direção à barra; expire ao estender os braços.",
     "padrao": "empurrar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 12 repetições com corpo reto e amplitude máxima de extensão",
     "safetyCautions": [
@@ -2289,6 +2359,8 @@
     "description": "Mergulho estrito com pausa isométrica de 2 a 3 segundos no ponto de maior profundidade articular, anulando o reflexo miotático e desenvolvendo força pura de saída.",
     "breathingTip": "Inspire na descida; congele a respiração com abdômen rígido durante a pausa; expire forte ao subir.",
     "padrao": "mergulhos",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-2-1",
     "criterioAvanco": "Executar 3 séries de 8 repetições com pausa sólida de 2 segundos a 90° de cotovelo sem oscilação",
     "safetyCautions": [
@@ -2357,6 +2429,8 @@
     "description": "Sustentação pendurada na barra fixa com musculatura relaxada, promovendo descompressão vertebral e força de pegada.",
     "breathingTip": "Respire profunda e calmamente pelo abdômen soltando a tensão da coluna.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 45 segundos confortavelmente",
     "safetyCautions": [
@@ -2421,6 +2495,8 @@
     "description": "Puxada curta isolada da cintura escapular sem dobrar os cotovelos. Ativa o grande dorsal e romboides para destravar a barra fixa.",
     "breathingTip": "Expire ao puxar as escápulas para baixo; inspire retornando ao dead hang.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições com pausa de 1s de retração",
     "safetyCautions": [
@@ -2485,6 +2561,8 @@
     "description": "Salte até o topo com o queixo acima da barra e resista à descida por 5 segundos completos. A forma mais rápida de conquistar a 1ª barra fixa.",
     "breathingTip": "Inspire no topo; solte o ar controladamente enquanto desce segurando a gravidade.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "5-1-0",
     "criterioAvanco": "3x5 repetições com 5 segundos de descida estrita",
     "safetyCautions": [
@@ -2552,6 +2630,8 @@
     "description": "O elástico preso à barra e aos pés compensa o peso corporal na porção mais baixa da puxada, permitindo acumular volume com técnica perfeita.",
     "breathingTip": "Expire puxando o peito em direção à barra; inspire descendo.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições com elástico fino",
     "safetyCautions": [
@@ -2618,6 +2698,8 @@
     "description": "Palmas voltadas para o rosto (pegada supinada). Envolve fortemente os bíceps e grande dorsal, sendo a primeira variação completa dominada pela maioria dos atletas.",
     "breathingTip": "Expire ao puxar o queixo acima da barra; inspire na descida lenta.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições completas sem balanço",
     "safetyCautions": [
@@ -2684,6 +2766,8 @@
     "description": "O pilar mestre da calistenia para desenvolvimento de costas em V, grande dorsal espesso e força de tração vertical.",
     "breathingTip": "Inspire embaixo enchendo a caixa torácica; expire com potência tracionando o corpo.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições estritas tocando a barra no peito",
     "safetyCautions": [
@@ -2752,6 +2836,8 @@
     "description": "Palmas voltadas uma para a outra em barras paralelas ou triângulo. A posição mais anatômica e segura para quem tem dores em punhos ou ombros.",
     "breathingTip": "Expire ao puxar; inspire descendo controladamente.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições com peito tocando a barra",
     "safetyCautions": [
@@ -2817,6 +2903,8 @@
     "description": "Pegada aberta a 1,5x a largura dos ombros, isolando as fibras superiores e externas do grande dorsal e redondo maior.",
     "breathingTip": "Inspire embaixo; expire abrindo o peito no topo.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x8 repetições tocando o topo do peito",
     "safetyCautions": [
@@ -2880,6 +2968,8 @@
     "description": "Puxada lateral sobre a barra: um braço flexiona com mais de 80% do peso enquanto o outro estende como arqueiro sobre a barra.",
     "breathingTip": "Inspire embaixo; solte o ar na puxada lateral explosiva.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x6 repetições de cada lado com controle",
     "safetyCautions": [
@@ -2944,6 +3034,8 @@
     "description": "Combina a puxada vertical com a sustentação de pernas a 90° em L-sit, eliminando qualquer chance de kipping ou balanço.",
     "breathingTip": "Expire na subida mantendo o abdômen travado; inspire na descida.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x6 repetições com pernas rigorosamente a 90°",
     "safetyCautions": [
@@ -3009,6 +3101,8 @@
     "description": "Treino da virada rápida de cotovelos da puxada para o mergulho sobre a barra baixa ou com pés apoiados em caixa.",
     "breathingTip": "Inspire ao puxar; expire forte e velozmente ao jogar o peito sobre a barra.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosivo",
     "criterioAvanco": "3x6 transições limpas com os dois cotovelos juntos",
     "safetyCautions": [
@@ -3075,6 +3169,8 @@
     "description": "A união suprema da puxada explosiva com a transição e mergulho sobre a barra em um único movimento espetacular.",
     "breathingTip": "Inspire no arco de entrada; expire explosivamente ao passar o peito sobre a barra.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosivo",
     "criterioAvanco": "3x5 repetições sem kipping excessivo",
     "safetyCautions": [
@@ -3141,6 +3237,8 @@
     "description": "Um braço puxa na barra fixa enquanto a outra mão segura uma toalha ou elástico mais baixo para auxílio mínimo.",
     "breathingTip": "Prenda o ar na saída; expire forte ao passar o queixo da barra.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x3 repetições limpas por braço",
     "safetyCautions": [
@@ -3203,6 +3301,8 @@
     "description": "Sustentação isométrica na barra ou argolas com o punho posicionado acima do implemento (falsa pegada), requisito indispensável para a transição suave do muscle-up.",
     "breathingTip": "Respire ritmadamente mantendo a tensão máxima nos flexores de punho e antebraço.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 3 séries de 25 segundos mantendo os punhos fixados sobre o suporte",
     "safetyCautions": [
@@ -3273,6 +3373,8 @@
     "description": "Sustentação isométrica no topo da barra fixa com queixo ultrapassando o suporte e escápulas aduzidas, excelente construtor de força final de puxada.",
     "breathingTip": "Mantenha respirações curtas e controladas sustentando a contração dorsal e peitoral.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 25 segundos com queixo acima da barra sem tocar o peito no ferro",
     "safetyCautions": [
@@ -3344,6 +3446,8 @@
     "description": "Puxada vertical executada com velocidade máxima de contração para levar a barra até a linha do esterno ou abdômen superior, base de potência para o muscle-up.",
     "breathingTip": "Inspire no início da descida; expire fortemente na aceleração da subida.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosiva",
     "criterioAvanco": "Completar 3 séries de 6 repetições encostando a barra abaixo da linha do peitoral",
     "safetyCautions": [
@@ -3412,6 +3516,8 @@
     "description": "Fase excêntrica da barra fixa com pegada supinada sustentando a descida por 5 segundos completos, maximizando a síntese de força nos bíceps e grande dorsal.",
     "breathingTip": "Suba com auxílio inspirando; expire de forma ritmada e contínua durante todos os 5 segundos da descida.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "1-0-5",
     "criterioAvanco": "Executar 3 séries de 6 repetições com descida controlada de 5 segundos milimetricamente cadenciada",
     "safetyCautions": [
@@ -3481,6 +3587,8 @@
     "description": "Chin-up completo com pausa isométrica estrita de 3 segundos quando os cotovelos atingem o ângulo crítico de 90°, eliminando qualquer momento e gerando força em ângulo desfavorável.",
     "breathingTip": "Inspire na subida; prenda a respiração com tronco firme durante a pausa de 3 s; expire no topo ao finalizar.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-3-1",
     "criterioAvanco": "3 séries de 7 repetições com pausa estrita de 3 segundos a 90° de flexão em todas as repetições",
     "safetyCautions": [
@@ -3548,6 +3656,8 @@
     "description": "Sustentação pendurada segurando toalhas enroladas na barra, aumentando drasticamente o diâmetro da pegada e exigindo máxima força de pinça e flexores dos dedos.",
     "breathingTip": "Respire profundamente pelo diafragma mantendo a preensão palmar contraída ao máximo.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 3 séries de 30 segundos com firmeza nas duas toalhas sem escorregar",
     "safetyCautions": [
@@ -3617,6 +3727,8 @@
     "description": "Sustentação pendurada na barra com foco em um único braço, com 1 ou 2 dedos da outra mão servindo de assistência mínima para estabilidade rotacional.",
     "breathingTip": "Respire de forma controlada mantendo o ombro do braço de apoio ativo e travado.",
     "padrao": "puxar-vertical",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 20 segundos cada braço com apoio de apenas 1 dedo da mão de suporte",
     "safetyCautions": [
@@ -3686,6 +3798,8 @@
     "description": "Com pés no chão e joelhos a 90°, diminui o peso sustentado, facilitando o aprendizado da retração escapular e força de puxada.",
     "breathingTip": "Expire puxando o peito em direção à barra; inspire descendo suavemente.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições com peito tocando a barra",
     "safetyCautions": [
@@ -3751,6 +3865,8 @@
     "description": "Pernas esticadas com calcanhares no solo e corpo em prancha diagonal rígida. Constrói espessura dorsal e romboides.",
     "breathingTip": "Expire ao puxar a barra no peito; inspire estendendo os braços.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições com pausa de 1s no topo",
     "safetyCautions": [
@@ -3818,6 +3934,8 @@
     "description": "Solução caseira sem barra: passe uma toalha resistente pelas maçanetas com a porta fechada e travada, puxando o corpo inclinado.",
     "breathingTip": "Expire ao aproximar o peitoral da porta; inspire ao estender os braços.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições com boa inclinação",
     "safetyCautions": [
@@ -3883,6 +4001,8 @@
     "description": "Com os calcanhares sobre um banco na altura da barra, o corpo fica 100% horizontal, exigindo maior sobrecarga dorsal.",
     "breathingTip": "Expire ao puxar; inspire descendo.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições tocando a barra no peito",
     "safetyCautions": [
@@ -3948,6 +4068,8 @@
     "description": "Palmas voltadas para trás. Aumenta a ativação dos flexores do cotovelo (bíceps) com excelente recrutamento do grande dorsal.",
     "breathingTip": "Expire puxando o peito; inspire no retorno.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições com boa técnica",
     "safetyCautions": [
@@ -4013,6 +4135,8 @@
     "description": "A liberdade das argolas permite iniciar em pronação e terminar em supinação, respeitando a rotação natural do antebraço e ombro.",
     "breathingTip": "Expire ao puxar e rotacionar as mãos; inspire ao estender os braços.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições com rotação completa",
     "safetyCautions": [
@@ -4077,6 +4201,8 @@
     "description": "Puxada horizontal assimétrica: um braço traciona quase todo o peso corporal enquanto o outro estende como guia lateral.",
     "breathingTip": "Expire puxando para o lado; inspire descendo ao centro.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x6 repetições de cada lado",
     "safetyCautions": [
@@ -4144,6 +4270,8 @@
     "description": "Trabalho puro com um único braço em argola ou barra baixa, gerando força dorsal e antirotação no core.",
     "breathingTip": "Prenda o ar com bracing na saída; expire puxando a mão até o peito.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x6 repetições limpas sem torcer o quadril",
     "safetyCautions": [
@@ -4209,6 +4337,8 @@
     "description": "Puxada horizontal realizada em suspensão completa no ar em alavanca front lever, exigindo força de costas e core.",
     "breathingTip": "Prenda o ar na elevação; expire forçando a barra até os quadris.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x5 repetições tocando a barra nos joelhos/coxas",
     "safetyCautions": [
@@ -4272,6 +4402,8 @@
     "description": "Remada horizontal em barra baixa ou argolas com sustentação isométrica de 2 segundos no ponto de maior contração escapular, desenvolvendo densidade dorsal.",
     "breathingTip": "Inspire na posição inicial; expire na puxada; segure o ar na pausa de 2 s; inspire na descida.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-2-2",
     "criterioAvanco": "3 séries de 10 repetições tocando o peito na barra com pausa estrita de 2 segundos sem perder a postura",
     "safetyCautions": [
@@ -4341,6 +4473,8 @@
     "description": "Exercício calistênico de isolamento para bíceps na barra baixa com pegada supinada, onde os cotovelos permanecem fixos no espaço e a testa se aproxima da barra.",
     "breathingTip": "Inspire na descida; expire puxando a barra em direção à testa flexionando os bíceps.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 12 repetições com cotovelos estáveis e contração máxima de pico",
     "safetyCautions": [
@@ -4408,6 +4542,8 @@
     "description": "Adaptação caseira de rosca calistênica utilizando uma toalha presa no batente ou maçaneta de uma porta firme, ideal para construir força nos braços sem nenhum equipamento.",
     "breathingTip": "Inspire afastando o corpo; expire puxando o rosto em direção às mãos.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 15 repetições controladas com inclinação de 45°",
     "safetyCautions": [
@@ -4472,6 +4608,8 @@
     "description": "Exercício de isolamento de bíceps com implemento caseiro progressivo (mochila com livros ou garrafas), permitindo ajustar o peso conforme o nível do atleta.",
     "breathingTip": "Inspire ao descer a carga; expire ao flexionar os braços elevando a mochila.",
     "padrao": "puxar-horizontal",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 15 repetições com cadência controlada e peso ajustado",
     "safetyCautions": [
@@ -4537,6 +4675,8 @@
     "description": "Regressão de prancha que reduz o braço de alavanca apoiando os joelhos no chão, ideal para aprender a retroversão pélvica sem sobrecarregar a lombar.",
     "breathingTip": "Respire continuamente pelo diafragma mantendo a parede abdominal tensa e engajada.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 45 segundos com postura impecável",
     "safetyCautions": [
@@ -4600,6 +4740,8 @@
     "description": "Exercício estático de sustentação corporal que desenvolve estabilidade do tronco e resistência muscular do core anterior.",
     "breathingTip": "Evite apneia: respire de forma controlada mantendo o tônus muscular profundo.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 60 segundos com coluna e pelve neutras",
     "safetyCautions": [
@@ -4667,6 +4809,8 @@
     "description": "Variação anti-rotacional da prancha alta, exigindo que o core mantenha a estabilidade pélvica enquanto uma das mãos é retirada do chão.",
     "breathingTip": "Solte o ar a cada toque e inspire na transição de apoio.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x20 toques (10 por lado) sem oscilação visível da pelve",
     "safetyCautions": [
@@ -4731,6 +4875,8 @@
     "description": "Exercício de controle motor e estabilidade profunda do core onde a coluna lombar deve permanecer 100% colada ao chão enquanto braços e pernas opostos se estendem.",
     "breathingTip": "Solte o ar ao estender o braço e perna; inspire retornando ao centro.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x16 repetições lentas mantendo contato lombar total",
     "safetyCautions": [
@@ -4793,6 +4939,8 @@
     "description": "Posição de canoa com joelhos flexionados junto ao peito, reduzindo o torque na coluna enquanto ensina a compressão do abdômen e protrusão torácica.",
     "breathingTip": "Respire em pequenas inspirações sem relaxar a parede abdominal.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 40 segundos com escápulas e cabeça suspensas",
     "safetyCautions": [
@@ -4857,6 +5005,8 @@
     "description": "A postura fundamental de ginástica e calistenia. Forma uma curvatura côncava contínua do corpo com pernas estendidas e braços acima da cabeça.",
     "breathingTip": "Mantenha a respiração superficial e contínua sob forte tensão abdominal.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 45 segundos em alinhamento perfeito",
     "safetyCautions": [
@@ -4923,6 +5073,8 @@
     "description": "Exercício de base e regressão direta do reverse crunch, focado em flexão do quadril com joelhos flexionados a 90° mantendo a coluna lombar estável no solo.",
     "breathingTip": "Expire ao puxar os joelhos até a linha do quadril; inspire ao retornar os pés em direção ao solo.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 15 repetições controladas com lombar 100% apoiada",
     "safetyCautions": [
@@ -4971,7 +5123,7 @@
   },
   {
     "id": "elevacao-joelhos-chao",
-    "name": "Elevação de Joelhos Deitado (Reverse Crunch)",
+    "name": "Reverse Crunch (Elevação Pélvica Invertida no Solo)",
     "slug": "elevacao-joelhos-chao",
     "category": "Core",
     "difficulty": "Iniciante",
@@ -4988,6 +5140,8 @@
     "description": "Trabalho focado na porção infra-abdominal e flexores de quadril através do enrolamento pélvico no solo com baixo estresse lombar.",
     "breathingTip": "Solte o ar levando os joelhos ao peito e levantando a pelve.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x18 repetições controladas com elevação da pelve",
     "safetyCautions": [
@@ -5052,6 +5206,8 @@
     "description": "Com as pernas estendidas, o braço de alavanca aumenta substancialmente, exigindo alta força dos flexores de quadril e do reto abdominal para conter a curvatura lombar.",
     "breathingTip": "Expire ao subir as pernas e inspire descendo devagar.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições até 10 cm do solo sem levantar a lombar",
     "safetyCautions": [
@@ -5117,6 +5273,8 @@
     "description": "Trabalho de core em suspensão que desenvolve força de compressão abdominal e descompressão da coluna simultaneamente.",
     "breathingTip": "Solte o ar encolhendo os joelhos até o peito; inspire no retorno.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições sem pêndulo com joelhos tocando o peitoral",
     "safetyCautions": [
@@ -5181,6 +5339,8 @@
     "description": "Movimento de alta exigência calistênica com pernas completamente estendidas até 90° ou acima, solicitando força estrita do abdômen e flexores.",
     "breathingTip": "Expire forte na elevação das pernas mantendo escápulas deprimidas.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições perfeitas com pés acima da linha da cintura",
     "safetyCautions": [
@@ -5246,6 +5406,8 @@
     "description": "Variação estrita (sem kipping de crossfit) onde os dedos dos pés tocam a barra entre as mãos, exigindo flexibilidade, compressão e força dorsal.",
     "breathingTip": "Expire profundamente no topo ao tocar os pés na barra.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições estritas sem balanço",
     "safetyCautions": [
@@ -5309,6 +5471,8 @@
     "description": "Exercício rei da anti-extensão lombar. A extensão progressiva dos braços desafia violentamente o reto abdominal a evitar que o tronco curve.",
     "breathingTip": "Inspire estendendo o corpo à frente; expire contraindo o abdômen para voltar.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições com peito quase tocando o chão",
     "safetyCautions": [
@@ -5377,6 +5541,8 @@
     "description": "Um dos testes definitivos de força de core. Partindo em pé, o praticante estende todo o corpo até encostar o nariz no chão e puxa de volta.",
     "breathingTip": "Inspire na descida longa e expire forte puxando o peso para trás.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-2",
     "criterioAvanco": "3x6 repetições partindo com pés juntos",
     "safetyCautions": [
@@ -5441,6 +5607,8 @@
     "description": "Descida lenta de 4 a 5 segundos do corpo reto apoiado apenas na parte superior das costas, famoso pelo treino de Bruce Lee.",
     "breathingTip": "Respire concentrado freando a descida com tensão contínua.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "4-0-1",
     "criterioAvanco": "3x6 descidas lentas de 5 segundos cada",
     "safetyCautions": [
@@ -5505,6 +5673,8 @@
     "description": "Dragon flag completo executado com joelhos dobrados a 90°, diminuindo a alavanca para construir força concêntrica.",
     "breathingTip": "Expire subindo o corpo e inspire na descida.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições com subida e descida limpas",
     "safetyCautions": [
@@ -5568,6 +5738,8 @@
     "description": "Movimento icônico com pernas retas alinhadas ao tronco em subida e descida completas apoiado apenas na cintura escapular.",
     "breathingTip": "Respire vigorosamente entre cada repetição; expire subindo a alavanca.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x8 repetições perfeitas com toque quase zero no solo",
     "safetyCautions": [
@@ -5632,6 +5804,8 @@
     "description": "Regressão de prancha lateral com apoio nos joelhos, fortalecendo oblíquos e glúteo médio sem estresse excessivo nas articulações.",
     "breathingTip": "Respire ritmicamente mantendo o quadril empurrado para o teto.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 40 segundos por lado",
     "safetyCautions": [
@@ -5695,6 +5869,8 @@
     "description": "Fortalece os músculos oblíquos, quadrado lombar e estabilizadores pélvicos através da sustentação lateral do peso corporal.",
     "breathingTip": "Mantenha respiração constante sem prender o ar.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 45 segundos por lado",
     "safetyCautions": [
@@ -5758,6 +5934,8 @@
     "description": "Adiciona movimento dinâmico vertical à prancha lateral, intensificando a contração concêntrica dos oblíquos e glúteo médio.",
     "breathingTip": "Expire ao elevar o quadril no ponto mais alto; inspire descendo suavemente.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições completas por lado",
     "safetyCautions": [
@@ -5820,6 +5998,8 @@
     "description": "Exercício referência para fortalecimento dos adutores e cadeia lateral, prevenindo lesões de virilha e fortalecendo o core integrado.",
     "breathingTip": "Mantenha respiração constante durante a sustentação da adução.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 35 segundos por perna",
     "safetyCautions": [
@@ -5882,6 +6062,8 @@
     "description": "Alavanca máxima com apenas o pé/tornozelo apoiado no banco. Exige altíssima força dos adutores e estabilizadores pélvicos.",
     "breathingTip": "Respire firme sem prender o ar.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 30 segundos por perna",
     "safetyCautions": [
@@ -5943,6 +6125,8 @@
     "description": "Rotação do tronco sentado em posição V com calcanhares no chão ou elevados, trabalhando a musculatura oblíqua e estabilidade rotacional.",
     "breathingTip": "Expire a cada giro tocando o solo ao lado do quadril.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x24 rotações com pés suspensos do chão",
     "safetyCautions": [
@@ -6007,6 +6191,8 @@
     "description": "Variação dinâmica na prancha alta onde o joelho viaja em direção ao cotovelo oposto, ativando oblíquos e elevando o gasto calórico.",
     "breathingTip": "Solte o ar na aproximação do joelho ao cotovelo.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x24 repetições com bom ritmo e pelve estável",
     "safetyCautions": [
@@ -6071,6 +6257,8 @@
     "description": "Um dos \"Big 3\" do Dr. Stuart McGill para saúde da coluna. Desenvolve estabilidade do core e coordenação contralateral da cadeia posterior.",
     "breathingTip": "Expire na extensão e inspire retornando ao centro.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x14 repetições controladas com pausa de 2 s no topo",
     "safetyCautions": [
@@ -6134,6 +6322,8 @@
     "description": "Fortalecimento dos eretores da espinha, glúteos e romboides em decúbito ventral, promovendo correção postural de cifose.",
     "breathingTip": "Respire normalmente enquanto sustenta a extensão torácica.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 35 segundos com coxas e peito fora do solo",
     "safetyCautions": [
@@ -6197,6 +6387,8 @@
     "description": "Movimento alternado de braços e pernas deitado de bruços, oferecendo trabalho rítmico da cadeia cruzada posterior com menor compressão estática contínua.",
     "breathingTip": "Mantenha respiração ritmada a cada pernada.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x24 repetições rítmicas e contínuas",
     "safetyCautions": [
@@ -6259,6 +6451,8 @@
     "description": "Exercício fundamental de ativação e extensão do quadril, essencial para combater a amnésia glútea decorrente de longos períodos sentado.",
     "breathingTip": "Solte o ar empurrando o chão pelos calcanhares e aperte os glúteos no topo.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x20 repetições com contração de pico de 2 s",
     "safetyCautions": [
@@ -6325,6 +6519,8 @@
     "description": "Dobra a carga em cada membro e corrige assimetrias de força entre os glúteos e posteriores de coxa.",
     "breathingTip": "Solte o ar no topo da extensão unilateral.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x14 repetições por perna sem oscilação pélvica",
     "safetyCautions": [
@@ -6388,6 +6584,8 @@
     "description": "Com as escápulas apoiadas na borda de um banco ou sofá, aumenta enormemente o arco de movimento da extensão do quadril.",
     "breathingTip": "Expire ao subir e aperte os glúteos com vigor no ponto alto.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x20 repetições com amplitude completa",
     "safetyCautions": [
@@ -6451,6 +6649,8 @@
     "description": "Padrão de flexão de quadril (hip hinge) em pé que ensina a dobrar a bacia mantendo a coluna lombar reta e protegida enquanto alonga e fortalece a cadeia posterior.",
     "breathingTip": "Inspire inclinando o quadril para trás; expire retornando ereto.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições com tronco paralelo ao solo e coluna ereta",
     "safetyCautions": [
@@ -6515,6 +6715,8 @@
     "description": "O exercício de calistenia com maior ativação comprovada dos isquiotibiais, focado na fase excêntrica da descida para prevenir lesões e construir força explosiva.",
     "breathingTip": "Respire concentrado e segure a descida o máximo de segundos possível.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "4-0-1",
     "criterioAvanco": "3x6 repetições descendo lentamente por 4 a 5 segundos",
     "safetyCautions": [
@@ -6579,6 +6781,8 @@
     "description": "A flexão nórdica completa com descida controlada e retorno à posição vertical usando unicamente a contração concêntrica dos posteriores de coxa.",
     "breathingTip": "Inspire na descida; solte o ar na puxada vigorosa de retorno.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-0-2",
     "criterioAvanco": "3x6 repetições concêntricas estritas",
     "safetyCautions": [
@@ -6640,6 +6844,8 @@
     "description": "Variação anti-extensão e anti-rotação da prancha no solo, onde a redução da base de sustentação para 3 apoios intensifica o recrutamento do core profundo e dos estabilizadores do quadril.",
     "breathingTip": "Mantenha a respiração diafragmática ritmada sem prender o ar ao sustentar a perna elevada.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 3 séries de 30 segundos cada lado sem oscilação pélvica",
     "safetyCautions": [
@@ -6711,6 +6917,8 @@
     "description": "Variação avançada de anti-extensão onde o corpo se desloca para frente e para trás sobre os antebraços com pés sobre superfície deslizante, aumentando a alavanca sobre o core.",
     "breathingTip": "Inspire ao deslizar para trás aumentando a tensão do core; expire ao puxar os cotovelos de volta à posição inicial.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 12 repetições completas mantendo a pelve em retroversão sem arqueamento lombar",
     "safetyCautions": [
@@ -6781,6 +6989,8 @@
     "description": "Prancha executada com os pés ou antebraços apoiados sobre uma superfície móvel ou escorregadia (toalha, meias em piso liso ou apoio flexível), exigindo controle reflexo extremo do core.",
     "breathingTip": "Solte o ar de forma cadenciada mantendo a parede abdominal em contração máxima contínua.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 3 séries de 40 segundos com alinhamento neutro e estabilidade total",
     "safetyCautions": [
@@ -6845,6 +7055,8 @@
     "description": "Evolução do Dead Bug tradicional onde a alavanca dos membros inferiores é aumentada estendendo o joelho próximo ao solo, aumentando a demanda de anti-extensão lombo-pélvica.",
     "breathingTip": "Solte o ar pela boca ao estender braço e perna opostos, inspirando ao retornar ao centro.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 20 repetições alternadas com a coluna lombar 100% colada ao chão",
     "safetyCautions": [
@@ -6910,6 +7122,8 @@
     "description": "Exercício de estabilização lombo-pélvica e cadeia cruzada posterior, sustentando a posição de extensão máxima com pausa de 3 a 5 segundos no topo.",
     "breathingTip": "Inspire ao estender e sustente o ar e a tensão durante a pausa; expire ao recolher.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-3-2",
     "criterioAvanco": "Executar 3 séries de 12 repetições com pausa sólida de 3 segundos sem rotação do quadril",
     "safetyCautions": [
@@ -6975,6 +7189,8 @@
     "description": "Degrau intermediário entre a canoa encolhida (tuck) e a canoa completa, mantendo um joelho flexionado junto ao peito e a outra perna totalmente estendida à frente.",
     "breathingTip": "Respire curto e superficial pelas costelas, mantendo a pressão intra-abdominal e o umbigo sugado.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 30 segundos cada perna com retroversão pélvica impecável",
     "safetyCautions": [
@@ -7040,6 +7256,8 @@
     "description": "Exercício clássico da ginástica olímpica: o corpo mantém a forma estrita de canoa (hollow) enquanto oscila suavemente como um arco contínuo, sem quebrar o alinhamento corporal.",
     "breathingTip": "Ritme a respiração mantendo o core selado: expire no balanço para trás e inspire no retorno.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "1-0-1",
     "criterioAvanco": "3 séries de 20 oscilações ritmadas e contínuas sem dobrar joelhos ou quebrar o arco lombar",
     "safetyCautions": [
@@ -7104,6 +7322,8 @@
     "description": "Variação avançada da elevação de pernas no solo que elimina qualquer inércia ao sustentar 2 segundos de pausa isométrica a poucos centímetros do chão, onde a alavanca é máxima.",
     "breathingTip": "Solte o ar enquanto sobe as pernas; inspire e segure o ar brevemente durante a pausa no fundo.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-2-1",
     "criterioAvanco": "3 séries de 12 repetições com 2 segundos de pausa precisa sem arquear a coluna",
     "safetyCautions": [
@@ -7169,6 +7389,8 @@
     "description": "Exercício de resistência e estabilização lombo-pélvica onde as pernas realizam movimentos rápidos e alternados para cima e para baixo com joelhos estendidos e lombar protegida.",
     "breathingTip": "Mantenha respiração contínua e rítmica, sem trancar a glote.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "1-0-1",
     "criterioAvanco": "3 séries de 40 batidas de perna com lombar cravada ao solo",
     "safetyCautions": [
@@ -7233,6 +7455,8 @@
     "description": "Movimento fundamental de flexão da coluna torácica aproximando as costelas da pelve, isolando o reto abdominal superior sem sobrecarga na coluna lombar.",
     "breathingTip": "Solte todo o ar pela boca na subida ao espremer o abdômen; inspire ao descer.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 20 repetições com contração máxima de 1 segundo no pico sem puxar o pescoço",
     "safetyCautions": [
@@ -7299,6 +7523,8 @@
     "description": "Exercício clássico de flexão completa do tronco a partir do solo até a posição sentada, combinando o trabalho do reto abdominal e flexores de quadril.",
     "breathingTip": "Expire intensamente durante a subida do tronco; inspire de forma controlada na descida.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 15 repetições com subida e descida fluidas sem soltar o corpo no chão",
     "safetyCautions": [
@@ -7369,6 +7595,8 @@
     "description": "Exercício dinâmico e exigente de compressão corporal que fecha tronco e pernas simultaneamente em formato de \"V\", recrutando toda a parede abdominal.",
     "breathingTip": "Expire forte ao fechar no topo tocando os pés; inspire ao abrir o corpo com controle.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 12 repetições tocando a ponta dos pés com pernas estendidas e descida amortecida",
     "safetyCautions": [
@@ -7439,6 +7667,8 @@
     "description": "Exercício de alta ativação muscular com flexão e rotação de tronco sincronizadas, recrutando intensamente os oblíquos internos, externos e o reto abdominal.",
     "breathingTip": "Expire a cada cruzamento de cotovelo com o joelho oposto, inspirando suavemente na transição.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 24 repetições alternadas com rotação ampla do tórax e extensão completa da perna",
     "safetyCautions": [
@@ -7505,6 +7735,8 @@
     "description": "Progressão do Russian Twist onde os pés são mantidos fora do solo em suspensão isométrica tipo V-hold, exigindo sustentação contínua do reto abdominal e flexores de quadril enquanto o tronco realiza as rotações laterais.",
     "breathingTip": "Expire ritmicamente a cada rotação dos braços ao tocar o solo lateralmente.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 24 rotações alternadas mantendo os pés perfeitamente imóveis no ar",
     "safetyCautions": [
@@ -7570,6 +7802,8 @@
     "description": "Movimento dinâmico de corrida horizontal na postura de prancha alta, onde os joelhos sobem em linha reta sagital em direção ao peito, exigindo estabilidade anti-extensão.",
     "breathingTip": "Mantenha a respiração compassada no ritmo das passadas.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "1-0-1",
     "criterioAvanco": "3 séries de 40 repetições contínuas com ritmo uniforme e alinhamento de prancha estrito",
     "safetyCautions": [
@@ -7634,6 +7868,8 @@
     "description": "Exercício de flexão lateral da coluna deitado no solo, onde as mãos alternam toques nos calcanhares homolaterais com as escápulas suspensas, isolando os oblíquos com baixíssimo estresse articular.",
     "breathingTip": "Solte o ar a cada alcance lateral ao calcanhar; inspire ao passar pelo centro.",
     "padrao": "core-lateral",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 30 toques alternados com sustentação escapular contínua",
     "safetyCautions": [
@@ -7701,6 +7937,8 @@
     "description": "Treinamento da fase excêntrica da roda abdominal partindo dos joelhos, descendo lentamente até o corpo ficar próximo ao solo e retornando sem exigir a puxada concêntrica total.",
     "breathingTip": "Inspire profundamente na posição inicial e solte o ar de forma controlada durante a descida.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "4-0-1",
     "criterioAvanco": "3 séries de 8 repetições de descida com 4 segundos controlados até o solo",
     "safetyCautions": [
@@ -7765,6 +8003,8 @@
     "description": "Progressão intermediária do Dragon Flag onde o quadril é mantido aberto em ângulo de 90° a 110° em relação ao tronco com os joelhos dobrados, aumentando a alavanca em comparação ao tuck fechado.",
     "breathingTip": "Solte o ar na subida do tronco; inspire e trave o abdômen na descida excêntrica.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-2",
     "criterioAvanco": "3 séries de 6 repetições controladas com descida de 3 segundos sem dobrar o quadril além de 90°",
     "safetyCautions": [
@@ -7831,6 +8071,8 @@
     "description": "O penúltimo degrau para o Dragon Flag completo: uma das pernas permanece estendida em linha contínua com o tronco enquanto a outra fica dobrada junto ao peito.",
     "breathingTip": "Solte o ar com força na tração; inspire concentrado durante a descida.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-2",
     "criterioAvanco": "3 séries de 5 repetições cada lado com controle absoluto na descida",
     "safetyCautions": [
@@ -7896,6 +8138,8 @@
     "description": "Movimento dinâmico de ginástica calistênica na barra fixa: flexão de braços e enrolamento abdominal sincronizados com joelhos dobrados para passar o quadril sobre a barra.",
     "breathingTip": "Solte o ar vigorosamente no momento de puxar o quadril sobre a barra fixa.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 6 pull-overs limpos e controlados sem impulsos ou chutes soltos",
     "safetyCautions": [
@@ -7961,6 +8205,8 @@
     "description": "Regressão fundamental do L-Sit no solo ou paralela: as mãos empurram o chão em depressão escapular máxima erguendo o quadril do chão, enquanto os calcanhares permanecem apoiados levemente à frente.",
     "breathingTip": "Mantenha a respiração contínua enquanto empurra vigorosamente o chão para baixo.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "3 séries de 30 segundos sustentados com depressão escapular impecável",
     "safetyCautions": [
@@ -8025,6 +8271,8 @@
     "description": "Exercício de força de compressão ativa da ginástica artística: sentado com pernas estendidas e unidas, as mãos apoiam próximo aos joelhos para erguer os pés do chão sem reclinar o tronco.",
     "breathingTip": "Solte o ar vigorosamente na subida das pernas; inspire ao tocar o chão com leveza.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 12 repetições estritas com as mãos posicionadas além da linha dos joelhos",
     "safetyCautions": [
@@ -8090,6 +8338,8 @@
     "description": "Compressão ativa com pernas abertas em straddle: as mãos apoiam no solo à frente da virilha e as pernas estendidas são erguidas simultaneamente, exigindo flexibilidade ativa e força pura de core.",
     "breathingTip": "Expire com força ao erguer as pernas em straddle; inspire ao pousar de leve.",
     "padrao": "core-anterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 10 repetições estritas mantendo a abertura em straddle ampla e tronco firme",
     "safetyCautions": [
@@ -8153,7 +8403,9 @@
     "defaultRestSeconds": 45,
     "description": "Com apoio leve das mãos em batente de porta ou encosto de cadeira, permite aprender a profundidade e distribuição de peso sem medo de desequilibrar.",
     "breathingTip": "Inspire na descida mantendo peito ereto; expire subindo pelos calcanhares.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 repetições fluidas com apoio mínimo das pontas dos dedos",
     "safetyCautions": [
@@ -8217,7 +8469,9 @@
     "defaultRestSeconds": 60,
     "description": "Movimento fundamental da calistenia para membros inferiores. Fortalece quadríceps, glúteos e estabilização de tornozelos e pelve.",
     "breathingTip": "Inspire descendo com o core preenchido; solte o ar na extensão completa.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x20 repetições com quadril descendo abaixo da linha dos joelhos",
     "safetyCautions": [
@@ -8283,7 +8537,9 @@
     "defaultRestSeconds": 45,
     "description": "Excelente para desenvolver resistência nos quadríceps e reabilitação de tendinopatias patelares, sem impacto dinâmico na cartilagem.",
     "breathingTip": "Respire profundamente com o tronco apoiado contra a parede.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 3 séries de 60 segundos com ângulo reto exato",
     "safetyCautions": [
@@ -8345,7 +8601,9 @@
     "defaultRestSeconds": 60,
     "description": "Postura com base mais ampla e pés rodados externamente a 45°, enfatizando a musculatura adutora e glúteos com menor exigência de flexão de tornozelo.",
     "breathingTip": "Inspire descendo abrindo os joelhos; expire subindo.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x20 repetições com abertura estável e tronco ereto",
     "safetyCautions": [
@@ -8409,7 +8667,9 @@
     "defaultRestSeconds": 60,
     "description": "Elimina o reflexo do ciclo alongamento-encurtamento (stretch-shortening), gerando enorme recrutamento muscular a partir do ponto de estagnação mais baixo.",
     "breathingTip": "Mantenha a respiração e tensão do core durante os 3 segundos de pausa profunda.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-3-1",
     "criterioAvanco": "3x15 repetições com cronometragem estrita da pausa",
     "safetyCautions": [
@@ -8473,7 +8733,9 @@
     "defaultRestSeconds": 75,
     "description": "Exercício pliométrico que converte força básica em potência e velocidade de extensão tripla (tornozelo, joelho e quadril).",
     "breathingTip": "Solte o ar na propulsão aérea e inspire aterrissando suavemente.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosiva",
     "criterioAvanco": "3x15 saltos altos com recepção suave na ponta dos pés",
     "safetyCautions": [
@@ -8538,7 +8800,9 @@
     "defaultRestSeconds": 60,
     "description": "Passada à frente com peso corporal, desenvolvendo equilíbrio unilateral e força funcional da coxa e pelve.",
     "breathingTip": "Inspire no passo e descida; solte o ar empurrando de volta.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x16 passadas (8 por perna) com postura ereta",
     "safetyCautions": [
@@ -8602,7 +8866,9 @@
     "defaultRestSeconds": 60,
     "description": "Alternativa mais gentil para o tendão patelar do que o afundo frontal, pois a desaceleração é feita com o peso sobre a tíbia vertical dianteira.",
     "breathingTip": "Inspire dando o passo para trás; solte o ar subindo.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x16 repetições (8 cada perna) com fluidez",
     "safetyCautions": [
@@ -8666,7 +8932,9 @@
     "defaultRestSeconds": 60,
     "description": "Com o pé de trás elevado em um banco, quase 85% do peso recai sobre a perna frontal, oferecendo tremenda sobrecarga para glúteos e quadríceps.",
     "breathingTip": "Inspire descendo até o paralelo; expire ao empurrar o solo.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições por perna com coxa dianteira quebrando o paralelo",
     "safetyCautions": [
@@ -8731,7 +8999,9 @@
     "defaultRestSeconds": 60,
     "description": "Agachamento lateral profundo que combina força unilateral com mobilidade extrema de adutores e dorsiflexão de tornozelo no plano frontal.",
     "breathingTip": "Inspire agachando para um lado; solte o ar subindo de volta ao centro.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições (6 cada lado) profundas sem erguer o calcanhar",
     "safetyCautions": [
@@ -8793,7 +9063,9 @@
     "defaultRestSeconds": 45,
     "description": "Subida em degrau ou banco na altura da canela/joelho, desenvolvendo força funcional e equilíbrio unilateral com baixo estresse articular.",
     "breathingTip": "Solte o ar na subida; inspire na descida controlada.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x15 subidas por perna sem empurrar com a perna de trás",
     "safetyCautions": [
@@ -8858,7 +9130,9 @@
     "defaultRestSeconds": 60,
     "description": "Subida em degrau na altura da metade da coxa ou quadril, exigindo extrema flexão de quadril e força concêntrica do glúteo máximo.",
     "breathingTip": "Expire forte ao vencer o ponto inicial mais baixo da subida.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x12 repetições limpas por perna",
     "safetyCautions": [
@@ -8912,20 +9186,24 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "posteriores"
+    ],
     "defaultSets": 3,
     "defaultReps": 20,
     "defaultRestSeconds": 45,
     "description": "Trabalho do gastrocnêmio e sóleo com amplitude total no degrau, alongando a fáscia plantar e fortalecendo o tendão de Aquiles.",
     "breathingTip": "Solte o ar na ponta máxima dos pés; inspire descendo bem abaixo do degrau.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-posterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x25 repetições com pausa de 2 segundos no topo",
     "safetyCautions": [
       "Apoie a mão em uma parede para evitar perda de equilíbrio."
     ],
     "regressoes": [
-      "squat"
+      "panturrilha-sentado-mochila"
     ],
     "progressoes": [
       "panturrilha-unilateral",
@@ -8973,13 +9251,17 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "posteriores"
+    ],
     "defaultSets": 3,
     "defaultReps": 15,
     "defaultRestSeconds": 60,
     "description": "Dobra a carga em cada membro, promovendo hipertrofia e prevenindo tendinopatias e entorses de tornozelo.",
     "breathingTip": "Expire subindo; inspire descendo lentamente.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-posterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-2-2",
     "criterioAvanco": "3x18 repetições completas e controladas por perna",
     "safetyCautions": [
@@ -9043,7 +9325,9 @@
     "defaultRestSeconds": 60,
     "description": "Agachamento em uma perna com a outra estendida para frente, utilizando apoio em mastro, argola ou elástico para aliviar o pico de carga.",
     "breathingTip": "Inspire descendo devagar; solte o ar na subida forte.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições com auxílio de apenas uma das mãos",
     "safetyCautions": [
@@ -9108,7 +9392,9 @@
     "defaultRestSeconds": 60,
     "description": "Executado ficando na borda de uma caixa, o que permite que a perna livre fique pendurada sem exigir tanta flexibilidade dos isquiotibiais.",
     "breathingTip": "Inspire na descida sentando suavemente na caixa; expire subindo.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x10 repetições em caixa na altura do joelho sem relaxar ao tocar",
     "safetyCautions": [
@@ -9173,7 +9459,9 @@
     "defaultRestSeconds": 90,
     "description": "O padrão ouro de força e controle unilateral na calistenia. Agachamento completo até o calcanhar em uma perna com a outra reta à frente.",
     "breathingTip": "Inspire na descida com abdômen rígido; solte o ar explodindo na subida.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x8 repetições perfeitas por perna sem perda de equilíbrio",
     "safetyCautions": [
@@ -9236,7 +9524,9 @@
     "defaultRestSeconds": 90,
     "description": "Variação unilateral onde a perna livre é segurada para trás pela mão. Exige tremenda força de quadríceps em cadeia aberta e controle do joelho.",
     "breathingTip": "Inspire descendo o joelho livre até o solo; expire subindo com precisão.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-quadriceps",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3x6 repetições segurando o pé com ambas as mãos (versão estrita)",
     "safetyCautions": [
@@ -9299,6 +9589,8 @@
     "description": "Ponte de glúteos realizada com os calcanhares apoiados em um banco ou cadeira, aumentando a amplitude articular e o recrutamento dos isquiotibiais e glúteos.",
     "breathingTip": "Inspire ao descer; expire contraindo os glúteos com força máxima no topo.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 15 repetições com pausa de 2 segundos no topo em alinhamento perfeito",
     "safetyCautions": [
@@ -9368,6 +9660,8 @@
     "description": "Extensão de quadril unilateral com a parte superior das costas apoiada em um banco, desafiando a estabilidade anti-rotacional da pelve e sobrecarregando o glúteo de apoio.",
     "breathingTip": "Inspire na descida; expire estendendo o quadril e apertando o glúteo no topo.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 3 séries de 12 repetições cada perna com alinhamento horizontal impecável",
     "safetyCautions": [
@@ -9435,6 +9729,8 @@
     "description": "Exercício de cadeia posterior em solo onde os calcanhares deslizam sobre uma toalha em piso liso a partir da ponte de glúteo, trabalhando flexão de joelho concêntrica e excêntrica.",
     "breathingTip": "Inspire ao deslizar as pernas para a frente estendendo os joelhos; expire puxando os calcanhares de volta.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 10 repetições mantendo o quadril elevado durante toda a extensão e flexão",
     "safetyCautions": [
@@ -9505,6 +9801,8 @@
     "description": "Dobradiça de quadril unilateral em pé que desenvolve equilíbrio, força excêntrica dos isquiotibiais e estabilidade pélvica sem nenhuma sobrecarga externa.",
     "breathingTip": "Inspire ao projetar o tronco para a frente e a perna para trás; expire retornando à postura ereta.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 12 repetições cada perna com tronco paralelo ao solo e quadril sem rotação",
     "safetyCautions": [
@@ -9571,6 +9869,8 @@
     "description": "Exercício acessível em solo para isolamento do glúteo máximo sem compressão axial na coluna vertebral, ideal para reabilitação, iniciantes e hipertrofia com peso corporal.",
     "breathingTip": "Expire ao elevar a sola do pé em direção ao teto; inspire retornando ao alinhamento inicial.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 18 repetições com pausa de 1 segundo no topo sem arquear a lombar",
     "safetyCautions": [
@@ -9636,6 +9936,8 @@
     "description": "Abdução de quadril em quatro apoios que isola o glúteo médio e mínimo, músculos vitais para estabilização pélvica no agachamento e prevenção do valgo dinâmico de joelho.",
     "breathingTip": "Expire ao abduzir a perna para a lateral; inspire ao retornar ao centro.",
     "padrao": "costas-baixa",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "3 séries de 16 repetições cada perna mantendo o tronco estável sem rotação torácica",
     "safetyCautions": [
@@ -9691,20 +9993,26 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "quadriceps"
+    ],
     "defaultSets": 3,
     "defaultReps": 15,
     "defaultRestSeconds": 45,
     "description": "Elevação plantar realizada na posição sentada com joelhos a 90° e sobrecarga de uma mochila sobre as coxas, direcionando o estímulo ao músculo sóleo.",
     "breathingTip": "Expire ao elevar os calcanhares na ponta dos pés; inspire na descida controlada.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-posterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 3 séries de 20 repetições com pausa de 1 segundo no topo com carga confortável",
     "safetyCautions": [
       "Pare se houver dor aguda.",
       "Desça os calcanhares sem impacto brusco na fáscia plantar."
     ],
-    "regressoes": [],
+    "regressoes": [
+      "mobilidade-tornozelo-parede"
+    ],
     "progressoes": [
       "panturrilha-dupla"
     ],
@@ -9753,13 +10061,17 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "posteriores"
+    ],
     "defaultSets": 3,
     "defaultReps": 12,
     "defaultRestSeconds": 60,
     "description": "Elevação bilateral em degrau com amplitude completa e pausa isométrica estrita de 3 segundos no pico de contração, dissipando a energia elástica do tendão de Aquiles.",
     "breathingTip": "Inspire no alongamento profundo; expire ao subir; segure o ar na contração máxima de 3 s.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-posterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "2-3-2",
     "criterioAvanco": "Completar 3 séries de 15 repetições com pausa estrita de 3 segundos sem tremer os tornozelos",
     "safetyCautions": [
@@ -9825,7 +10137,9 @@
     "defaultRestSeconds": 60,
     "description": "Pliometria rápida de tornozelos com joelhos quase retos, trabalhando a reatividade elástica do complexo gastrocnêmio-sóleo e a rigidez do tendão de Aquiles.",
     "breathingTip": "Respire de maneira curta e constante no ritmo compassado dos saltos.",
-    "padrao": "agachamento-pernas",
+    "padrao": "membros-inferiores-posterior",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "explosiva",
     "criterioAvanco": "Executar 3 séries de 25 saltos rápidos e elásticos mantendo contato mínimo com o chão",
     "safetyCautions": [
@@ -9893,6 +10207,8 @@
     "description": "Primeiro degrau do L-sit. Com mãos apoiadas no solo ou paralelas baixas, deprime-se as escápulas e eleva-se os quadris com joelhos dobrados no peito.",
     "breathingTip": "Respire em pequenas e controladas expirações mantendo o core comprimido.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 20 segundos de sustentação sólida",
     "safetyCautions": [
@@ -9960,6 +10276,8 @@
     "description": "Ponte entre o tuck e o L-sit completo. Uma perna permanece estendida reta à frente enquanto a outra fica dobrada, alternando as séries.",
     "breathingTip": "Mantenha fluxo respiratório sem bloquear o diafragma.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 15 segundos sólidos com cada perna",
     "safetyCautions": [
@@ -10025,6 +10343,8 @@
     "description": "Habilidade clássica de ginástica onde o corpo forma um ângulo de 90° perfeito em formato de L sustentado apenas pelas mãos.",
     "breathingTip": "Respire em curtas expirações com abdômen hipercontraído.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 20 segundos de L-sit no chão com pernas retas",
     "safetyCautions": [
@@ -10090,6 +10410,8 @@
     "description": "Evolução extrema do L-sit onde as pernas são elevadas a 45° ou 60° acima da horizontal, formando um V esculpido com o tronco.",
     "breathingTip": "Mantenha respiração ritmada enquanto comprime o tronco contra as coxas.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 10 segundos com pés na linha da cabeça",
     "safetyCautions": [
@@ -10152,6 +10474,8 @@
     "description": "Equilíbrio sobre as mãos com cotovelos levemente flexionados e joelhos apoiados na parte de trás dos braços, ideal para perder o medo de cair para frente.",
     "breathingTip": "Respire suavemente focando o olhar 20 cm à frente das mãos.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 30 segundos estáveis sem tocar os pés no chão",
     "safetyCautions": [
@@ -10218,6 +10542,8 @@
     "description": "Variação avançada da postura do corvo executada com os braços completamente estendidos e escápulas protraídas, exigindo grande força escapular.",
     "breathingTip": "Respire concentrado mantendo o vácuo abdominal.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 20 segundos com braços 100% esticados",
     "safetyCautions": [
@@ -10283,6 +10609,8 @@
     "description": "Exercício primordial para condicionamento dos tendões do bíceps e deltóide anterior. Em prancha alta, o corpo é inclinado para frente além dos punhos.",
     "breathingTip": "Mantenha respiração constante sem colapsar a cavidade torácica.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 25 segundos com ombros bem à frente dos punhos",
     "safetyCautions": [
@@ -10348,6 +10676,8 @@
     "description": "Primeira variação com os pés fora do solo. O corpo fica suspenso na horizontal com joelhos encolhidos sob o peitoral e braços estendidos.",
     "breathingTip": "Solte o ar comprimindo o abdômen enquanto ergue os pés.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 15 segundos com quadril na altura dos ombros",
     "safetyCautions": [
@@ -10416,6 +10746,8 @@
     "description": "Com as pernas abertas em afastamento lateral máximo, encurta-se o centro de gravidade em relação à prancha completa com sustentação horizontal.",
     "breathingTip": "Respire em pequenas doses de ar sustentando o torque máximo nos deltóides.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 8 segundos com pernas e tronco horizontais",
     "safetyCautions": [
@@ -10482,6 +10814,8 @@
     "description": "O Santo Graal da calistenia de empurrar. O corpo flutua completamente reto e paralelo ao solo sustentado unicamente pelas palmas das mãos.",
     "breathingTip": "Respire superficialmente mantendo toda a cadeia miofascial em contração máxima.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 5 segundos sólidos de full planche perfeitamente horizontal",
     "safetyCautions": [
@@ -10545,6 +10879,8 @@
     "description": "Primeira progressão horizontal de puxada. Pendurado na barra com cotovelos retos e joelhos dobrados no peito, o corpo é sustentado na horizontal.",
     "breathingTip": "Expire empurrando a barra para baixo com braços retos.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 20 segundos com costas retas paralelas ao teto",
     "safetyCautions": [
@@ -10612,6 +10948,8 @@
     "description": "Habilidade rainha de puxar na calistenia. O corpo inteiro fica suspenso em linha perfeitamente horizontal abaixo da barra com braços retos.",
     "breathingTip": "Respire em curtas expirações com dorsal armada em máxima retração.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 6 segundos limpos sem afundar o quadril",
     "safetyCautions": [
@@ -10676,6 +11014,8 @@
     "description": "Sustentação invertida em rotação posterior dos ombros (skin the cat) com corpo na horizontal e joelhos dobrados voltados para baixo.",
     "breathingTip": "Respire calmo sem entrar em pânico na posição invertida.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 20 segundos confortáveis",
     "safetyCautions": [
@@ -10743,6 +11083,8 @@
     "description": "Corpo inteiro estendido na horizontal com a frente voltada para o chão, sustentado pela extensão posterior dos braços.",
     "breathingTip": "Respire controlado mantendo os glúteos e eretores da espinha totalmente travados.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 8 segundos com corpo reto e paralelo",
     "safetyCautions": [
@@ -10806,6 +11148,8 @@
     "description": "Sustentação lateral em mastro ou espaldar com braço de baixo empurrando e o de cima puxando, mantendo joelhos recolhidos ao tórax.",
     "breathingTip": "Mantenha a expiração forçada gerando pressão intra-abdominal.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 10 segundos sustentados com cada lado",
     "safetyCautions": [
@@ -10874,6 +11218,8 @@
     "description": "Uma das poses estéticas mais impressionantes do mundo físico. O corpo flutua na horizontal perpendicular a um mastro como uma bandeira ao vento.",
     "breathingTip": "Respire em pequenas e intensas expirações mantendo o tronco como aço.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 5 segundos retos e horizontais em ambos os lados",
     "safetyCautions": [
@@ -10937,6 +11283,8 @@
     "description": "Evolução crucial do tuck planche onde o quadril se abre para 90° em relação ao tronco e as costas ficam retas, aumentando consideravelmente o torque sobre os deltoides anteriores.",
     "breathingTip": "Respire de forma controlada mantendo protração escapular máxima e abdômen engajado.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 12 segundos com costas planas e coxas a 90°",
     "safetyCautions": [
@@ -11008,6 +11356,8 @@
     "description": "Variação assimétrica preparatória para a straddle planche, onde uma perna fica estendida em linha com o corpo e a outra permanece dobrada no tuck.",
     "breathingTip": "Mantenha respiração ritmada sustentando a inclinação profunda dos ombros.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 10 segundos cada lado com alinhamento horizontal",
     "safetyCautions": [
@@ -11078,6 +11428,8 @@
     "description": "Evolução do tuck front lever onde as coxas se abrem a 90° em relação ao tronco e as costas ficam retas, aumentando a sobrecarga dorsal de puxada estática.",
     "breathingTip": "Expire ao assumir a posição; respire continuamente pelo diafragma com o core travado.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 12 segundos com costas perfeitamente horizontais e coxas a 90°",
     "safetyCautions": [
@@ -11148,6 +11500,8 @@
     "description": "Variação assimétrica preparatória onde uma perna se projeta totalmente estendida na horizontal e a outra permanece dobrada, equilibrando a transição para a straddle.",
     "breathingTip": "Mantenha a parede abdominal compacta e respirações curtas e controladas.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 10 segundos cada lado com corpo paralelo ao solo",
     "safetyCautions": [
@@ -11218,6 +11572,8 @@
     "description": "Front lever completo executado com as pernas abertas em abdução máxima, encurtando o braço de alavanca e servindo de ponte direta para o full front lever.",
     "breathingTip": "Expulse o ar na entrada; respire com o abdômen e grande dorsal sob máxima contração.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 8 segundos com pernas afastadas e corpo estritamente horizontal",
     "safetyCautions": [
@@ -11289,6 +11645,8 @@
     "description": "Variação intermediária de alavanca posterior onde as coxas formam 90° com o tronco e as costas se mantêm planas na linha horizontal viradas para o solo.",
     "breathingTip": "Respire continuamente com o abdômen e glúteos contraídos, sustentando a pressão nos ombros.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 12 segundos com alinhamento horizontal das costas e coxas a 90°",
     "safetyCautions": [
@@ -11360,6 +11718,8 @@
     "description": "Variação de back lever em que uma perna é totalmente estendida para trás e a outra se mantém dobrada, aumentando gradualmente a alavanca em direção ao full.",
     "breathingTip": "Mantenha respiração constante sustentando a extensão do quadril com glúteos contraídos.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 4 séries de 10 segundos cada lado com tronco e perna estendida perfeitamente alinhados",
     "safetyCautions": [
@@ -11430,6 +11790,8 @@
     "description": "Movimento ginástico dinâmico fundamental onde o corpo gira 360° através dos braços na barra ou argolas até a posição de suspensão invertida em extensão profunda de ombro.",
     "breathingTip": "Inspire ao puxar os joelhos para a rotação; expire ao descer na extensão máxima de ombro.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "3-1-3",
     "criterioAvanco": "Executar 3 séries de 6 repetições controladas do início ao fim sem tocar os pés no chão",
     "safetyCautions": [
@@ -11501,6 +11863,8 @@
     "description": "Variação de bandeira humana em barra vertical ou poste onde as pernas se abrem em straddle (afastadas), reduzindo o braço de alavanca e facilitando a sustentação horizontal.",
     "breathingTip": "Expulse o ar ao subir na horizontal; mantenha respirações superficiais sob tensão muscular extrema.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 4 séries de 6 segundos cada lado perfeitamente na linha horizontal",
     "safetyCautions": [
@@ -11570,6 +11934,8 @@
     "description": "Treino de entrada dinâmica e controle de subida para o handstand contra a parede ou no solo livre, desenvolvendo a dosagem precisa de força da perna de impulso e tração dos dedos.",
     "breathingTip": "Inspire na preparação do passo; expire no momento do chute mantendo o core compacto.",
     "padrao": "skills",
+    "fase": "treino",
+    "weightedEligible": false,
     "cadencia": "1-1-1",
     "criterioAvanco": "Completar 3 séries de 6 entradas suaves controlando o pouso contra a parede sem impacto ruidoso",
     "safetyCautions": [
@@ -11628,13 +11994,18 @@
     "primaryMuscles": [
       "antebraco"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
     "defaultSets": 2,
     "defaultReps": 15,
     "defaultRestSeconds": 30,
     "description": "Rotação suave dos punhos entrelaçados para lubrificação com líquido sinovial antes de exercícios de apoio e suspensão.",
     "breathingTip": "Respire normalmente enquanto faz movimentos circulares contínuos.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "Completar 15 rotações para cada sentido com facilidade",
     "safetyCautions": [
@@ -11685,13 +12056,18 @@
     "primaryMuscles": [
       "antebraco"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "ombros",
+      "triceps"
+    ],
     "defaultSets": 2,
     "defaultReps": 12,
     "defaultRestSeconds": 30,
     "description": "Em quatro apoios, balanços suaves para frente e para trás com palmas no chão aquecem flexores e extensores dos punhos para flexões e paradas.",
     "breathingTip": "Expire inclinando sobre os punhos; inspire recuando.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "12 repetições confortáveis com palmas para frente e para trás",
     "safetyCautions": [
@@ -11754,6 +12130,8 @@
     "description": "Círculos pequenos que progridem para grandes giros de braço, aquecendo o manguito rotador e a cápsula articular glenoumeral.",
     "breathingTip": "Respire cadenciado acompanhando os giros.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "15 círculos para frente e 15 para trás com amplitude total",
     "safetyCautions": [
@@ -11814,6 +12192,8 @@
     "description": "Passagem dos braços da frente para trás segurando uma toalha ou elástico com braços esticados, melhorando a mobilidade de rotação externa do ombro.",
     "breathingTip": "Inspire subindo os braços; solte o ar descendo atrás das costas.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "12 passagens suaves sem dobrar os cotovelos",
     "safetyCautions": [
@@ -11877,6 +12257,8 @@
     "description": "Em prancha ou de joelhos, afasta-se e junta-se as escápulas sem dobrar os cotovelos, ativando o serrátil anterior fundamental para a saúde do ombro.",
     "breathingTip": "Inspire descendo o peito (juntando escápulas); expire empurrando o chão (afastando escápulas).",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "12 repetições com protrusão máxima sem dobrar os braços",
     "safetyCautions": [
@@ -11939,6 +12321,8 @@
     "description": "Mobilização segmentar de toda a coluna vertebral entre flexão (gato) e extensão (vaca), aliviando tensões e preparando as costas.",
     "breathingTip": "Inspire olhando para frente e curvando o abdômen para o chão; expire arredondando as costas para o teto.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "10 ciclos coordenados com respiração profunda",
     "safetyCautions": [
@@ -11999,6 +12383,8 @@
     "description": "Melhora a mobilidade rotacional da coluna torácica preservando a estabilidade da coluna lombar.",
     "breathingTip": "Expire ao passar o braço por baixo do tronco; inspire abrindo o peito para o teto.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "10 repetições para cada lado com amplitude plena",
     "safetyCautions": [
@@ -12063,6 +12449,8 @@
     "description": "Combina passada longa, flexão de quadril, abertura de virilha e rotação torácica em um único movimento dinâmico integral.",
     "breathingTip": "Expire afundando o cotovelo e inspire girando o braço para o céu.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "6 repetições por lado com rotação torácica vertical completa",
     "safetyCautions": [
@@ -12125,6 +12513,8 @@
     "description": "Sentado no solo com pernas a 90°, gira-se alternadamente os joelhos de um lado para o outro para desenvolver rotação interna e externa da cabeça do fêmur.",
     "breathingTip": "Respire suavemente permitindo que as pernas caiam lateralmente.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "suave",
     "criterioAvanco": "10 transições completas sem apoiar as mãos no chão",
     "safetyCautions": [
@@ -12188,6 +12578,8 @@
     "description": "Permanecer no fundo do agachamento com calcanhares no chão e apoio leve em mastro ou batente, descomprimindo quadris, tornozelos e lombar.",
     "breathingTip": "Respire profundamente expandindo o abdômen e assoalho pélvico.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 45 segundos confortáveis no fundo do agachamento",
     "safetyCautions": [
@@ -12250,6 +12642,8 @@
     "description": "Sustentação isométrica no topo da elevação pélvica para \"despertar\" a contração dos glúteos antes do treino de pernas ou core.",
     "breathingTip": "Respire contínuo com contração máxima nos glúteos.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Sustentar 30 segundos com pelve nivelada e glúteos rígidos",
     "safetyCautions": [
@@ -12311,7 +12705,9 @@
     "defaultRestSeconds": 30,
     "description": "Ficar suspenso na barra com musculatura escapular relaxada, permitindo que a gravidade descomprima a coluna e alongue as dorsais e peitorais.",
     "breathingTip": "Solte todo o ar sentindo a coluna alongar para baixo.",
-    "padrao": "aquecimento",
+    "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "isometria",
     "criterioAvanco": "Manter 40 segundos confortáveis com descompressão total",
     "safetyCautions": [
@@ -12363,13 +12759,18 @@
       "ombros",
       "costas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "abdomen",
+      "triceps"
+    ],
     "defaultSets": 2,
     "defaultReps": 12,
     "defaultRestSeconds": 30,
     "description": "Exercício corretivo e de mobilidade postural onde costas, cabeça, cotovelos e punhos deslizam contra a parede, ativando retratores escapulares e trapézio inferior.",
     "breathingTip": "Inspire ao elevar os braços deslizando na parede; expire ao puxar os cotovelos para baixo.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 2 séries de 15 repetições mantendo contato dos punhos e cotovelos com a parede durante toda a amplitude",
     "safetyCautions": [
@@ -12426,13 +12827,18 @@
       "ombros",
       "costas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "lombar",
+      "triceps"
+    ],
     "defaultSets": 2,
     "defaultReps": 12,
     "defaultRestSeconds": 30,
     "description": "Elevação dos braços em decúbito ventral formando a letra Y com polegares apontando para o teto, fortalecendo seletivamente o trapézio inferior e estabilizadores escapulares.",
     "breathingTip": "Inspire no solo; expire ao elevar os braços apertando as escápulas.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Executar 2 séries de 15 repetições com pausa de 1 segundo no topo sem arquear a lombar",
     "safetyCautions": [
@@ -12490,21 +12896,30 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "quadriceps",
+      "posteriores"
+    ],
     "defaultSets": 2,
     "defaultReps": 12,
     "defaultRestSeconds": 30,
     "description": "Mobilização ativa em cadeia fechada para ganho de dorsiflexão do tornozelo, requisito chave para profundidade correta no agachamento e no pistol squat.",
     "breathingTip": "Expire ao projetar o joelho para a frente; inspire ao retornar.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Tocar o joelho na parede com o dedão a 10 cm de distância sem descolar o calcanhar",
     "safetyCautions": [
       "Pare se houver dor aguda.",
       "Não permita que o calcanhar descole do chão durante o avanço do joelho."
     ],
-    "regressoes": [],
-    "progressoes": [],
+    "regressoes": [
+      "alongamento-panturrilha"
+    ],
+    "progressoes": [
+      "agachamento-profundo-assistido"
+    ],
     "variacoes": [
       "agachamento-profundo-assistido"
     ],
@@ -12560,6 +12975,8 @@
     "description": "Aquecimento balístico dinâmico de membros inferiores que lubrifica a articulação do quadril e prepara isquiotibiais, adutores e flexores para esforços calistênicos.",
     "breathingTip": "Respire de maneira ritmada acompanhando o balanço natural da perna.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "dinamica",
     "criterioAvanco": "Executar 2 séries de 15 oscilações fluidas de cada lado com tronco estável",
     "safetyCautions": [
@@ -12622,6 +13039,8 @@
     "description": "Ativação específica do manguito rotador (infraespinhal e redondo menor) com cotovelo apoiado contra uma toalha dobrada junto às costelas, prevenindo lesões de ombro.",
     "breathingTip": "Inspire na posição inicial; expire na rotação externa afastando a mão para fora.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "2-1-2",
     "criterioAvanco": "Completar 2 séries de 15 repetições com controle e sem rotação compensatória do tronco",
     "safetyCautions": [
@@ -12686,6 +13105,8 @@
     "description": "Sequência dinâmica de elevação da frequência cardíaca e aquecimento térmico geral combinando saltos leves de polichinelo com passadas de joelhos altos no lugar.",
     "breathingTip": "Respire continuamente pelo nariz e boca em ritmo constante.",
     "padrao": "aquecimento",
+    "fase": "aquecimento",
+    "weightedEligible": false,
     "cadencia": "dinamica",
     "criterioAvanco": "Completar 2 blocos de 45 segundos mantendo ritmo contínuo com aterrissagem elástica",
     "safetyCautions": [
@@ -12749,6 +13170,8 @@
     "description": "Com antebraço apoiado a 90° em batente de porta, gira-se o corpo para fora abrindo o peitoral maior e deltóide anterior encurtados por empurrar.",
     "breathingTip": "Expire profundamente relaxando a musculatura peitoral.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 35 segundos relaxados com abertura peitoral confortável",
     "safetyCautions": [
@@ -12804,6 +13227,8 @@
     "description": "Segurando em uma barra ou mastro fixo, projeta-se o quadril para trás com o tronco curvado, estirando amplamente o grande dorsal.",
     "breathingTip": "Inspire expandindo as costelas do lado alongado.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos por lado com estiramento lateral profundo",
     "safetyCautions": [
@@ -12859,6 +13284,8 @@
     "description": "Com a mão alcançando a escápula por trás do pescoço, a outra mão empurra suavemente o cotovelo para trás e para baixo.",
     "breathingTip": "Respire calmo sem curvar o pescoço para a frente.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos com cada braço mantendo a coluna ereta",
     "safetyCautions": [
@@ -12914,6 +13341,8 @@
     "description": "Puxando o braço reto cruzado à frente do peito com a outra mão, alivia a cápsula posterior do ombro e romboides após treinos intensos.",
     "breathingTip": "Expire ao aproximar o braço do tórax.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos em cada braço com ombro deprimido",
     "safetyCautions": [
@@ -12970,6 +13399,8 @@
     "description": "Postura do cavaleiro com retroversão pélvica ativa, esticando o psoas e reto femoral para restaurar o alinhamento lombar.",
     "breathingTip": "Expire apertando o glúteo de trás e deslizando a pelve para frente.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 35 segundos confortáveis com retroversão pélvica",
     "safetyCautions": [
@@ -13025,6 +13456,8 @@
     "description": "Em pé sobre uma perna, segura-se o tornozelo da outra perna atrás das nádegas mantendo os joelhos juntos e pelve alinhada.",
     "breathingTip": "Respire suave mantendo o equilíbrio.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos por perna com joelhos alinhados",
     "safetyCautions": [
@@ -13081,6 +13514,8 @@
     "description": "Com calcanhar apoiado à frente e joelho estendido, inclina-se a partir da bacia mantendo a coluna lombar reta sem arredondar as costas.",
     "breathingTip": "Solte o ar inclinando o umbigo em direção à coxa.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 35 segundos com coluna reta e estiramento na coxa",
     "safetyCautions": [
@@ -13127,13 +13562,17 @@
     "primaryMuscles": [
       "panturrilhas"
     ],
-    "secondaryMuscles": [],
+    "secondaryMuscles": [
+      "posteriores"
+    ],
     "defaultSets": 2,
     "defaultHoldSeconds": 30,
     "defaultRestSeconds": 15,
     "description": "Com mãos na parede e uma perna estendida para trás com calcanhar cravado no solo, estira-se o gastrocnêmio e tendão calcâneo.",
     "breathingTip": "Respire firme pressionando o calcanhar traseiro no chão.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos por perna com calcanhar firme",
     "safetyCautions": [
@@ -13189,6 +13628,8 @@
     "description": "Clássica postura do ioga no solo para liberação profunda dos rotadores externos do quadril, glúteo médio e piriforme.",
     "breathingTip": "Solte o peso do corpo sobre a coxa flexionada a cada expiração.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 40 segundos confortáveis com bacia nivelada",
     "safetyCautions": [
@@ -13244,6 +13685,8 @@
     "description": "Sentado com plantas dos pés unidas e joelhos caídos para fora, promove abertura suave dos adutores e relaxamento do assoalho pélvico.",
     "breathingTip": "Expire deixando os joelhos pesarem suavemente em direção ao chão.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 40 segundos com coluna ereta e relaxamento dos adutores",
     "safetyCautions": [
@@ -13300,6 +13743,8 @@
     "description": "Deitado de costas, cruza-se um joelho dobrado por cima do corpo enquanto os ombros permanecem colados ao solo, aliviando tensões na coluna.",
     "breathingTip": "Solte todo o ar na torção torácica relaxando a lombar.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 30 segundos por lado com ombros em contato com o solo",
     "safetyCautions": [
@@ -13356,6 +13801,8 @@
     "description": "Postura de descanso restaurativa com joelhos afastados, quadril nos calcanhares e braços estendidos à frente, relaxando toda a musculatura paravertebral.",
     "breathingTip": "Respire profunda e calmamente expandindo as costas e o abdômen.",
     "padrao": "alongamento",
+    "fase": "alongamento",
+    "weightedEligible": false,
     "cadencia": "estático",
     "criterioAvanco": "Manter 60 segundos com respiração tranquila e descompressão total",
     "safetyCautions": [

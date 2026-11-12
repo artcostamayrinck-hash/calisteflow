@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect, lazy, Suspense } from 'react';
 import type { Exercise, MuscleGroup, MovementPattern, ExerciseDifficulty, EquipmentType, ExercisePhase } from '../../types';
-import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById, CREF_REVIEWER_SPECIALIST } from '../../data/exercisesData';
+import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById, MOVEMENT_PATTERN_LABELS, normalizeMovementPattern } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseVideoPlayer } from '../workout/ExerciseVideoPlayer';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
@@ -53,20 +53,7 @@ interface ExerciseLibraryViewProps {
 
 type ModalTab = 'como_fazer' | 'erros' | 'regressoes' | 'progressoes' | 'variacoes' | 'adaptacoes' | 'revisao';
 
-const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
-  'empurrar-horizontal': 'Empurrar Horizontal',
-  'empurrar-vertical': 'Empurrar Vertical',
-  'mergulhos': 'Mergulhos',
-  'puxar-vertical': 'Puxar Vertical',
-  'puxar-horizontal': 'Puxar Horizontal',
-  'core-anterior': 'Core Anterior',
-  'core-lateral': 'Core Lateral',
-  'costas-baixa': 'Cadeia Posterior',
-  'agachamento-pernas': 'Pernas & Agachamentos',
-  'skills': 'Skills & Isometrias',
-  'aquecimento': 'Aquecimento & Mobilidade',
-  'alongamento': 'Alongamento & Relaxamento'
-};
+// Usa MOVEMENT_PATTERN_LABELS e normalizeMovementPattern canônicos de exercisesData.ts (13 famílias)
 
 export const PHASE_LABELS: Record<ExercisePhase, { label: string; short: string; description: string }> = {
   aquecimento: {
@@ -325,7 +312,8 @@ export const ExerciseLibraryView = ({
           const synMatch = def?.synonyms?.some(syn => isFuzzyMatch(syn, query));
           return labelMatch || synMatch;
         });
-        const patternMatch = ex.padrao ? isFuzzyMatch(MOVEMENT_PATTERN_LABELS[ex.padrao] || ex.padrao, query) : false;
+        const normPattern = normalizeMovementPattern(ex.padrao);
+        const patternMatch = normPattern ? isFuzzyMatch(MOVEMENT_PATTERN_LABELS[normPattern] || normPattern, query) : false;
 
         if (!nameMatch && !descMatch && !synonymMatch && !muscleMatch && !patternMatch) {
           return false;
@@ -340,7 +328,7 @@ export const ExerciseLibraryView = ({
 
       // Sub-filtro específico por fase
       if (checkPattern) {
-        if (selectedPhase === 'treino' && selectedPattern !== 'Todos' && ex.padrao !== selectedPattern) {
+        if (selectedPhase === 'treino' && selectedPattern !== 'Todos' && normalizeMovementPattern(ex.padrao) !== selectedPattern) {
           return false;
         }
         if (selectedPhase === 'aquecimento' && selectedWarmupJoint !== 'Todos') {
@@ -479,7 +467,8 @@ export const ExerciseLibraryView = ({
     'core-anterior',
     'core-lateral',
     'costas-baixa',
-    'agachamento-pernas',
+    'membros-inferiores-quadriceps',
+    'membros-inferiores-posterior',
     'skills'
   ];
 
@@ -558,7 +547,10 @@ export const ExerciseLibraryView = ({
             )}
 
             <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10">
-              {ex.padrao ? MOVEMENT_PATTERN_LABELS[ex.padrao] || ex.category : ex.category}
+              {(() => {
+                const pat = normalizeMovementPattern(ex.padrao);
+                return pat ? MOVEMENT_PATTERN_LABELS[pat] || ex.category : ex.category;
+              })()}
             </span>
             <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300">
               {ex.difficulty}
@@ -875,7 +867,7 @@ export const ExerciseLibraryView = ({
               setShowStyleGallery(true);
             }}
             className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/30 hover:brightness-110 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
-            title="Comparar os 5 Estilos de Figura e Personalizar Avatar"
+            title="Comparar Estilos de Figura e Personalizar Avatar"
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             <span>Estilos & Avatar</span>
@@ -1317,7 +1309,10 @@ export const ExerciseLibraryView = ({
             <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
               <div className="pr-4">
                 <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                  {selectedExercise.padrao ? MOVEMENT_PATTERN_LABELS[selectedExercise.padrao] || selectedExercise.category : selectedExercise.category} • {selectedExercise.difficulty}
+                  {(() => {
+                    const pat = normalizeMovementPattern(selectedExercise.padrao);
+                    return pat ? MOVEMENT_PATTERN_LABELS[pat] || selectedExercise.category : selectedExercise.category;
+                  })()} • {selectedExercise.difficulty}
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight leading-snug">
                   {selectedExercise.name}
@@ -1680,24 +1675,36 @@ export const ExerciseLibraryView = ({
               {activeTab === 'revisao' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
                   {/* Selo CREF */}
-                  <div className="glass-card p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                      <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                      <span>Revisão Biomecânica Profissional</span>
+                  {selectedExercise.reviewedBy ? (
+                    <div className="glass-card p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
+                      <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
+                        <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                        <span>Revisão Biomecânica Profissional</span>
+                      </div>
+                      <div className="text-xs text-slate-200">
+                        <strong>Especialista Responsável:</strong> {selectedExercise.reviewedBy.name}
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        <strong>Registro CREF:</strong> {selectedExercise.reviewedBy.cref}
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        <strong>Especialidade:</strong> {selectedExercise.reviewedBy.specialty}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Data da Revisão: {selectedExercise.reviewedBy.reviewDate}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-200">
-                      <strong>Especialista Responsável:</strong> {selectedExercise.reviewedBy?.name || CREF_REVIEWER_SPECIALIST.name}
+                  ) : (
+                    <div className="glass-card p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 space-y-1.5">
+                      <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
+                        <ShieldCheck className="w-5 h-5 text-amber-400 shrink-0" />
+                        <span>Revisão Técnica Pendente (CREF)</span>
+                      </div>
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        Este exercício ainda aguarda validação formal por profissional de Educação Física registrado (CREF). As orientações técnicas são educativas e não substituem acompanhamento presencial.
+                      </p>
                     </div>
-                    <div className="text-xs text-slate-300">
-                      <strong>Registro CREF:</strong> {selectedExercise.reviewedBy?.cref || CREF_REVIEWER_SPECIALIST.cref}
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      <strong>Especialidade:</strong> {selectedExercise.reviewedBy?.specialty || CREF_REVIEWER_SPECIALIST.specialty}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Data da Revisão: {selectedExercise.reviewedBy?.reviewDate || CREF_REVIEWER_SPECIALIST.reviewDate}
-                    </div>
-                  </div>
+                  )}
 
                   {/* Avisos de Segurança */}
                   <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs space-y-1.5">
@@ -1715,13 +1722,10 @@ export const ExerciseLibraryView = ({
             </div>
 
             {/* Rodapé do Modal com Safe Area */}
-            <div className="p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] border-t border-white/10 glass-panel flex items-center justify-between shrink-0">
-              <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
-                ID: {selectedExercise.id}
-              </span>
+            <div className="p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] border-t border-white/10 glass-panel flex items-center justify-end shrink-0">
               <button
                 onClick={() => setSelectedExercise(null)}
-                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 glow-emerald min-h-[44px]"
+                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 glow-emerald min-h-[48px]"
               >
                 Fechar Guia
               </button>

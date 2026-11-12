@@ -100,10 +100,10 @@ export interface ExerciseAnimationDef {
 // ==========================================
 
 export type FigureStyle =
-  | 'mannequin'   // 1. Manequim neutro (cinza-azulado, articulações marcadas, sem rosto)
-  | 'anatomical'  // 2. Anatômico simplificado (pele, bermuda/roupa, músculos destacados)
-  | 'silhouette'  // 3. Silhueta sólida (uma cor de alto contraste para miniaturas e treino)
-  | 'outline';    // 4. Contorno (traço ciano neon de 2px sobre fundo escuro)
+  | 'anatomical'  // 1. Anatômico 2D (pele com degradê, bermuda/tênis, músculos destacados #34D399 / #22D3EE)
+  | 'mannequin'   // 2. Esqueleto Geométrico (ossos rígidos e articulações destacadas)
+  | 'silhouette'  // 3. Silhueta Biomecânica Ativa (silhueta de alto contraste com músculos contraídos brilhantes)
+  | 'outline';    // 4. Análise Mocap (pontos luminosos nas articulações ligados por linhas finas)
 
 export type AvatarGender = 'masculino' | 'feminino' | 'neutro';
 export type AvatarBiotype = 'magro' | 'medio' | 'atletico' | 'maior';
@@ -113,6 +113,8 @@ export type AvatarClothing = 'bermuda' | 'regata' | 'camiseta';
 
 export interface AvatarSettings {
   preferredStyle: FigureStyle;
+  thumbnailStyle?: FigureStyle; // Padrão para miniaturas/cards
+  detailStyle?: FigureStyle;    // Padrão para detalhe/treino
   gender: AvatarGender;
   biotype: AvatarBiotype;
   skinTone: AvatarSkinTone;

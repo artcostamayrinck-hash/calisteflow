@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Routine, MuscleGroup } from '../../types';
-import { EXERCISES_DATABASE, MUSCLE_LABELS } from '../../data/exercisesData';
+import { MUSCLE_LABELS, getExerciseById } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
 import { Play, Clock, Dumbbell, MoreVertical, Edit2, Copy, Trash2, Zap, Share2 } from 'lucide-react';
 
@@ -29,7 +29,7 @@ export const RoutineCard = ({
   const primaryMuscles = Array.from(
     new Set(
       routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+        const ex = getExerciseById(re.exerciseId);
         return ex ? ex.primaryMuscles : [];
       })
     )
@@ -209,7 +209,7 @@ export const RoutineCard = ({
         {/* Exercises Preview List */}
         <div className="mt-3.5 space-y-1.5">
           {routine.exercises.slice(0, 3).map((re, idx) => {
-            const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+            const ex = getExerciseById(re.exerciseId);
             return (
               <div
                 key={idx}

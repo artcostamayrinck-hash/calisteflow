@@ -306,11 +306,49 @@ export const renderFigureStyle = ({
         <circle cx={backHand.x} cy={backHand.y} r={widths.handRadius} fill="url(#cfSkinBackCustom)" />
       </g>
 
-      {/* 2. Tronco e Vestimenta */}
-      <g id="torso-and-clothing">
+      {/* 2. Pele do Tronco e Membros Próximos (sempre sob a roupa) */}
+      <g id="torso-and-near-skin">
         <path d={createTaperedLimbPath(joints.shoulder, joints.hip, widths.torso.start, widths.torso.end)} fill="url(#cfSkinNearCustom)" />
+        <path d={createTaperedLimbPath(joints.shoulder, joints.neck, widths.neck.start, widths.neck.end)} fill="url(#cfSkinNearCustom)" />
+        <path d={createTaperedLimbPath(joints.hip, joints.knee, widths.thigh.start, widths.thigh.end)} fill="url(#cfSkinNearCustom)" />
+        <path d={createTaperedLimbPath(joints.knee, joints.ankle, widths.shin.start, widths.shin.end)} fill="url(#cfSkinNearCustom)" />
+        <path d={createTaperedLimbPath(joints.shoulder, joints.elbow, widths.upperArm.start, widths.upperArm.end)} fill="url(#cfSkinNearCustom)" />
+        <path d={createTaperedLimbPath(joints.elbow, joints.wrist, widths.forearm.start, widths.forearm.end)} fill="url(#cfSkinNearCustom)" />
+        <circle cx={joints.hand.x} cy={joints.hand.y} r={widths.handRadius} fill="url(#cfSkinNearCustom)" />
+      </g>
 
-        {/* Roupa Superior: Regata, Camiseta ou Bermuda com Tronco Nu */}
+      {/* 3. Músculos Destacados SOBRE A PELE (renderizados antes da bermuda/camiseta/tênis) */}
+      <g id="highlighted-muscles" filter="url(#cfMuscleGlow)">
+        {activeMuscles.map(m => (
+          <g key={m.muscleId}>
+            <ellipse
+              cx={m.cx}
+              cy={m.cy}
+              rx={m.rx}
+              ry={m.ry}
+              transform={`rotate(${m.angleDeg} ${m.cx} ${m.cy})`}
+              fill={m.color}
+              opacity={m.opacity}
+            />
+            {avatar.colorBlindMode && (
+              <ellipse
+                cx={m.cx}
+                cy={m.cy}
+                rx={m.rx}
+                ry={m.ry}
+                transform={`rotate(${m.angleDeg} ${m.cx} ${m.cy})`}
+                fill="url(#cf-colorblind-stripes)"
+                stroke="#FFFFFF"
+                strokeWidth="0.8"
+                opacity={m.opacity * 0.9}
+              />
+            )}
+          </g>
+        ))}
+      </g>
+
+      {/* 4. Vestimenta Atlética e Calçados (camada externa sobre pele e músculos) */}
+      <g id="torso-and-clothing">
         {avatar.clothing === 'regata' && (
           <path
             d={createTankTopPath(joints.shoulder, joints.hip, torsoAngle, widths.torso.start, widths.torso.end)}
@@ -343,54 +381,8 @@ export const renderFigureStyle = ({
         {/* Bermuda Atlética */}
         <path d={createShortsPath(joints.hip, joints.knee, torsoAngle)} fill={FIGURE_PALETTE.shorts} />
         <circle cx={joints.hip.x} cy={joints.hip.y} r={widths.torso.end / 2 + 1} fill={FIGURE_PALETTE.shorts} />
-      </g>
 
-      {/* 3. Pescoço e Cabeça */}
-      <g id="head-and-neck">
-        <path d={createTaperedLimbPath(joints.shoulder, joints.neck, widths.neck.start, widths.neck.end)} fill="url(#cfSkinNearCustom)" />
-
-        {/* Cabelo conforme estilo */}
-        {avatar.hairStyle !== 'careca' && (
-          <g id="avatar-hair">
-            {/* Base do cabelo */}
-            <circle cx={joints.head.x} cy={joints.head.y} r={widths.hairRadius} fill={hairColor} />
-
-            {/* Cabelo longo: mechas caindo para trás */}
-            {avatar.hairStyle === 'longo' && (
-              <path
-                d={`M ${joints.head.x - 10} ${joints.head.y} Q ${joints.head.x - 18} ${joints.head.y + 18} ${joints.head.x - 6} ${joints.head.y + 26} L ${joints.head.x} ${joints.head.y + 12} Z`}
-                fill={hairColor}
-              />
-            )}
-
-            {/* Cabelo preso: coque ou rabo de cavalo */}
-            {avatar.hairStyle === 'preso' && (
-              <circle cx={joints.head.x - 13} cy={joints.head.y - 4} r="5" fill={hairColor} />
-            )}
-          </g>
-        )}
-
-        {/* Rosto deslocado no vetor do olhar */}
-        <circle
-          cx={joints.head.x + gazeOffset.x}
-          cy={joints.head.y + gazeOffset.y}
-          r={widths.headRadius}
-          fill="url(#cfSkinNearCustom)"
-        />
-
-        {/* Olho direcional */}
-        <circle
-          cx={joints.head.x + gazeOffset.x * 2.2 + 3}
-          cy={joints.head.y + gazeOffset.y * 1.5 - 1}
-          r={1.3}
-          fill={FIGURE_PALETTE.faceEye}
-        />
-      </g>
-
-      {/* 4. Lado Próximo (Perna e Braço em Primeiro Plano) */}
-      <g id="near-side-limbs">
-        <path d={createTaperedLimbPath(joints.hip, joints.knee, widths.thigh.start, widths.thigh.end)} fill="url(#cfSkinNearCustom)" />
-        <path d={createTaperedLimbPath(joints.knee, joints.ankle, widths.shin.start, widths.shin.end)} fill="url(#cfSkinNearCustom)" />
+        {/* Tênis próximo */}
         <path d={createSneakerPath(joints.ankle, joints.toe)} fill={FIGURE_PALETTE.sneaker} />
         <line
           x1={joints.ankle.x - 2}
@@ -401,43 +393,37 @@ export const renderFigureStyle = ({
           strokeWidth="2.5"
           strokeLinecap="round"
         />
-
-        <path d={createTaperedLimbPath(joints.shoulder, joints.elbow, widths.upperArm.start, widths.upperArm.end)} fill="url(#cfSkinNearCustom)" />
-        <path d={createTaperedLimbPath(joints.elbow, joints.wrist, widths.forearm.start, widths.forearm.end)} fill="url(#cfSkinNearCustom)" />
-        <circle cx={joints.hand.x} cy={joints.hand.y} r={widths.handRadius} fill="url(#cfSkinNearCustom)" />
       </g>
 
-      {/* 5. Músculos Destacados (com suporte a Modo Daltônico com listras) */}
-      <g id="highlighted-muscles" filter="url(#cfMuscleGlow)">
-        {activeMuscles.map(m => (
-          <g key={m.muscleId}>
-            {/* Elipse colorida com opacidade dinâmica */}
-            <ellipse
-              cx={m.cx}
-              cy={m.cy}
-              rx={m.rx}
-              ry={m.ry}
-              transform={`rotate(${m.angleDeg} ${m.cx} ${m.cy})`}
-              fill={m.color}
-              opacity={m.opacity}
-            />
-
-            {/* Listras sobrepostas no Modo Daltônico */}
-            {avatar.colorBlindMode && (
-              <ellipse
-                cx={m.cx}
-                cy={m.cy}
-                rx={m.rx}
-                ry={m.ry}
-                transform={`rotate(${m.angleDeg} ${m.cx} ${m.cy})`}
-                fill="url(#cf-colorblind-stripes)"
-                stroke="#FFFFFF"
-                strokeWidth="0.8"
-                opacity={m.opacity * 0.9}
+      {/* 5. Cabeça e Cabelo */}
+      <g id="head-and-neck">
+        {avatar.hairStyle !== 'careca' && (
+          <g id="avatar-hair">
+            <circle cx={joints.head.x} cy={joints.head.y} r={widths.hairRadius} fill={hairColor} />
+            {avatar.hairStyle === 'longo' && (
+              <path
+                d={`M ${joints.head.x - 10} ${joints.head.y} Q ${joints.head.x - 18} ${joints.head.y + 18} ${joints.head.x - 6} ${joints.head.y + 26} L ${joints.head.x} ${joints.head.y + 12} Z`}
+                fill={hairColor}
               />
             )}
+            {avatar.hairStyle === 'preso' && (
+              <circle cx={joints.head.x - 13} cy={joints.head.y - 4} r="5" fill={hairColor} />
+            )}
           </g>
-        ))}
+        )}
+
+        <circle
+          cx={joints.head.x + gazeOffset.x}
+          cy={joints.head.y + gazeOffset.y}
+          r={widths.headRadius}
+          fill="url(#cfSkinNearCustom)"
+        />
+        <circle
+          cx={joints.head.x + gazeOffset.x * 2.2 + 3}
+          cy={joints.head.y + gazeOffset.y * 1.5 - 1}
+          r={1.3}
+          fill={FIGURE_PALETTE.faceEye}
+        />
       </g>
     </g>
   );

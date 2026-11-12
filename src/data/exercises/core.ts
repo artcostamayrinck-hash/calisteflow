@@ -294,9 +294,9 @@ export const CORE_EXERCISES: Exercise[] = [
       { mistake: 'Tirar o quadril do chão com impulso descontrolado', correction: 'Mantenha a bacia apoiada e mova apenas as pernas pela articulação do quadril.' }
     ]
   },
-{
+  {
     id: 'elevacao-joelhos-chao',
-    name: 'Elevação de Joelhos Deitado (Reverse Crunch)',
+    name: 'Reverse Crunch (Elevação Pélvica Invertida no Solo)',
     category: 'Core',
     difficulty: 'Iniciante',
     type: 'reps',

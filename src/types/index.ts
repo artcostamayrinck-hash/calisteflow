@@ -54,10 +54,13 @@ export type MovementPattern =
   | 'core-anterior'
   | 'core-lateral'
   | 'costas-baixa'
-  | 'agachamento-pernas'
+  | 'membros-inferiores-quadriceps'
+  | 'membros-inferiores-posterior'
   | 'skills'
   | 'aquecimento'
   | 'alongamento';
+
+export type LegacyMovementPattern = MovementPattern | 'agachamento-pernas';
 
 export type ExerciseClassType = 'principal' | 'aquecimento' | 'alongamento' | 'skill';
 
@@ -112,6 +115,8 @@ export interface Exercise {
   adaptacoes?: ExerciseAdaptations;
   criterioAvanco?: string;
   sinonimos?: string[];
+  weightedEligible?: boolean;
+  progressionNote?: string;
   animationType:
     | 'pushup'
     | 'pullup'

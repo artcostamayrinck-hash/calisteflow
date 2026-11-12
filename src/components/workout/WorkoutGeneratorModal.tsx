@@ -11,7 +11,7 @@ import type {
 } from '../../types';
 import { getStoredUserProfile, getStoredRoutines, saveRoutines } from '../../utils/storage';
 import { generateSmartCustomWorkout } from '../../utils/workoutGenerator';
-import { EXERCISES_DATABASE, MUSCLE_LABELS } from '../../data/exercisesData';
+import { EXERCISES_DATABASE, MUSCLE_LABELS, getExerciseById, sortRoutineExercisesByPhase } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
@@ -115,7 +115,7 @@ export const WorkoutGeneratorModal: React.FC<WorkoutGeneratorModalProps> = ({
 
   const handleAddExerciseToRoutine = (exId: string) => {
     soundManager.triggerHaptic([20]);
-    const exData = EXERCISES_DATABASE.find(e => e.id === exId);
+    const exData = getExerciseById(exId);
     if (!exData || !generatedRoutine) return;
 
     const newEx: RoutineExercise = {
@@ -128,7 +128,7 @@ export const WorkoutGeneratorModal: React.FC<WorkoutGeneratorModalProps> = ({
 
     setGeneratedRoutine({
       ...generatedRoutine,
-      exercises: [...generatedRoutine.exercises, newEx],
+      exercises: sortRoutineExercisesByPhase([...generatedRoutine.exercises, newEx]),
     });
     setShowAddExerciseDrawer(false);
   };
@@ -428,7 +428,7 @@ export const WorkoutGeneratorModal: React.FC<WorkoutGeneratorModalProps> = ({
 
               <div className="space-y-2">
                 {generatedRoutine.exercises.map((re, idx) => {
-                  const exData = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+                  const exData = getExerciseById(re.exerciseId);
                   if (!exData) return null;
 
                   return (

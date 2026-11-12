@@ -173,7 +173,8 @@ function generateFunctionalAnatomy(exercise: Exercise, padrao: string): Function
       };
       break;
 
-    case 'agachamento-pernas':
+    case 'membros-inferiores-quadriceps':
+    case 'membros-inferiores-posterior':
       articulacoes = ['Coxofemoral (Quadril)', 'Femorotibial / Femoropatelar (Joelho)', 'Talocrural (Tornozelo)', 'Sacroilíaca'];
       movimentos = ['Extensão de quadril', 'Extensão de joelho', 'Dorsiflexão e flexão plantar'];
       estabilizadores = ['Glúteo médio (anti-valgo)', 'Eretores da espinha', 'Transverso abdominal', 'Gastrocnêmio'];
@@ -459,7 +460,8 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
       break;
     }
 
-    case 'agachamento-pernas': {
+    case 'membros-inferiores-quadriceps':
+    case 'membros-inferiores-posterior': {
       k1 = {
         fase: 1,
         nome: 'Setup / Postura Ereta em Pé',

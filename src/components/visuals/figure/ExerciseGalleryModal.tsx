@@ -6,13 +6,13 @@
 
 import React, { useState, useMemo } from 'react';
 import { BASE_EXERCISES } from '../../../data/exercisesData';
-import { ExerciseFigure } from './ExerciseFigure';
+import type { FigureStyle } from './types';
+import { ReferenceFigure } from './ReferenceFigure';
 import { getAnimationDefForExercise } from './poseDatabase';
 import {
   Search,
   Play,
   Pause,
-  CheckCircle2,
   X,
 } from 'lucide-react';
 
@@ -47,6 +47,7 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
   const [globalPaused, setGlobalPaused] = useState<boolean>(false);
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [scrubberFrame, setScrubberFrame] = useState<number | null>(null);
+  const [galleryStyle, setGalleryStyle] = useState<FigureStyle>('anatomical');
 
   // Mapeia todos os 208 exercícios com suas definições de animação
   const exercisesWithDef = useMemo(() => {
@@ -94,7 +95,7 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-400 hover:text-white transition"
+            className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-400 hover:text-white transition"
             aria-label="Fechar galeria"
           >
             <X className="w-5 h-5" />
@@ -102,7 +103,7 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
         </div>
 
         {/* Toolbar de Controle Global */}
-        <div className="p-3 sm:p-4 border-b border-white/10 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="p-3 sm:p-4 border-b border-white/10 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           {/* Busca */}
           <div className="relative min-w-[200px] flex-1 max-w-xs">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -110,30 +111,55 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Buscar por nome ou ID..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              placeholder="Buscar exercício..."
+              className="w-full pl-9 pr-3 min-h-[48px] rounded-xl bg-white/[0.06] border border-white/10 text-xs text-slate-200 placeholder-slate-400 focus:outline-none focus:border-emerald-400"
             />
           </div>
 
+          {/* Seletor de Estilo Compartilhado */}
+          <div className="flex items-center gap-1 bg-white/[0.06] rounded-xl p-1 border border-white/10 text-xs font-bold overflow-x-auto max-w-full">
+            {(
+              [
+                { id: 'anatomical', label: 'Anatômico' },
+                { id: 'mannequin', label: 'Esqueleto' },
+                { id: 'silhouette', label: 'Silhueta' },
+                { id: 'outline', label: 'Mocap' },
+              ] as { id: FigureStyle; label: string }[]
+            ).map(st => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setGalleryStyle(st.id)}
+                className={`px-2.5 min-h-[44px] rounded-lg transition whitespace-nowrap ${
+                  galleryStyle === st.id
+                    ? 'bg-cyan-500 text-slate-950 font-black'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
           {/* Controles Globais de Reprodução */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setGlobalPaused(!globalPaused)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition border ${
+              className={`px-3 min-h-[48px] rounded-xl text-xs font-bold flex items-center gap-1.5 transition border ${
                 globalPaused
                   ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                   : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
               }`}
             >
               {globalPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
-              {globalPaused ? 'Reproduzir Todos' : 'Pausar Todos'}
+              {globalPaused ? 'Reproduzir' : 'Pausar'}
             </button>
 
             <button
               type="button"
               onClick={() => setPlaybackRate(playbackRate === 1.0 ? 0.5 : 1.0)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold transition border ${
+              className={`px-3 min-h-[48px] rounded-xl text-xs font-mono font-bold transition border ${
                 playbackRate === 0.5
                   ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 glow-amber'
                   : 'bg-white/[0.06] text-slate-300 border-white/10'
@@ -143,12 +169,12 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
             </button>
 
             {/* Congelar em Quadros-Chave */}
-            <div className="flex items-center bg-white/[0.06] rounded-xl p-0.5 border border-white/10 text-[11px] font-bold">
+            <div className="flex items-center bg-white/[0.06] rounded-xl p-1 border border-white/10 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setScrubberFrame(null)}
-                className={`px-2 py-1 rounded-lg transition ${
-                  scrubberFrame === null ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'
+                className={`px-2.5 min-h-[44px] rounded-lg transition ${
+                  scrubberFrame === null ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
                 }`}
               >
                 Loop
@@ -156,45 +182,45 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setScrubberFrame(0.0)}
-                className={`px-2 py-1 rounded-lg transition ${
-                  scrubberFrame === 0.0 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'
+                className={`px-2.5 min-h-[44px] rounded-lg transition ${
+                  scrubberFrame === 0.0 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
                 }`}
               >
-                Início (0%)
+                0%
               </button>
               <button
                 type="button"
                 onClick={() => setScrubberFrame(0.5)}
-                className={`px-2 py-1 rounded-lg transition ${
-                  scrubberFrame === 0.5 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'
+                className={`px-2.5 min-h-[44px] rounded-lg transition ${
+                  scrubberFrame === 0.5 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
                 }`}
               >
-                Meio (50%)
+                50%
               </button>
               <button
                 type="button"
                 onClick={() => setScrubberFrame(1.0)}
-                className={`px-2 py-1 rounded-lg transition ${
-                  scrubberFrame === 1.0 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'
+                className={`px-2.5 min-h-[44px] rounded-lg transition ${
+                  scrubberFrame === 1.0 ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
                 }`}
               >
-                Fim (100%)
+                100%
               </button>
             </div>
           </div>
         </div>
 
         {/* Chips de Famílias */}
-        <div className="px-4 py-2 border-b border-white/10 bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <div className="px-4 py-2 border-b border-white/10 bg-slate-950/40 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {FAMILIES.map(fam => (
             <button
               key={fam}
               type="button"
               onClick={() => setSelectedFamily(fam)}
-              className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+              className={`px-3 min-h-[48px] rounded-xl text-xs font-bold whitespace-nowrap transition border ${
                 selectedFamily === fam
                   ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md font-black'
-                  : 'bg-white/[0.04] text-slate-400 hover:text-slate-200 border-white/5'
+                  : 'bg-white/[0.04] text-slate-300 hover:text-white border-white/10'
               }`}
             >
               {fam}
@@ -216,20 +242,21 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
                   </span>
                   <h3 className="text-sm font-bold text-slate-100 line-clamp-1">{exercise.name}</h3>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500 bg-white/5 px-2 py-0.5 rounded-md">
-                  #{exercise.id}
+                <span className="text-[10px] font-semibold text-slate-300 bg-white/5 px-2 py-0.5 rounded-md border border-white/10 shrink-0">
+                  {exercise.difficulty}
                 </span>
               </div>
 
-              {/* Renderizador Vetorial da Figura */}
-              <div className="w-full rounded-2xl overflow-hidden border border-white/10 bg-slate-950">
-                <ExerciseFigure
-                  animationDef={animDef}
+              {/* Renderizador Vetorial Unificado */}
+              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden border border-white/10 bg-slate-950">
+                <ReferenceFigure
+                  exerciseId={exercise.id}
                   isPaused={globalPaused}
                   playbackRate={playbackRate}
                   staticFrame={scrubberFrame ?? undefined}
-                  showControls={true}
-                  className="w-full h-auto"
+                  style={galleryStyle}
+                  displayContext="thumbnail"
+                  className="w-full h-full"
                 />
               </div>
 

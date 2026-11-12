@@ -7,7 +7,7 @@ import type {
   PlannedExercise,
   MuscleGroup,
 } from '../../types';
-import { EXERCISES_DATABASE } from '../../data/exercisesData';
+import { EXERCISES_DATABASE, getExerciseById } from '../../data/exercisesData';
 import { FOCUS_LABELS, generateDayWorkout } from '../../utils/workoutGenerator';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
@@ -121,7 +121,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
 
   // Add custom exercise from database to block
   const addExerciseToBlock = (blockId: string, exerciseId: string) => {
-    const exData = EXERCISES_DATABASE.find(e => e.id === exerciseId);
+    const exData = getExerciseById(exerciseId);
     if (!exData) return;
 
     soundManager.triggerHaptic([25]);
@@ -379,7 +379,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                     {/* Exercises in block */}
                     <div className="space-y-2">
                       {block.exercises.map((pe, idx) => {
-                        const exData = EXERCISES_DATABASE.find(e => e.id === pe.exerciseId);
+                        const exData = getExerciseById(pe.exerciseId);
                         return (
                           <div
                             key={`${pe.exerciseId}-${idx}`}

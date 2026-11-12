@@ -838,46 +838,65 @@ export const createDeadBugAnimation = (
       const effort = 0.5 + phase * 0.45;
 
       // Costas e cabeça no chão
-      const shoulder = { x: 180, y: GROUND_Y - 14 };
+      const shoulder = { x: 158, y: GROUND_Y - 14 };
       const neck = { x: shoulder.x - 12, y: shoulder.y };
       const head = { x: shoulder.x - BONE_LENGTHS.headCenterDistance, y: shoulder.y };
-      const hip = { x: shoulder.x + BONE_LENGTHS.torso - 4, y: GROUND_Y - 16 };
+      const hip = { x: shoulder.x + BONE_LENGTHS.torso - 2, y: GROUND_Y - 14 };
 
-      // Braço próximo vai para trás em direção ao chão
-      const armAngle = lerp(-Math.PI / 2, -Math.PI + 0.25, phase);
+      // Braço próximo estende para trás da cabeça mantendo punho acima do chão; braço oposto fica vertical a 90°
+      const armAngle = lerp(-Math.PI / 2, -Math.PI + 0.18, phase);
       const elbow = {
         x: shoulder.x + Math.cos(armAngle) * BONE_LENGTHS.upperArm,
         y: shoulder.y + Math.sin(armAngle) * BONE_LENGTHS.upperArm,
       };
       const wrist = {
         x: elbow.x + Math.cos(armAngle) * BONE_LENGTHS.forearm,
-        y: elbow.y + Math.sin(armAngle) * BONE_LENGTHS.forearm,
+        y: Math.min(GROUND_Y - 10, elbow.y + Math.sin(armAngle) * BONE_LENGTHS.forearm),
       };
 
-      // Perna oposta desce estendida em direção ao chão
-      const legAngle = lerp(0.12, 0.42, phase);
-      const knee = {
-        x: hip.x + Math.cos(legAngle) * BONE_LENGTHS.thigh,
-        y: hip.y - Math.sin(legAngle) * BONE_LENGTHS.thigh,
+      const backShoulder = { x: shoulder.x + 5, y: shoulder.y - 4 };
+      const backElbow = { x: backShoulder.x, y: backShoulder.y - BONE_LENGTHS.upperArm };
+      const backWrist = { x: backElbow.x, y: backElbow.y - BONE_LENGTHS.forearm };
+
+      // Perna próxima estável em mesa a 90° (quadril 90°, joelho 90°)
+      const knee = { x: hip.x, y: hip.y - BONE_LENGTHS.thigh };
+      const ankle = { x: knee.x + BONE_LENGTHS.shin, y: knee.y };
+      const toe = { x: ankle.x + 12, y: ankle.y - 4 };
+
+      // Perna oposta inicia a 90°/90° e estende horizontalmente acima do chão
+      const backHip = { x: hip.x + 5, y: hip.y - 4 };
+      const backThighAngle = lerp(Math.PI / 2, 0.14, phase);
+      const backShinAngle = lerp(0, 0.12, phase);
+      const backKnee = {
+        x: backHip.x + Math.cos(backThighAngle) * BONE_LENGTHS.thigh,
+        y: backHip.y - Math.sin(backThighAngle) * BONE_LENGTHS.thigh,
       };
-      const ankle = {
-        x: knee.x + Math.cos(legAngle - 0.1) * BONE_LENGTHS.shin,
-        y: knee.y - Math.sin(legAngle - 0.1) * BONE_LENGTHS.shin,
+      const backAnkle = {
+        x: backKnee.x + Math.cos(backShinAngle) * BONE_LENGTHS.shin,
+        y: Math.min(GROUND_Y - 10, backKnee.y - Math.sin(backShinAngle) * BONE_LENGTHS.shin),
       };
-      const toe = { x: ankle.x + 16, y: ankle.y + 4 };
+      const backToe = { x: backAnkle.x + 12, y: backAnkle.y - 4 };
 
       return {
         joints: {
           shoulder,
           elbow,
           wrist,
-          hand: { x: wrist.x + 5, y: wrist.y },
+          hand: { x: wrist.x - 4, y: wrist.y },
           hip,
           knee,
           ankle,
           toe,
           neck,
           head,
+          backShoulder,
+          backElbow,
+          backWrist,
+          backHand: { x: backWrist.x, y: backWrist.y - 4 },
+          backHip,
+          backKnee,
+          backAnkle,
+          backToe,
         },
         view: 'side',
         gazeAngle: -Math.PI / 2,
