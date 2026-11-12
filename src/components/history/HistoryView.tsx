@@ -639,7 +639,7 @@ export const HistoryView = ({
                     <ShieldAlert className="w-4 h-4 shrink-0" />
                     <span>Alerta educativo de pico de carga semanal</span>
                   </div>
-                  <p className="text-xs text-amber-100/90 leading-relaxed">
+                  <p className="text-xs text-amber-200 leading-relaxed">
                     A carga estimada desta semana superou em 35%+ a média das últimas 4 semanas em:{' '}
                     <strong>
                       {volumeLoadAnalysis.spikeMuscles.map(m => `${m.muscleLabel} (+${Math.round((m.ratio - 1) * 100)}%)`).join(', ')}

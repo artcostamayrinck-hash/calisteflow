@@ -227,19 +227,33 @@ html.theme-light .text-slate-500 {
   color: #334155 !important;
 }
 
+html.theme-light .text-emerald-100,
+html.theme-light .text-emerald-200,
 html.theme-light .text-emerald-300,
 html.theme-light .text-emerald-400 {
   color: #065f46 !important;
 }
 
+html.theme-light .text-cyan-100,
+html.theme-light .text-cyan-200,
 html.theme-light .text-cyan-300,
 html.theme-light .text-cyan-400 {
   color: #155e75 !important;
 }
 
+html.theme-light .text-amber-100,
+html.theme-light [class*="text-amber-100"],
+html.theme-light .text-amber-200,
 html.theme-light .text-amber-300,
 html.theme-light .text-amber-400 {
-  color: #92400e !important;
+  color: #78350f !important;
+}
+
+html.theme-light .text-purple-100,
+html.theme-light .text-purple-200,
+html.theme-light .text-purple-300,
+html.theme-light .text-purple-400 {
+  color: #581c87 !important;
 }
 
 html.theme-light .bg-slate-900,
@@ -336,14 +350,26 @@ html.mode-outdoor.theme-light .text-slate-500 {
   color: #000000 !important;
 }
 
+html.mode-outdoor.theme-light .text-emerald-100,
+html.mode-outdoor.theme-light .text-emerald-200,
 html.mode-outdoor.theme-light .text-emerald-400,
 html.mode-outdoor.theme-light .text-emerald-300 {
   color: #064e3b !important;
 }
 
+html.mode-outdoor.theme-light .text-cyan-100,
+html.mode-outdoor.theme-light .text-cyan-200,
 html.mode-outdoor.theme-light .text-cyan-400,
 html.mode-outdoor.theme-light .text-cyan-300 {
   color: #164e63 !important;
+}
+
+html.mode-outdoor.theme-light .text-amber-100,
+html.mode-outdoor.theme-light [class*="text-amber-100"],
+html.mode-outdoor.theme-light .text-amber-200,
+html.mode-outdoor.theme-light .text-amber-300,
+html.mode-outdoor.theme-light .text-amber-400 {
+  color: #78350f !important;
 }
 
 /* Accessibility Focus Rings (WCAG 2.1 AA / AAA) */
