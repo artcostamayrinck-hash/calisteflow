@@ -13,12 +13,21 @@ import type {
   SkillStatus,
   AdaptiveProgressionSuggestion,
 } from '../types';
+import type { AvatarSettings } from '../components/visuals/figure/types';
 import type { AppSettings } from './appSettings';
-import { getAppSettings, saveAppSettings } from './appSettings';
+import {
+  getAppSettings,
+  saveAppSettings,
+  getAvatarSettings,
+  saveAvatarSettings,
+  applyThemeAndOutdoorClasses,
+} from './appSettings';
+import type { DashboardModuleConfig } from './dashboardConfig';
+import { getDashboardConfig, saveDashboardConfig } from './dashboardConfig';
 import { DEFAULT_ROUTINES } from '../data/routinesData';
 import { EXERCISES_DATABASE, getExerciseById } from '../data/exercisesData';
 import { createPresetWeeklyPlan } from './workoutGenerator';
-import { idbStorage } from './indexedDb';
+import { idbStorage, mirrorRawKeyToIDB, removeMirroredKeyFromIDB } from './indexedDb';
 
 const STORAGE_KEYS = {
   ROUTINES: 'calistheflow_routines_v1',
@@ -38,7 +47,24 @@ const STORAGE_KEYS = {
   STRENGTH_ASSESSMENTS: 'calistheflow_strength_assessments_v1',
   SKILL_TREE_PROGRESS: 'calistheflow_skill_tree_progress_v1',
   ADAPTIVE_PROGRESSIONS: 'calistheflow_adaptive_progressions_v1',
+  ADAPTIVE_DECISIONS: 'calistheflow_adaptive_progression_decisions_v1',
+  PROGRESS_PHOTOS: 'calistheflow_progress_photos_v1',
 };
+
+function readStorageJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorageJson(key: string, value: unknown): void {
+  const raw = JSON.stringify(value);
+  localStorage.setItem(key, raw);
+  mirrorRawKeyToIDB(key, raw);
+}
 
 export const getStoredRoutines = (): Routine[] => {
   try {
@@ -57,9 +83,11 @@ export const getStoredRoutines = (): Routine[] => {
 
 export const saveRoutines = (routines: Routine[]): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(routines));
-    // Assíncrono para IndexedDB
-    routines.forEach(r => idbStorage.put('routines', r).catch(() => { }));
+    writeStorageJson(STORAGE_KEYS.ROUTINES, routines);
+    // Espelhamento atômico para store de rotinas do IndexedDB
+    idbStorage.clear('routines')
+      .then(() => idbStorage.putMany('routines', routines))
+      .catch(() => {});
   } catch (error) {
     console.error('Failed to save routines to storage:', error);
   }
@@ -115,7 +143,7 @@ export const saveWorkoutSession = (session: WorkoutSession): WorkoutSession[] =>
   try {
     const current = getWorkoutHistory();
     const updated = [session, ...current];
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.HISTORY, updated);
     // Persistência assíncrona robusta no IndexedDB
     idbStorage.put('sessions', session).catch(() => { });
     return updated;
@@ -129,7 +157,7 @@ export const deleteWorkoutSession = (sessionId: string): WorkoutSession[] => {
   try {
     const current = getWorkoutHistory();
     const updated = current.filter(s => s.id !== sessionId);
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.HISTORY, updated);
     // Exclui também do IndexedDB
     idbStorage.delete('sessions', sessionId).catch(() => { });
     return updated;
@@ -139,27 +167,99 @@ export const deleteWorkoutSession = (sessionId: string): WorkoutSession[] => {
   }
 };
 
+export interface IDBRestoreResult {
+  restoredKeys: string[];
+  history: WorkoutSession[] | null;
+  routines: Routine[] | null;
+  weeklyPlan: WeeklyPlan | null;
+  disclaimerAccepted: boolean;
+  onboardingDismissed: boolean;
+}
+
 /**
- * Restaura sessões a partir do IndexedDB se o Safari tiver purgado o localStorage
+ * Restaura todo o estado (sessões, rotinas, plano semanal, PRs e configurações)
+ * a partir do IndexedDB caso o navegador/Safari tenha purgado o localStorage.
  */
-export const syncHistoryFromIndexedDB = async (): Promise<WorkoutSession[] | null> => {
+export const syncAllStateFromIndexedDB = async (): Promise<IDBRestoreResult> => {
+  const restoredKeys: string[] = [];
+
   try {
-    const sessions = await idbStorage.getAll<WorkoutSession>('sessions');
-    if (sessions && sessions.length > 0) {
-      const current = getWorkoutHistory();
-      if (current.length === 0 && sessions.length > 0) {
-        // Safari purgiu localStorage: recupera do IndexedDB!
-        const sorted = sessions.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
-        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(sorted));
-        console.log(`[Storage] Recuperadas ${sorted.length} sessões do IndexedDB após purga do Safari.`);
-        return sorted;
+    // 1. Reconciliar eventual data legada de backup
+    const legacyBackupDate = localStorage.getItem('calistheflow_last_backup_date');
+    if (legacyBackupDate && !localStorage.getItem(STORAGE_KEYS.LAST_BACKUP_EXPORT)) {
+      localStorage.setItem(STORAGE_KEYS.LAST_BACKUP_EXPORT, legacyBackupDate);
+      mirrorRawKeyToIDB(STORAGE_KEYS.LAST_BACKUP_EXPORT, legacyBackupDate);
+    }
+
+    // 2. Restaurar todas as chaves do kv_store ausentes no localStorage
+    const kvRecords = await idbStorage.getAllKV();
+    for (const rec of kvRecords) {
+      if (!rec?.key || typeof rec.value !== 'string') continue;
+      if (localStorage.getItem(rec.key) === null) {
+        localStorage.setItem(rec.key, rec.value);
+        restoredKeys.push(rec.key);
       }
     }
-    return null;
+
+    // 3. Fallback garantido para store sessions
+    const sessions = await idbStorage.getAll<WorkoutSession>('sessions');
+    if (sessions && sessions.length > 0 && getWorkoutHistory().length === 0) {
+      const sorted = [...sessions].sort(
+        (a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime()
+      );
+      writeStorageJson(STORAGE_KEYS.HISTORY, sorted);
+      if (!restoredKeys.includes(STORAGE_KEYS.HISTORY)) {
+        restoredKeys.push(STORAGE_KEYS.HISTORY);
+      }
+    }
+
+    // 4. Fallback garantido para store routines
+    const idbRoutines = await idbStorage.getAll<Routine>('routines');
+    if (idbRoutines && idbRoutines.length > 0 && !restoredKeys.includes(STORAGE_KEYS.ROUTINES)) {
+      const hasCustomLocal = Boolean(localStorage.getItem(STORAGE_KEYS.ROUTINES));
+      if (!hasCustomLocal) {
+        localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(idbRoutines));
+        restoredKeys.push(STORAGE_KEYS.ROUTINES);
+      }
+    }
+
+    // 5. Reaplica tema/modo outdoor caso tenha sido restaurado
+    if (restoredKeys.includes('calistheflow_app_settings_v1')) {
+      const restoredSettings = getAppSettings();
+      applyThemeAndOutdoorClasses(restoredSettings.theme, restoredSettings.outdoorMode);
+    }
+
+    if (restoredKeys.length > 0) {
+      console.log(`[Storage] Recuperadas ${restoredKeys.length} chaves do IndexedDB:`, restoredKeys);
+    }
+
+    return {
+      restoredKeys,
+      history: restoredKeys.includes(STORAGE_KEYS.HISTORY) ? getWorkoutHistory() : null,
+      routines: restoredKeys.includes(STORAGE_KEYS.ROUTINES) ? getStoredRoutines() : null,
+      weeklyPlan: restoredKeys.includes(STORAGE_KEYS.WEEKLY_PLAN) ? getStoredWeeklyPlan() : null,
+      disclaimerAccepted: Boolean(localStorage.getItem('calistheflow_health_disclaimer_accepted_v1')),
+      onboardingDismissed: Boolean(localStorage.getItem('calistheflow_onboarding_dismissed')),
+    };
   } catch (err) {
-    console.warn('[Storage] Erro ao sincronizar do IndexedDB:', err);
-    return null;
+    console.warn('[Storage] Erro ao sincronizar estado completo do IndexedDB:', err);
+    return {
+      restoredKeys: [],
+      history: null,
+      routines: null,
+      weeklyPlan: null,
+      disclaimerAccepted: Boolean(localStorage.getItem('calistheflow_health_disclaimer_accepted_v1')),
+      onboardingDismissed: Boolean(localStorage.getItem('calistheflow_onboarding_dismissed')),
+    };
   }
+};
+
+/**
+ * Compatibilidade retroativa: restaura sessões do IndexedDB.
+ */
+export const syncHistoryFromIndexedDB = async (): Promise<WorkoutSession[] | null> => {
+  const result = await syncAllStateFromIndexedDB();
+  return result.history;
 };
 
 export const calculateStats = (
@@ -257,7 +357,7 @@ export const getStoredWeeklyPlan = (): WeeklyPlan => {
 export const saveWeeklyPlan = (plan: WeeklyPlan): void => {
   try {
     const updated = { ...plan, updatedAt: new Date().toISOString() };
-    localStorage.setItem(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.WEEKLY_PLAN, updated);
   } catch (error) {
     console.error('Failed to save weekly plan:', error);
   }
@@ -313,7 +413,7 @@ export const getStoredUserProfile = (): UserOnboardingProfile | null => {
 
 export const saveUserProfile = (profile: UserOnboardingProfile): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(profile));
+    writeStorageJson(STORAGE_KEYS.USER_PROFILE, profile);
   } catch (error) {
     console.error('Failed to save user profile:', error);
   }
@@ -404,7 +504,7 @@ export const getUserJourneyProgress = (): UserJourneyProgress => {
 
 export const saveUserJourneyProgress = (progress: UserJourneyProgress): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.JOURNEY_PROGRESS, JSON.stringify(progress));
+    writeStorageJson(STORAGE_KEYS.JOURNEY_PROGRESS, progress);
   } catch (error) {
     console.error('Failed to save journey progress:', error);
   }
@@ -449,7 +549,8 @@ export const createAutomaticDataBackup = (): void => {
     const raw = localStorage.getItem(STORAGE_KEYS.AUTO_BACKUPS);
     const existing: DataBackupRecord[] = raw ? JSON.parse(raw) : [];
     const updated = [backup, ...existing].slice(0, 3);
-    localStorage.setItem(STORAGE_KEYS.AUTO_BACKUPS, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.AUTO_BACKUPS, updated);
+    idbStorage.put('backups', { key: backup.id, ...backup }).catch(() => {});
   } catch (error) {
     console.error('Failed to create automatic backup:', error);
   }
@@ -471,7 +572,10 @@ export const restoreDataBackup = (backupId: string): boolean => {
     if (!target) return false;
 
     saveRoutines(target.payload.routines);
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(target.payload.history));
+    writeStorageJson(STORAGE_KEYS.HISTORY, target.payload.history);
+    idbStorage.clear('sessions')
+      .then(() => idbStorage.putMany('sessions', target.payload.history))
+      .catch(() => {});
     saveWeeklyPlan(target.payload.weeklyPlan);
     if (target.payload.profile) {
       saveUserProfile(target.payload.profile);
@@ -486,7 +590,10 @@ export const restoreDataBackup = (backupId: string): boolean => {
 // ================= I1: SAFARI & PROACTIVE BACKUP HELPERS =================
 export const getLastBackupExportDate = (): string | null => {
   try {
-    return localStorage.getItem(STORAGE_KEYS.LAST_BACKUP_EXPORT);
+    return (
+      localStorage.getItem(STORAGE_KEYS.LAST_BACKUP_EXPORT) ||
+      localStorage.getItem('calistheflow_last_backup_date')
+    );
   } catch {
     return null;
   }
@@ -494,7 +601,10 @@ export const getLastBackupExportDate = (): string | null => {
 
 export const recordBackupExport = (): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.LAST_BACKUP_EXPORT, new Date().toISOString());
+    const iso = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEYS.LAST_BACKUP_EXPORT, iso);
+    localStorage.removeItem('calistheflow_last_backup_date');
+    mirrorRawKeyToIDB(STORAGE_KEYS.LAST_BACKUP_EXPORT, iso);
   } catch {
     // ignore
   }
@@ -512,8 +622,10 @@ export const setSafariBannerDismissed = (dismissed: boolean): void => {
   try {
     if (dismissed) {
       localStorage.setItem(STORAGE_KEYS.SAFARI_BANNER_DISMISSED, 'true');
+      mirrorRawKeyToIDB(STORAGE_KEYS.SAFARI_BANNER_DISMISSED, 'true');
     } else {
       localStorage.removeItem(STORAGE_KEYS.SAFARI_BANNER_DISMISSED);
+      removeMirroredKeyFromIDB(STORAGE_KEYS.SAFARI_BANNER_DISMISSED);
     }
   } catch {
     // ignore
@@ -539,7 +651,7 @@ export const toggleFavoriteExercise = (exerciseId: string): string[] => {
     const current = getFavoriteExerciseIds();
     const exists = current.includes(exerciseId);
     const updated = exists ? current.filter(id => id !== exerciseId) : [...current, exerciseId];
-    localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.FAVORITES, updated);
     return updated;
   } catch {
     return [];
@@ -567,7 +679,7 @@ export const addRecentExercise = (exerciseId: string): string[] => {
     const current = getRecentExerciseIds().filter(id => id !== exerciseId);
     // Manter no máximo 20 exercícios recentes
     const updated = [exerciseId, ...current].slice(0, 20);
-    localStorage.setItem(STORAGE_KEYS.RECENTS, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.RECENTS, updated);
     return updated;
   } catch {
     return [];
@@ -609,7 +721,7 @@ export const checkAndRecordPR = (
         sessionId,
       };
       prs[exerciseId] = record;
-      localStorage.setItem(STORAGE_KEYS.PERSONAL_RECORDS, JSON.stringify(prs));
+      writeStorageJson(STORAGE_KEYS.PERSONAL_RECORDS, prs);
       return { isNewPR: true, record };
     }
 
@@ -640,12 +752,10 @@ export const checkAndRecordPR = (
 
 // ================= ADAPTIVE PROGRESSIONS (FASE 2 - SEÇÃO 8) =================
 export const getAdaptiveProgressionDecisions = (): Record<string, { accepted?: boolean; dismissed?: boolean }> => {
-  try {
-    const raw = localStorage.getItem('calistheflow_adaptive_progression_decisions_v1');
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+  return readStorageJson<Record<string, { accepted?: boolean; dismissed?: boolean }>>(
+    STORAGE_KEYS.ADAPTIVE_DECISIONS,
+    {}
+  );
 };
 
 export const saveAdaptiveProgressionDecision = (suggestionId: string, accepted: boolean): void => {
@@ -655,7 +765,7 @@ export const saveAdaptiveProgressionDecision = (suggestionId: string, accepted: 
       accepted,
       dismissed: !accepted,
     };
-    localStorage.setItem('calistheflow_adaptive_progression_decisions_v1', JSON.stringify(current));
+    writeStorageJson(STORAGE_KEYS.ADAPTIVE_DECISIONS, current);
   } catch (err) {
     console.error('Failed to save adaptive progression decision:', err);
   }
@@ -759,7 +869,7 @@ export const saveStrengthAssessment = (assessment: StrengthAssessment): Strength
   try {
     const current = getStrengthAssessments();
     const updated = [assessment, ...current];
-    localStorage.setItem(STORAGE_KEYS.STRENGTH_ASSESSMENTS, JSON.stringify(updated));
+    writeStorageJson(STORAGE_KEYS.STRENGTH_ASSESSMENTS, updated);
     return updated;
   } catch {
     return [];
@@ -782,7 +892,7 @@ export const saveSkillNodeStatus = (skillNodeId: string, status: SkillStatus): R
   try {
     const current = getSkillTreeProgress();
     current[skillNodeId] = status;
-    localStorage.setItem(STORAGE_KEYS.SKILL_TREE_PROGRESS, JSON.stringify(current));
+    writeStorageJson(STORAGE_KEYS.SKILL_TREE_PROGRESS, current);
     return current;
   } catch {
     return {};
@@ -793,6 +903,7 @@ export const saveSkillNodeStatus = (skillNodeId: string, status: SkillStatus): R
 
 export interface FullBackupBundle {
   version: string;
+  schemaVersion?: number;
   appVersion?: string;
   exportedAt: string;
   routines: Routine[];
@@ -808,7 +919,18 @@ export interface FullBackupBundle {
   skillsProgressV2?: Record<string, unknown>;
   programsEnrollments?: unknown[];
   trainingGoals?: unknown[];
+  adaptiveDecisions?: Record<string, { accepted?: boolean; dismissed?: boolean }>;
+  biomechanics?: {
+    postureLogs?: unknown[];
+    postureReminder?: unknown;
+    perceivedRecovery?: unknown;
+  };
+  progressPhotos?: unknown[];
+  onboardingDismissed?: boolean;
+  healthDisclaimerAccepted?: boolean;
   settings?: AppSettings;
+  avatarSettings?: AvatarSettings;
+  dashboardConfig?: DashboardModuleConfig;
 }
 
 export interface BackupValidationResult {
@@ -818,15 +940,34 @@ export interface BackupValidationResult {
     historyCount: number;
     routinesCount: number;
     prsCount: number;
+    goalsCount: number;
+    skillsCount: number;
+    photosCount: number;
+    hasSettings: boolean;
     exportedAt?: string;
     version?: string;
+    warnings?: string[];
   };
 }
 
-export const generateFullBackupBundle = (): FullBackupBundle => {
+export interface BackupImportOptions {
+  createSafetyBackup?: boolean;
+  mode?: 'merge' | 'replace';
+}
+
+export const getStoredProgressPhotos = (): unknown[] => {
+  const photos = readStorageJson<unknown[]>(STORAGE_KEYS.PROGRESS_PHOTOS, []);
+  return Array.isArray(photos) ? photos : [];
+};
+
+export const generateFullBackupBundle = (options?: { includePhotos?: boolean }): FullBackupBundle => {
+  const includePhotos = options?.includePhotos !== false;
+  const photos = includePhotos ? getStoredProgressPhotos() : undefined;
+
   return {
-    version: '1.2.0',
-    appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0',
+    version: '1.3.0',
+    schemaVersion: 2,
+    appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.3.0',
     exportedAt: new Date().toISOString(),
     routines: getStoredRoutines(),
     history: getWorkoutHistory(),
@@ -838,45 +979,48 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
     recents: getRecentExerciseIds(),
     strengthAssessments: getStrengthAssessments(),
     skillTreeProgress: getSkillTreeProgress(),
-    skillsProgressV2: (() => {
-      try {
-        const raw = localStorage.getItem('calistheflow_skills_progress_v2');
-        return raw ? JSON.parse(raw) : undefined;
-      } catch {
-        return undefined;
-      }
-    })(),
-    programsEnrollments: (() => {
-      try {
-        const raw = localStorage.getItem('calistheflow_programs_enrollments_v1');
-        return raw ? JSON.parse(raw) : undefined;
-      } catch {
-        return undefined;
-      }
-    })(),
-    trainingGoals: (() => {
-      try {
-        const raw = localStorage.getItem('calistheflow_training_goals_v1');
-        return raw ? JSON.parse(raw) : undefined;
-      } catch {
-        return undefined;
-      }
-    })(),
+    skillsProgressV2: readStorageJson<Record<string, unknown> | undefined>('calistheflow_skills_progress_v2', undefined),
+    programsEnrollments: readStorageJson<unknown[] | undefined>('calistheflow_programs_enrollments_v1', undefined),
+    trainingGoals: readStorageJson<unknown[] | undefined>('calistheflow_training_goals_v1', undefined),
+    adaptiveDecisions: getAdaptiveProgressionDecisions(),
+    biomechanics: {
+      postureLogs: readStorageJson<unknown[] | undefined>('calisteflow_posture_history_v1', undefined),
+      postureReminder: readStorageJson<unknown>('calisteflow_posture_reminder_v1', undefined),
+      perceivedRecovery: readStorageJson<unknown>('calisteflow_perceived_recovery_v1', undefined),
+    },
+    ...(includePhotos ? { progressPhotos: photos } : {}),
+    onboardingDismissed: localStorage.getItem('calistheflow_onboarding_dismissed') === 'true',
+    healthDisclaimerAccepted: localStorage.getItem('calistheflow_health_disclaimer_accepted_v1') === 'true',
     settings: getAppSettings(),
+    avatarSettings: getAvatarSettings(),
+    dashboardConfig: getDashboardConfig(),
   };
 };
 
-export const downloadFullBackupFile = (): boolean => {
+export const downloadFullBackupFile = (options?: { includePhotos?: boolean }): boolean => {
   try {
-    const bundle = generateFullBackupBundle();
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(bundle, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
+    const bundle = generateFullBackupBundle(options);
+    const jsonPayload = JSON.stringify(bundle, null, 2);
     const dateStr = new Date().toISOString().split('T')[0];
-    downloadAnchor.setAttribute('download', `calisteflow-backup-${dateStr}.json`);
+    const fileName = `calisteflow-backup-${dateStr}.json`;
+
+    const downloadAnchor = document.createElement('a');
+    let objectUrl: string | null = null;
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([jsonPayload], { type: 'application/json;charset=utf-8' });
+      objectUrl = URL.createObjectURL(blob);
+      downloadAnchor.setAttribute('href', objectUrl);
+    } else {
+      downloadAnchor.setAttribute('href', 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonPayload));
+    }
+
+    downloadAnchor.setAttribute('download', fileName);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    if (objectUrl) {
+      setTimeout(() => URL.revokeObjectURL(objectUrl!), 1000);
+    }
 
     recordBackupExport();
     return true;
@@ -890,17 +1034,27 @@ export const downloadFullBackupFile = (): boolean => {
  * Valida a estrutura e integridade de um arquivo de backup JSON
  */
 export const validateBackupBundle = (data: unknown): BackupValidationResult => {
-  if (!data || typeof data !== 'object') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { valid: false, error: 'Arquivo inválido: o formato não é um objeto JSON válido.' };
   }
 
   const obj = data as Partial<FullBackupBundle>;
 
-  if (!obj.history && !obj.routines && !obj.weeklyPlan) {
+  const hasCoreDomain = Boolean(
+    obj.history || obj.routines || obj.weeklyPlan || obj.personalRecords || obj.trainingGoals
+  );
+  if (!hasCoreDomain) {
     return {
       valid: false,
       error: 'Arquivo não reconhecido: não foram encontrados dados de treino, rotinas ou planejamento do CalisteFlow.',
     };
+  }
+
+  if (obj.history !== undefined && !Array.isArray(obj.history)) {
+    return { valid: false, error: 'Backup corrompido: o campo history deve ser uma lista de treinos.' };
+  }
+  if (obj.routines !== undefined && !Array.isArray(obj.routines)) {
+    return { valid: false, error: 'Backup corrompido: o campo routines deve ser uma lista de rotinas.' };
   }
 
   const history = Array.isArray(obj.history) ? obj.history : [];
@@ -908,6 +1062,20 @@ export const validateBackupBundle = (data: unknown): BackupValidationResult => {
   const prsCount = obj.personalRecords && typeof obj.personalRecords === 'object'
     ? Object.keys(obj.personalRecords).length
     : 0;
+  const goalsCount = Array.isArray(obj.trainingGoals) ? obj.trainingGoals.length : 0;
+  const skillsV2Count = obj.skillsProgressV2 && typeof obj.skillsProgressV2 === 'object'
+    ? Object.keys(obj.skillsProgressV2).length
+    : 0;
+  const skillTreeCount = obj.skillTreeProgress && typeof obj.skillTreeProgress === 'object'
+    ? Object.keys(obj.skillTreeProgress).length
+    : 0;
+  const skillsCount = Math.max(skillsV2Count, skillTreeCount);
+  const photosCount = Array.isArray(obj.progressPhotos) ? obj.progressPhotos.length : 0;
+  const warnings: string[] = [];
+
+  if (history.length === 0) {
+    warnings.push('Este backup não possui sessões de treino no histórico.');
+  }
 
   return {
     valid: true,
@@ -915,18 +1083,24 @@ export const validateBackupBundle = (data: unknown): BackupValidationResult => {
       historyCount: history.length,
       routinesCount: routines.length,
       prsCount,
+      goalsCount,
+      skillsCount,
+      photosCount,
+      hasSettings: Boolean(obj.settings || obj.avatarSettings),
       exportedAt: obj.exportedAt,
       version: obj.version || '1.0.0',
+      warnings,
     },
   };
 };
 
 /**
- * Importa um bundle completo de backup para o LocalStorage e IndexedDB
+ * Importa um bundle completo de backup para o LocalStorage e IndexedDB.
+ * Suporta modo 'merge' (padrão seguro com deduplicação) e 'replace' (substituição total).
  */
 export const importFullBackupBundle = (
   bundle: FullBackupBundle,
-  createSafetyBackup = true
+  createSafetyBackupOrOptions: boolean | BackupImportOptions = true
 ): { success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } } => {
   try {
     const validation = validateBackupBundle(bundle);
@@ -934,40 +1108,60 @@ export const importFullBackupBundle = (
       return { success: false, message: validation.error || 'Arquivo de backup inválido.' };
     }
 
-    // Cria um backup de segurança prévio dos dados atuais antes de sobrescrever
+    const options: BackupImportOptions =
+      typeof createSafetyBackupOrOptions === 'boolean'
+        ? { createSafetyBackup: createSafetyBackupOrOptions, mode: 'merge' }
+        : createSafetyBackupOrOptions;
+
+    const createSafetyBackup = options.createSafetyBackup !== false;
+    const mode: 'merge' | 'replace' = options.mode === 'replace' ? 'replace' : 'merge';
+
+    // Cria um backup de segurança prévio dos dados atuais antes de alterar o aparelho
     if (createSafetyBackup) {
       createAutomaticDataBackup();
     }
 
-    // 1. Rotinas (Deduplicação por ID e título)
-    if (Array.isArray(bundle.routines) && bundle.routines.length > 0) {
-      const current = getStoredRoutines();
-      const currentIds = new Set(current.map(r => r.id));
-      const currentTitles = new Set(current.map(r => r.title.toLowerCase().trim()));
+    // 1. Rotinas
+    if (Array.isArray(bundle.routines)) {
+      if (mode === 'replace') {
+        saveRoutines(bundle.routines);
+      } else if (bundle.routines.length > 0) {
+        const current = getStoredRoutines();
+        const currentIds = new Set(current.map(r => r.id));
+        const currentTitles = new Set(current.map(r => r.title.toLowerCase().trim()));
 
-      const newRoutines = bundle.routines.filter(
-        r => !currentIds.has(r.id) && !currentTitles.has(r.title.toLowerCase().trim())
-      );
-      saveRoutines([...current, ...newRoutines]);
+        const newRoutines = bundle.routines.filter(
+          r => r && r.id && !currentIds.has(r.id) && !currentTitles.has((r.title || '').toLowerCase().trim())
+        );
+        saveRoutines([...current, ...newRoutines]);
+      }
     }
 
-    // 2. Histórico de Treinos (Deduplicação estrita por ID e startTime)
+    // 2. Histórico de Treinos
     if (Array.isArray(bundle.history)) {
-      const existing = getWorkoutHistory();
-      const existingIds = new Set(existing.map(s => s.id));
-      const existingStartTimes = new Set(existing.map(s => s.startTime));
+      let finalHistory: WorkoutSession[];
+      if (mode === 'replace') {
+        finalHistory = [...bundle.history].sort(
+          (a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime()
+        );
+        writeStorageJson(STORAGE_KEYS.HISTORY, finalHistory);
+        idbStorage.clear('sessions')
+          .then(() => idbStorage.putMany('sessions', finalHistory))
+          .catch(() => {});
+      } else {
+        const existing = getWorkoutHistory();
+        const existingIds = new Set(existing.map(s => s.id));
+        const existingStartTimes = new Set(existing.map(s => s.startTime));
 
-      const newSessions = bundle.history.filter(
-        s => !existingIds.has(s.id) && !existingStartTimes.has(s.startTime)
-      );
-      const mergedHistory = [...existing, ...newSessions].sort(
-        (a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime()
-      );
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(mergedHistory));
-      // Sincroniza com IndexedDB
-      mergedHistory.forEach(session => {
-        idbStorage.put('sessions', session).catch(() => { });
-      });
+        const newSessions = bundle.history.filter(
+          s => s && s.id && !existingIds.has(s.id) && !existingStartTimes.has(s.startTime)
+        );
+        finalHistory = [...existing, ...newSessions].sort(
+          (a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime()
+        );
+        writeStorageJson(STORAGE_KEYS.HISTORY, finalHistory);
+        idbStorage.putMany('sessions', finalHistory).catch(() => {});
+      }
     }
 
     // 3. Planejamento Semanal
@@ -987,48 +1181,127 @@ export const importFullBackupBundle = (
 
     // 6. Recordes Pessoais (PRs)
     if (bundle.personalRecords && typeof bundle.personalRecords === 'object') {
-      localStorage.setItem(STORAGE_KEYS.PERSONAL_RECORDS, JSON.stringify(bundle.personalRecords));
+      if (mode === 'replace') {
+        writeStorageJson(STORAGE_KEYS.PERSONAL_RECORDS, bundle.personalRecords);
+      } else {
+        const currentPRs = getPersonalRecords();
+        const mergedPRs: Record<string, PersonalRecord> = { ...currentPRs };
+        for (const [id, pr] of Object.entries(bundle.personalRecords)) {
+          if (!mergedPRs[id] || pr.value > mergedPRs[id].value) {
+            mergedPRs[id] = pr;
+          }
+        }
+        writeStorageJson(STORAGE_KEYS.PERSONAL_RECORDS, mergedPRs);
+      }
     }
 
-    // 7. Favoritos
+    // 7. Favoritos e Recentes
     if (Array.isArray(bundle.favorites)) {
-      localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(bundle.favorites));
+      const nextFavs =
+        mode === 'replace'
+          ? bundle.favorites
+          : Array.from(new Set([...getFavoriteExerciseIds(), ...bundle.favorites]));
+      writeStorageJson(STORAGE_KEYS.FAVORITES, nextFavs);
     }
 
-    // 8. Recentes
     if (Array.isArray(bundle.recents)) {
-      localStorage.setItem(STORAGE_KEYS.RECENTS, JSON.stringify(bundle.recents));
+      const nextRecents =
+        mode === 'replace'
+          ? bundle.recents.slice(0, 20)
+          : Array.from(new Set([...bundle.recents, ...getRecentExerciseIds()])).slice(0, 20);
+      writeStorageJson(STORAGE_KEYS.RECENTS, nextRecents);
     }
 
     // 9. Avaliações de Força
     if (Array.isArray(bundle.strengthAssessments)) {
-      localStorage.setItem(STORAGE_KEYS.STRENGTH_ASSESSMENTS, JSON.stringify(bundle.strengthAssessments));
+      if (mode === 'replace') {
+        writeStorageJson(STORAGE_KEYS.STRENGTH_ASSESSMENTS, bundle.strengthAssessments);
+      } else {
+        const existingAssessments = getStrengthAssessments();
+        const existingIds = new Set(existingAssessments.map(a => a.id));
+        const mergedAssessments = [
+          ...bundle.strengthAssessments.filter(a => !existingIds.has(a.id)),
+          ...existingAssessments,
+        ];
+        writeStorageJson(STORAGE_KEYS.STRENGTH_ASSESSMENTS, mergedAssessments);
+      }
     }
 
-    // 10. Progresso da Árvore de Habilidades & Gamificação Fase 4
+    // 10. Progresso da Árvore de Habilidades & Progressão Fase 4
     if (bundle.skillTreeProgress && typeof bundle.skillTreeProgress === 'object') {
-      localStorage.setItem(STORAGE_KEYS.SKILL_TREE_PROGRESS, JSON.stringify(bundle.skillTreeProgress));
+      const nextTree =
+        mode === 'replace'
+          ? bundle.skillTreeProgress
+          : { ...getSkillTreeProgress(), ...bundle.skillTreeProgress };
+      writeStorageJson(STORAGE_KEYS.SKILL_TREE_PROGRESS, nextTree);
     }
     if (bundle.skillsProgressV2 && typeof bundle.skillsProgressV2 === 'object') {
-      localStorage.setItem('calistheflow_skills_progress_v2', JSON.stringify(bundle.skillsProgressV2));
+      const currentV2 = readStorageJson<Record<string, unknown>>('calistheflow_skills_progress_v2', {});
+      writeStorageJson(
+        'calistheflow_skills_progress_v2',
+        mode === 'replace' ? bundle.skillsProgressV2 : { ...currentV2, ...bundle.skillsProgressV2 }
+      );
     }
     if (Array.isArray(bundle.programsEnrollments)) {
-      localStorage.setItem('calistheflow_programs_enrollments_v1', JSON.stringify(bundle.programsEnrollments));
+      writeStorageJson('calistheflow_programs_enrollments_v1', bundle.programsEnrollments);
     }
     if (Array.isArray(bundle.trainingGoals)) {
-      localStorage.setItem('calistheflow_training_goals_v1', JSON.stringify(bundle.trainingGoals));
+      writeStorageJson('calistheflow_training_goals_v1', bundle.trainingGoals);
     }
 
-    // 11. Configurações do App
+    // 11. Decisões adaptativas, biomecânica e fotos opcionais
+    if (bundle.adaptiveDecisions && typeof bundle.adaptiveDecisions === 'object') {
+      const mergedDecisions =
+        mode === 'replace'
+          ? bundle.adaptiveDecisions
+          : { ...getAdaptiveProgressionDecisions(), ...bundle.adaptiveDecisions };
+      writeStorageJson(STORAGE_KEYS.ADAPTIVE_DECISIONS, mergedDecisions);
+    }
+
+    if (bundle.biomechanics && typeof bundle.biomechanics === 'object') {
+      if (Array.isArray(bundle.biomechanics.postureLogs)) {
+        writeStorageJson('calisteflow_posture_history_v1', bundle.biomechanics.postureLogs);
+      }
+      if (bundle.biomechanics.postureReminder) {
+        writeStorageJson('calisteflow_posture_reminder_v1', bundle.biomechanics.postureReminder);
+      }
+      if (bundle.biomechanics.perceivedRecovery) {
+        writeStorageJson('calisteflow_perceived_recovery_v1', bundle.biomechanics.perceivedRecovery);
+      }
+    }
+
+    if (Array.isArray(bundle.progressPhotos)) {
+      writeStorageJson(STORAGE_KEYS.PROGRESS_PHOTOS, bundle.progressPhotos);
+    }
+
+    if (bundle.onboardingDismissed) {
+      localStorage.setItem('calistheflow_onboarding_dismissed', 'true');
+      mirrorRawKeyToIDB('calistheflow_onboarding_dismissed', 'true');
+    }
+    if (bundle.healthDisclaimerAccepted) {
+      localStorage.setItem('calistheflow_health_disclaimer_accepted_v1', 'true');
+      mirrorRawKeyToIDB('calistheflow_health_disclaimer_accepted_v1', 'true');
+    }
+
+    // 12. Configurações do App, Avatar e Dashboard
     if (bundle.settings && typeof bundle.settings === 'object') {
       saveAppSettings(bundle.settings);
+    }
+    if (bundle.avatarSettings && typeof bundle.avatarSettings === 'object') {
+      saveAvatarSettings(bundle.avatarSettings);
+    }
+    if (bundle.dashboardConfig && typeof bundle.dashboardConfig === 'object') {
+      saveDashboardConfig(bundle.dashboardConfig);
     }
 
     recordBackupExport();
 
     return {
       success: true,
-      message: 'Backup restaurado com sucesso!',
+      message:
+        mode === 'replace'
+          ? 'Dados substituídos pelo backup com sucesso!'
+          : 'Backup mesclado e restaurado com sucesso!',
       summary: {
         historyCount: bundle.history?.length || 0,
         routinesCount: bundle.routines?.length || 0,
@@ -1048,11 +1321,12 @@ export const importFullBackupBundle = (
  * Lê e processa a string JSON crua de um arquivo enviado pelo usuário
  */
 export const importBackupFromJSON = (
-  jsonString: string
+  jsonString: string,
+  options?: BackupImportOptions
 ): { success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } } => {
   try {
     const parsed = JSON.parse(jsonString);
-    return importFullBackupBundle(parsed, true);
+    return importFullBackupBundle(parsed, options ?? true);
   } catch (err) {
     return {
       success: false,

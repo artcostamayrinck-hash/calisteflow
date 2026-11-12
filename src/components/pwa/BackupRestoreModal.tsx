@@ -21,6 +21,7 @@ import {
   getPersonalRecords,
   getAutomaticDataBackups,
   restoreDataBackup,
+  getStoredProgressPhotos,
   type BackupValidationResult,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
@@ -41,6 +42,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const [validationResult, setValidationResult] = useState<BackupValidationResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [includePhotos, setIncludePhotos] = useState<boolean>(true);
+  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [autoBackups, setAutoBackups] = useState(getAutomaticDataBackups);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -51,11 +54,12 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const currentHistory = getWorkoutHistory();
   const currentRoutines = getStoredRoutines();
   const currentPRs = getPersonalRecords();
+  const currentPhotosCount = getStoredProgressPhotos().length;
   const prsCount = Object.keys(currentPRs).length;
 
   const handleExport = () => {
     soundManager.triggerHaptic([30]);
-    const success = downloadFullBackupFile();
+    const success = downloadFullBackupFile({ includePhotos });
     if (success) {
       soundManager.playSuccessChime();
       setStatusMessage({
@@ -121,16 +125,22 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const handleConfirmImport = () => {
     if (!selectedFileContent || !validationResult?.valid) return;
 
-    const confirmed = window.confirm(
-      'Atenção: A restauração substituirá seus dados atuais pelo conteúdo deste backup (um backup de segurança dos dados atuais será criado automaticamente antes da substituição). Deseja continuar?'
-    );
+    const confirmMessage =
+      importMode === 'replace'
+        ? 'ATENÇÃO: No modo SUBSTITUIR, suas fichas, histórico, recordes e ajustes atuais serão sobrescritos por este backup (um ponto de restauração automático dos dados atuais será salvo antes). Deseja continuar?'
+        : 'Confirmar importação no modo MESCLAR? Seus dados atuais serão preservados e novos registros deste backup serão adicionados (um ponto de recuperação automático será salvo antes).';
+
+    const confirmed = window.confirm(confirmMessage);
 
     if (!confirmed) return;
 
     soundManager.triggerHaptic([50]);
     setIsProcessing(true);
 
-    const result = importBackupFromJSON(selectedFileContent);
+    const result = importBackupFromJSON(selectedFileContent, {
+      mode: importMode,
+      createSafetyBackup: true,
+    });
 
     if (result.success) {
       soundManager.playSuccessChime();
@@ -278,6 +288,24 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 </p>
               </div>
             </div>
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/50 border border-white/10 cursor-pointer min-h-[48px]">
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-slate-200 block">
+                  Incluir fotos opcionais de evolução
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {currentPhotosCount > 0
+                    ? `${currentPhotosCount} registro(s) salvo(s) localmente`
+                    : 'Nenhuma foto salva no momento — desmarque para arquivo mais leve'}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={includePhotos}
+                onChange={e => setIncludePhotos(e.target.checked)}
+                className="w-5 h-5 accent-emerald-500 rounded cursor-pointer shrink-0"
+              />
+            </label>
             <button
               type="button"
               onClick={handleExport}
@@ -353,14 +381,71 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                   </div>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                  <span className="px-2 py-0.5 rounded bg-slate-950/60 border border-white/10">
+                    Metas: {validationResult.summary.goalsCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-950/60 border border-white/10">
+                    Habilidades: {validationResult.summary.skillsCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-950/60 border border-white/10">
+                    Fotos: {validationResult.summary.photosCount}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-950/60 border border-white/10">
+                    Ajustes: {validationResult.summary.hasSettings ? 'Sim' : 'Não'}
+                  </span>
+                </div>
+
+                {validationResult.summary.warnings && validationResult.summary.warnings.length > 0 && (
+                  <div className="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 flex items-start gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <span>{validationResult.summary.warnings.join(' ')}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('merge')}
+                    className={`min-h-[48px] p-2.5 rounded-xl border text-left transition ${
+                      importMode === 'merge'
+                        ? 'bg-emerald-500/15 border-emerald-400 text-emerald-100'
+                        : 'bg-slate-950/50 border-white/10 text-slate-300'
+                    }`}
+                  >
+                    <span className="text-xs font-black block">Mesclar dados (Seguro)</span>
+                    <span className="text-[10px] text-slate-400">Mantém atuais + soma novos</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('replace')}
+                    className={`min-h-[48px] p-2.5 rounded-xl border text-left transition ${
+                      importMode === 'replace'
+                        ? 'bg-amber-500/15 border-amber-400 text-amber-100'
+                        : 'bg-slate-950/50 border-white/10 text-slate-300'
+                    }`}
+                  >
+                    <span className="text-xs font-black block">Substituir aparelho</span>
+                    <span className="text-[10px] text-slate-400">Sobrescreve pelo backup</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleConfirmImport}
                   disabled={isProcessing}
-                  className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
+                  className={`w-full min-h-[48px] py-2.5 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg mt-1 ${
+                    importMode === 'replace'
+                      ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-amber-500/20'
+                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-cyan-500/20'
+                  }`}
                 >
                   <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
-                  <span>Restaurar Todos os Dados Agora</span>
+                  <span>
+                    {importMode === 'replace'
+                      ? 'Substituir Dados Pelo Backup Agora'
+                      : 'Mesclar e Restaurar Backup Agora'}
+                  </span>
                 </button>
               </div>
             )}

@@ -1,3 +1,5 @@
+import { mirrorRawKeyToIDB } from './indexedDb';
+
 export interface DashboardModuleConfig {
   resumeBanner: boolean;
   weekSummary: boolean;
@@ -36,7 +38,9 @@ export function getDashboardConfig(): DashboardModuleConfig {
 export function saveDashboardConfig(config: DashboardModuleConfig): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    const raw = JSON.stringify(config);
+    localStorage.setItem(STORAGE_KEY, raw);
+    mirrorRawKeyToIDB(STORAGE_KEY, raw);
   } catch {
     // ignore
   }

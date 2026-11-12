@@ -31,21 +31,39 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
       setShowSafariAlert(true);
     }
 
-    // 3. Proactive Backup Reminder
-    // If user has recorded workouts and hasn't exported a backup in 14+ days
+    // 3. Proactive Monthly Backup Reminder (30+ days without backup after 3+ workouts)
+    const SNOOZE_KEY = 'calistheflow_backup_reminder_snooze_until';
+    let isSnoozed = false;
+    try {
+      const snoozeUntil = Number(localStorage.getItem(SNOOZE_KEY) || '0');
+      isSnoozed = snoozeUntil > Date.now();
+    } catch {
+      isSnoozed = false;
+    }
+
     const lastBackupStr = getLastBackupExportDate();
-    if (workoutCount >= 3) {
+    if (workoutCount >= 3 && !isSnoozed) {
       if (!lastBackupStr) {
         setShowBackupReminder(true);
       } else {
         const lastBackupTime = new Date(lastBackupStr).getTime();
         const daysSinceLastBackup = (Date.now() - lastBackupTime) / (1000 * 60 * 60 * 24);
-        if (daysSinceLastBackup >= 14) {
+        if (daysSinceLastBackup >= 30) {
           setShowBackupReminder(true);
         }
       }
     }
   }, [workoutCount]);
+
+  const handleSnoozeBackupReminder = () => {
+    try {
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      localStorage.setItem('calistheflow_backup_reminder_snooze_until', String(Date.now() + sevenDaysMs));
+    } catch {
+      // ignore
+    }
+    setShowBackupReminder(false);
+  };
 
   const handleDismissSafari = () => {
     soundManager.triggerHaptic([20]);
@@ -179,9 +197,10 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
               <span>Salvar Backup</span>
             </button>
             <button
-              onClick={() => setShowBackupReminder(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white"
+              onClick={handleSnoozeBackupReminder}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white"
               title="Lembrar mais tarde"
+              aria-label="Lembrar backup mais tarde"
             >
               <X className="w-4 h-4" />
             </button>

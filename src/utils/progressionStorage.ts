@@ -11,12 +11,19 @@ import { SKILL_TREE_NODES } from '../data/skillsData';
 import { STRUCTURED_PROGRAMS } from '../data/programsData';
 import { INITIAL_TRAINING_GOALS } from '../data/trainingGoalsData';
 import { getExerciseById } from '../data/exercisesData';
+import { mirrorRawKeyToIDB } from './indexedDb';
 
 const STORAGE_KEYS = {
   SKILLS_PROGRESS: 'calistheflow_skills_progress_v2',
   PROGRAMS_ENROLLMENTS: 'calistheflow_programs_enrollments_v1',
   TRAINING_GOALS: 'calistheflow_training_goals_v1',
 };
+
+function persistProgressionKey(key: string, value: unknown): void {
+  const raw = JSON.stringify(value);
+  localStorage.setItem(key, raw);
+  mirrorRawKeyToIDB(key, raw);
+}
 
 // ==========================================
 // 1. PROGRESSÃO TÉCNICA DE HABILIDADES
@@ -74,7 +81,7 @@ export const saveSkillProgress = (
     };
 
     current[skillId] = updated;
-    localStorage.setItem(STORAGE_KEYS.SKILLS_PROGRESS, JSON.stringify(current));
+    persistProgressionKey(STORAGE_KEYS.SKILLS_PROGRESS, current);
     return current;
   } catch (err) {
     console.warn('[ProgressionStorage] Erro ao salvar progresso técnico:', err);
@@ -126,7 +133,7 @@ export const enrollInProgram = (programId: string): UserProgramEnrollment => {
     updated.push(newEnrollment);
   }
 
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(updated));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, updated);
   return existingIndex >= 0 ? updated[existingIndex] : newEnrollment;
 };
 
@@ -173,7 +180,7 @@ export const completeProgramSession = (
   };
 
   enrollments[index] = updatedEnrollment;
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(enrollments));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, enrollments);
   return updatedEnrollment;
 };
 
@@ -181,21 +188,21 @@ export const pauseProgram = (programId: string): void => {
   const enrollments = getProgramEnrollments().map(e =>
     e.programId === programId ? { ...e, status: 'paused' as const, pausedAt: new Date().toISOString() } : e
   );
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(enrollments));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, enrollments);
 };
 
 export const resumeProgram = (programId: string): void => {
   const enrollments = getProgramEnrollments().map(e =>
     e.programId === programId ? { ...e, status: 'active' as const, pausedAt: undefined } : e
   );
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(enrollments));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, enrollments);
 };
 
 export const abandonProgram = (programId: string): void => {
   const enrollments = getProgramEnrollments().map(e =>
     e.programId === programId ? { ...e, status: 'abandoned' as const } : e
   );
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(enrollments));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, enrollments);
 };
 
 export const restartProgram = (programId: string): UserProgramEnrollment => {
@@ -209,7 +216,7 @@ export const restartProgram = (programId: string): UserProgramEnrollment => {
     sessionLogs: [],
   };
   enrollments.push(newEnrollment);
-  localStorage.setItem(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, JSON.stringify(enrollments));
+  persistProgressionKey(STORAGE_KEYS.PROGRAMS_ENROLLMENTS, enrollments);
   return newEnrollment;
 };
 
@@ -242,7 +249,7 @@ export const saveTrainingGoal = (goal: Omit<TrainingGoal, 'id' | 'createdAt'> & 
       ...goal,
     };
     const updated = goals.map(g => (g.id === finalGoal.id ? finalGoal : g));
-    localStorage.setItem(STORAGE_KEYS.TRAINING_GOALS, JSON.stringify(updated));
+    persistProgressionKey(STORAGE_KEYS.TRAINING_GOALS, updated);
   } else {
     finalGoal = {
       ...goal,
@@ -251,7 +258,7 @@ export const saveTrainingGoal = (goal: Omit<TrainingGoal, 'id' | 'createdAt'> & 
       completed: goal.completed || false,
     };
     const updated = [finalGoal, ...goals];
-    localStorage.setItem(STORAGE_KEYS.TRAINING_GOALS, JSON.stringify(updated));
+    persistProgressionKey(STORAGE_KEYS.TRAINING_GOALS, updated);
   }
 
   return finalGoal;
@@ -272,7 +279,7 @@ export const updateTrainingGoalProgress = (goalId: string, newValue: number): Tr
   };
 
   goals[index] = updated;
-  localStorage.setItem(STORAGE_KEYS.TRAINING_GOALS, JSON.stringify(goals));
+  persistProgressionKey(STORAGE_KEYS.TRAINING_GOALS, goals);
   return updated;
 };
 
@@ -290,13 +297,13 @@ export const toggleTrainingGoalCompleted = (goalId: string): TrainingGoal | null
   };
 
   goals[index] = updated;
-  localStorage.setItem(STORAGE_KEYS.TRAINING_GOALS, JSON.stringify(goals));
+  persistProgressionKey(STORAGE_KEYS.TRAINING_GOALS, goals);
   return updated;
 };
 
 export const deleteTrainingGoal = (goalId: string): void => {
   const goals = getTrainingGoals().filter(g => g.id !== goalId);
-  localStorage.setItem(STORAGE_KEYS.TRAINING_GOALS, JSON.stringify(goals));
+  persistProgressionKey(STORAGE_KEYS.TRAINING_GOALS, goals);
 };
 
 // ==========================================

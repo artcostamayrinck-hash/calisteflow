@@ -97,6 +97,21 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
   const [isOutdoorMode, setIsOutdoorMode] = useState<boolean>(() => getAppSettings().outdoorMode);
 
+  // 1.4 Screen Wake Lock State & Sentinel Ref
+  type WakeLockStatus = 'idle' | 'active' | 'paused' | 'disabled' | 'unsupported' | 'denied';
+  const [wakeLockStatus, setWakeLockStatus] = useState<WakeLockStatus>(() => {
+    const settings = getAppSettings();
+    if (!settings.wakeLockEnabled) return 'disabled';
+    if (typeof navigator !== 'undefined' && !('wakeLock' in navigator)) return 'unsupported';
+    return 'idle';
+  });
+  const [showWakeLockFallbackTip, setShowWakeLockFallbackTip] = useState<boolean>(false);
+  const wakeLockSentinelRef = useRef<{
+    release: () => Promise<void>;
+    addEventListener?: (type: string, cb: () => void) => void;
+  } | null>(null);
+  const activeBackupSnapshotRef = useRef<ActiveWorkoutBackup | null>(null);
+
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement));
 
@@ -477,27 +492,119 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     return () => clearTimeout(timer);
   }, [countdown5s, isometricSecondsLeft]);
 
-  // Request Screen Wake Lock with re-acquisition on visibilitychange & lock-screen catchup
+  // Mantém o snapshot mais recente em ref para salvar sem recriar listeners a cada segundo
+  activeBackupSnapshotRef.current = {
+    routine,
+    exerciseIndex,
+    setIndex,
+    phase,
+    totalElapsedSeconds,
+    completedRecords,
+    sessionStartTime,
+    timestamp: Date.now(),
+    restTargetTimestamp,
+    isometricSecondsLeft,
+    isWorkoutPaused,
+    currentWeightKg,
+  };
+
+  // 1.4 Screen Wake Lock dedicado: ativa ao iniciar/retomar, libera ao pausar/sair, reativa ao voltar à aba
   useEffect(() => {
-    let wakeLock: any = null;
+    let cancelled = false;
+
+    const releaseLock = async () => {
+      if (wakeLockSentinelRef.current) {
+        try {
+          await wakeLockSentinelRef.current.release();
+        } catch {
+          // Ignore release failures on backgrounded tabs
+        }
+        wakeLockSentinelRef.current = null;
+      }
+    };
+
     const requestLock = async () => {
       const settings = getAppSettings();
-      if (!settings.wakeLockEnabled) return;
-      if ('wakeLock' in navigator && document.visibilityState === 'visible') {
-        try {
-          wakeLock = await (navigator as any).wakeLock?.request('screen');
-        } catch {
-          // Ignore
+      if (!settings.wakeLockEnabled) {
+        await releaseLock();
+        if (!cancelled) setWakeLockStatus('disabled');
+        return;
+      }
+
+      if (isWorkoutPaused) {
+        await releaseLock();
+        if (!cancelled) setWakeLockStatus('paused');
+        return;
+      }
+
+      if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
+        if (!cancelled) {
+          setWakeLockStatus('unsupported');
+          setShowWakeLockFallbackTip(true);
+        }
+        return;
+      }
+
+      if (document.visibilityState !== 'visible') return;
+
+      try {
+        const sentinel = await (navigator as unknown as {
+          wakeLock: {
+            request: (type: 'screen') => Promise<{
+              release: () => Promise<void>;
+              addEventListener?: (type: string, cb: () => void) => void;
+            }>;
+          };
+        }).wakeLock.request('screen');
+
+        if (cancelled || isWorkoutPaused) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+
+        wakeLockSentinelRef.current = sentinel;
+        setWakeLockStatus('active');
+        setShowWakeLockFallbackTip(false);
+
+        sentinel.addEventListener?.('release', () => {
+          if (wakeLockSentinelRef.current === sentinel) {
+            wakeLockSentinelRef.current = null;
+          }
+          if (!cancelled && document.visibilityState === 'visible') {
+            setWakeLockStatus((prev) => (prev === 'paused' || prev === 'disabled' ? prev : 'paused'));
+          }
+        });
+      } catch {
+        if (!cancelled) {
+          setWakeLockStatus('denied');
+          setShowWakeLockFallbackTip(true);
         }
       }
     };
 
     requestLock();
 
-    const handleVisibility = () => {
+    const onVisibilityWakeLock = () => {
       if (document.visibilityState === 'visible') {
         requestLock();
+      } else {
+        releaseLock();
+      }
+    };
 
+    document.addEventListener('visibilitychange', onVisibilityWakeLock);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityWakeLock);
+      releaseLock();
+    };
+  }, [isWorkoutPaused]);
+
+  // Lock-screen timer catchup & background crash-recovery snapshot
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
         // 1. Re-sync elapsed workout time accurately from timestamps
         if (!isWorkoutPaused) {
           const sessionStartMs = new Date(sessionStartTime).getTime();
@@ -532,40 +639,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             handleCompleteIsometricSet();
           }
         }
-      } else if (document.visibilityState === 'hidden') {
-        // App going to background: take snapshot immediately for bulletproof recovery
-        saveActiveWorkoutBackup({
-          routine,
-          exerciseIndex,
-          setIndex,
-          phase,
-          totalElapsedSeconds,
-          completedRecords,
-          sessionStartTime,
-          timestamp: Date.now(),
-          restTargetTimestamp,
-          isometricSecondsLeft,
-          isWorkoutPaused,
-          currentWeightKg,
-        });
+      } else if (document.visibilityState === 'hidden' && activeBackupSnapshotRef.current) {
+        saveActiveWorkoutBackup({ ...activeBackupSnapshotRef.current, timestamp: Date.now() });
       }
     };
 
     const handleBeforeUnload = () => {
-      saveActiveWorkoutBackup({
-        routine,
-        exerciseIndex,
-        setIndex,
-        phase,
-        totalElapsedSeconds,
-        completedRecords,
-        sessionStartTime,
-        timestamp: Date.now(),
-        restTargetTimestamp,
-        isometricSecondsLeft,
-        isWorkoutPaused,
-        currentWeightKg,
-      });
+      if (activeBackupSnapshotRef.current) {
+        saveActiveWorkoutBackup({ ...activeBackupSnapshotRef.current, timestamp: Date.now() });
+      }
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -574,7 +656,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      wakeLock?.release?.().catch(() => {});
     };
   }, [
     isWorkoutPaused,
@@ -586,13 +667,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     isIsometric,
     isometricTimerRunning,
     isometricTargetTimestamp,
-    routine,
-    exerciseIndex,
-    setIndex,
-    totalElapsedSeconds,
-    completedRecords,
-    isometricSecondsLeft,
-    currentWeightKg,
   ]);
 
   // Sync state when exercise changes
@@ -958,11 +1032,25 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400">
               <Clock className="w-3.5 h-3.5 shrink-0" />
               <span className="tracking-wider tabular-nums inline-block min-w-[42px]">{formatMmSs(totalElapsedSeconds)}</span>
-              {getAppSettings().wakeLockEnabled && (
-                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0" title="Tela ativa (Wake Lock ligado)">
+              {wakeLockStatus === 'active' && (
+                <span
+                  className="hidden sm:inline-flex items-center gap-1 text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0"
+                  title="Tela mantida acesa durante o treino (Wake Lock ativo)"
+                >
                   <Sun className="w-2.5 h-2.5 text-emerald-400" />
                   Tela Ativa
                 </span>
+              )}
+              {(wakeLockStatus === 'unsupported' || wakeLockStatus === 'denied') && (
+                <button
+                  type="button"
+                  onClick={() => setShowWakeLockFallbackTip(prev => !prev)}
+                  className="inline-flex items-center gap-1 text-[9px] uppercase font-sans px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 font-bold border border-amber-500/40 shrink-0 hover:bg-amber-500/30 transition"
+                  title="Wake Lock indisponível — ver plano B"
+                >
+                  <AlertTriangle className="w-2.5 h-2.5 text-amber-300" />
+                  <span className="hidden sm:inline">Tela sem trava</span>
+                </button>
               )}
               {isWorkoutPaused && (
                 <span className="text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shrink-0">
@@ -1134,6 +1222,51 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           </div>
         )}
       </div>
+
+      {/* 1.4 Plano B quando Wake Lock não é suportado ou bloqueado pelo aparelho */}
+      {showWakeLockFallbackTip && (wakeLockStatus === 'unsupported' || wakeLockStatus === 'denied') && (
+        <div
+          role="status"
+          className="w-full px-3 py-1.5 bg-amber-500/15 border-b border-amber-500/30 flex items-center justify-between gap-2 text-[11px] text-amber-100 shrink-0"
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+            <div className="leading-snug">
+              <strong className="text-amber-200">
+                {wakeLockStatus === 'unsupported'
+                  ? 'Bloqueio automático de tela não disponível neste navegador.'
+                  : 'Não foi possível travar a tela acesa (economia de bateria ou permissão).'}
+              </strong>{' '}
+              <span className="text-slate-200">
+                Plano B: aumente o tempo de espera da tela no celular ou use a{' '}
+                {!voiceEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = speechVoice.toggleVoice();
+                      setVoiceEnabled(next);
+                    }}
+                    className="underline font-bold text-emerald-300 hover:text-emerald-200"
+                  >
+                    Narração por Voz
+                  </button>
+                ) : (
+                  <strong className="text-emerald-300">Narração por Voz (ativa)</strong>
+                )}{' '}
+                com bipes sonoros.
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowWakeLockFallbackTip(false)}
+            className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-amber-200 hover:bg-white/10 shrink-0"
+            aria-label="Fechar aviso de Wake Lock"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* D3: Overlay de Contagem Preparatória de 5 Segundos para Isometria */}
       {countdown5s !== null && (

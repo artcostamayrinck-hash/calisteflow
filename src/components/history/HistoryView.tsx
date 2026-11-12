@@ -1,10 +1,11 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { WorkoutSession, WorkoutStats, PersonalRecord, AdaptiveProgressionSuggestion } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
 import {
   getPersonalRecords,
   computeAdaptiveProgressionSuggestions,
   saveAdaptiveProgressionDecision,
+  getLastBackupExportDate,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import {
@@ -34,7 +35,7 @@ interface HistoryViewProps {
   stats: WorkoutStats;
   onDeleteSession: (sessionId: string) => void;
   onNavigateToRoutines: () => void;
-  onImportBackup?: (importedHistory: WorkoutSession[]) => void;
+  onOpenBackupModal?: () => void;
 }
 
 export const HistoryView = ({
@@ -42,7 +43,7 @@ export const HistoryView = ({
   stats,
   onDeleteSession,
   onNavigateToRoutines,
-  onImportBackup,
+  onOpenBackupModal,
 }: HistoryViewProps) => {
   const [activeTab, setActiveTab] = useState<'sessoes' | 'recordes' | 'progressoes'>('sessoes');
   const [periodFilter, setPeriodFilter] = useState<'todos' | '7dias' | '30dias' | 'mes'>('todos');
@@ -50,7 +51,6 @@ export const HistoryView = ({
 
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [showVolumeAnalytics, setShowVolumeAnalytics] = useState<boolean>(true);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [personalRecords] = useState<Record<string, PersonalRecord>>(getPersonalRecords);
   const [adaptiveSuggestions, setAdaptiveSuggestions] = useState<AdaptiveProgressionSuggestion[]>(() =>
@@ -172,12 +172,12 @@ export const HistoryView = ({
     return history.filter(s => new Date(s.endTime || s.startTime).getTime() >= monday.getTime()).length;
   })();
 
-  // Lembrete mensal de backup (D17)
+  // Lembrete mensal de backup unificado (1.3)
   const [backupDismissed, setBackupDismissed] = useState(false);
   const isBackupReminderDue = (() => {
     if (history.length < 2 || backupDismissed) return false;
     try {
-      const last = localStorage.getItem('calistheflow_last_backup_date');
+      const last = getLastBackupExportDate();
       if (!last) return true;
       const daysSince = (Date.now() - new Date(last).getTime()) / (1000 * 60 * 60 * 24);
       return daysSince >= 30;
@@ -186,59 +186,9 @@ export const HistoryView = ({
     }
   })();
 
-  // Export JSON Backup
-  const handleExportBackup = () => {
-    try {
-      localStorage.setItem('calistheflow_last_backup_date', new Date().toISOString());
-    } catch {}
-    const data = {
-      version: '1.2.0',
-      exportedAt: new Date().toISOString(),
-      stats,
-      history,
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `calisteflow-backup-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Import JSON Backup with Confirmation
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = event => {
-      try {
-        const parsed = JSON.parse(event.target?.result as string);
-        if (Array.isArray(parsed.history)) {
-          const confirmMsg = `ATENÇÃO: A restauração do backup substituirá seu histórico atual (${history.length} treinos) por ${parsed.history.length} treinos importados. Deseja realmente prosseguir?`;
-          if (!window.confirm(confirmMsg)) {
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            return;
-          }
-
-          if (onImportBackup) {
-            onImportBackup(parsed.history);
-          } else {
-            localStorage.setItem('calistheflow_history_v1', JSON.stringify(parsed.history));
-            window.location.reload();
-          }
-          alert(`Backup restaurado com sucesso! (${parsed.history.length} treinos carregados).`);
-        } else {
-          alert('Arquivo de backup inválido: não contém a lista de treinos esperada.');
-        }
-      } catch {
-        alert('Erro ao processar o arquivo de backup. Certifique-se de que é um JSON válido.');
-      } finally {
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      }
-    };
-    reader.readAsText(file);
+  const handleOpenUnifiedBackup = () => {
+    soundManager.triggerHaptic([20]);
+    onOpenBackupModal?.();
   };
 
   return (
@@ -257,27 +207,21 @@ export const HistoryView = ({
             </p>
           </div>
 
-          {/* Backup Buttons */}
+          {/* Backup Unificado (JSON Completo + Prévia) */}
           <div className="flex items-center gap-2">
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".json"
-              className="hidden"
-            />
             <button
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-2 rounded-2xl glass-card text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition active:scale-95"
-              title="Importar Backup JSON"
+              type="button"
+              onClick={handleOpenUnifiedBackup}
+              className="min-h-[48px] px-4 py-2 rounded-2xl glass-card text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition active:scale-95"
+              title="Restaurar Backup JSON"
             >
               <Upload className="w-3.5 h-3.5 text-cyan-400" /> Importar
             </button>
             <button
-              onClick={handleExportBackup}
-              disabled={history.length === 0}
-              className="px-3.5 py-2 rounded-2xl glass-card text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 disabled:opacity-40 transition active:scale-95 glow-emerald"
-              title="Baixar Backup JSON"
+              type="button"
+              onClick={handleOpenUnifiedBackup}
+              className="min-h-[48px] px-4 py-2 rounded-2xl glass-card text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition active:scale-95 glow-emerald"
+              title="Exportar Backup Completo JSON"
             >
               <Download className="w-3.5 h-3.5 text-emerald-400" /> Exportar
             </button>
@@ -304,15 +248,15 @@ export const HistoryView = ({
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
-              onClick={handleExportBackup}
-              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition active:scale-95 shadow-md flex items-center justify-center gap-1.5"
+              onClick={handleOpenUnifiedBackup}
+              className="flex-1 sm:flex-none min-h-[48px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition active:scale-95 shadow-md flex items-center justify-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5" /> Baixar Backup
+              <Download className="w-3.5 h-3.5" /> Abrir Backup Completo
             </button>
             <button
               type="button"
               onClick={() => setBackupDismissed(true)}
-              className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 text-xs font-semibold transition"
+              className="min-h-[48px] px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition"
             >
               Lembrar depois
             </button>

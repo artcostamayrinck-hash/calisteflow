@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { mirrorRawKeyToIDB, removeMirroredKeyFromIDB } from './indexedDb';
 
 export interface FeatureFlags {
   skillTree: boolean;             // Árvore de Habilidades & Hub de Gamificação
@@ -41,7 +42,9 @@ export const setFeatureFlag = (flag: keyof FeatureFlags, enabled: boolean): Feat
   try {
     const current = getFeatureFlags();
     const updated = { ...current, [flag]: enabled };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const raw = JSON.stringify(updated);
+    localStorage.setItem(STORAGE_KEY, raw);
+    mirrorRawKeyToIDB(STORAGE_KEY, raw);
     window.dispatchEvent(new CustomEvent('calisteflow-feature-flags-changed', { detail: updated }));
     return updated;
   } catch {
@@ -52,6 +55,7 @@ export const setFeatureFlag = (flag: keyof FeatureFlags, enabled: boolean): Feat
 export const resetFeatureFlags = (): FeatureFlags => {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    removeMirroredKeyFromIDB(STORAGE_KEY);
     window.dispatchEvent(new CustomEvent('calisteflow-feature-flags-changed', { detail: DEFAULT_FEATURE_FLAGS }));
     return DEFAULT_FEATURE_FLAGS;
   } catch {

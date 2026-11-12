@@ -21,10 +21,13 @@ class PWAManager {
     }
 
     try {
-      const isGhPages = window.location.pathname.startsWith('/calisteflow') || window.location.hostname.includes('github.io');
-      const swUrl = isGhPages ? '/calisteflow/sw.js' : './sw.js';
-      const scope = isGhPages ? '/calisteflow/' : './';
-      const reg = await navigator.serviceWorker.register(swUrl, { scope });
+      const isGhPages = window.location.pathname.startsWith('/calisteflow') && window.location.hostname.includes('github.io');
+      const swUrl = isGhPages ? '/calisteflow/sw.js' : '/sw.js';
+      const scope = isGhPages ? '/calisteflow/' : '/';
+      const reg = await navigator.serviceWorker.register(swUrl, {
+        scope,
+        updateViaCache: 'none',
+      });
       this.registration = reg;
 
       // 1. Caso já exista um worker aguardando na inicialização (ex: aba reaberta)

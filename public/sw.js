@@ -1,18 +1,18 @@
 /**
  * CalisteFlow Service Worker
- * Versão do Cache: calisteflow-v4.2.0 (atualizado dinamicamente no build)
- * Escopo: /calisteflow/
+ * Versão do Cache: calisteflow-v4.3.0 (atualizado dinamicamente no build)
+ * Escopo: / (Domínio oficial: https://calistenflow.vercel.app/)
  *
  * Estratégia de Cache:
- * - HTML / Navegação: Network-First com fallback para cache offline (/calisteflow/index.html)
- * - Assets estáticos (/calisteflow/assets/*): Cache-First com fallback para rede
- * - Recursos estáticos raiz e ícones (manifest, ícones transparentes com ?v=4, favicons, og-image): Stale-While-Revalidate
- * - Não recarrega o app no meio de um treino ativo (skipWaiting só sob comando do usuário)
+ * - HTML / Navegação: Network-First com fallback para cache offline (/index.html)
+ * - Assets estáticos (/assets/*): Cache-First com fallback para rede e pré-cache integral no build
+ * - Recursos estáticos raiz e ícones: Stale-While-Revalidate (sw.js nunca é cacheado)
+ * - Nunca recarrega o app durante treino ativo (skipWaiting apenas sob comando do usuário)
  */
 
 const CACHE_NAME = 'calisteflow-v4.3.0';
 
-// Lista de arquivos fundamentais para inicialização offline nos escopos / e /calisteflow/
+// Lista de arquivos fundamentais para inicialização e operação 100% offline na raiz (/)
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -21,32 +21,7 @@ const PRECACHE_ASSETS = [
   '/logo.png',
   '/robots.txt',
   '/sitemap.xml',
-  '/calisteflow/',
-  '/calisteflow/index.html',
-  '/calisteflow/manifest.json',
-  '/calisteflow/assets/img/favicon.ico?v=4',
-  '/calisteflow/assets/img/favicon-32x32.png?v=4',
-  '/calisteflow/assets/img/favicon-16x16.png?v=4',
-  '/calisteflow/assets/img/apple-touch-icon.png?v=4',
-  '/calisteflow/assets/img/icon-192.png?v=4',
-  '/calisteflow/assets/img/icon-512.png?v=4',
-  '/calisteflow/assets/img/icon-maskable-512.png?v=4',
-  '/calisteflow/assets/img/logo-512.png?v=4',
-  '/calisteflow/assets/img/logo-256.png?v=4',
-  '/calisteflow/assets/img/logo.png',
-  '/calisteflow/assets/img/og-image.png?v=4',
-  '/calisteflow/favicon.ico?v=4',
-  '/calisteflow/favicon-32x32.png?v=4',
-  '/calisteflow/favicon-16x16.png?v=4',
-  '/calisteflow/apple-touch-icon.png?v=4',
-  '/calisteflow/icon-192.png?v=4',
-  '/calisteflow/icon-512.png?v=4',
-  '/calisteflow/icon-maskable-512.png?v=4',
-  '/calisteflow/logo-512.png?v=4',
-  '/calisteflow/logo.png',
-  '/calisteflow/og-image.png?v=4',
-  '/calisteflow/robots.txt',
-  '/calisteflow/sitemap.xml',
+  /* __PRECACHE_BUILD_ASSETS__ */
 ];
 
 // Instalação do Service Worker
@@ -92,8 +67,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Ignorar requisições que não sejam GET ou sejam para extensões do navegador
-  if (req.method !== 'GET' || url.protocol.startsWith('chrome-extension')) {
+  // Ignorar requisições não-GET, cross-origin, extensões ou o próprio script sw.js
+  if (
+    req.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.protocol.startsWith('chrome-extension') ||
+    url.pathname.endsWith('/sw.js')
+  ) {
     return;
   }
 
@@ -109,42 +89,49 @@ self.addEventListener('fetch', (event) => {
           return networkRes;
         })
         .catch(async () => {
-          // Offline fallback
-          const cached = await caches.match(req);
+          // Offline fallback (inclui atalhos ?shortcut=timer etc.)
+          const cached = (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
           if (cached) return cached;
 
-          const cachedHome = await caches.match('/calisteflow/index.html');
+          const cachedHome = await caches.match('/index.html');
           if (cachedHome) return cachedHome;
 
-          const cachedScope = await caches.match('/calisteflow/');
+          const cachedScope = await caches.match('/');
           if (cachedScope) return cachedScope;
 
-          return caches.match('./index.html');
+          return (await caches.match('./index.html')) || Response.error();
         })
     );
     return;
   }
 
-  // 2. Assets compilados do Vite com hash (/assets/*) -> Cache-First
+  // 2. Assets compilados do Vite com hash e imagens (/assets/*) -> Cache-First
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
-      caches.match(req).then((cached) => {
+      caches.match(req).then(async (cached) => {
         if (cached) return cached;
-        return fetch(req).then((networkRes) => {
+        const ignoredSearch = await caches.match(req, { ignoreSearch: true });
+        if (ignoredSearch) return ignoredSearch;
+
+        try {
+          const networkRes = await fetch(req);
           if (networkRes && networkRes.status === 200) {
             const resClone = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
           }
           return networkRes;
-        });
+        } catch {
+          return Response.error();
+        }
       })
     );
     return;
   }
 
-  // 3. Imagens, fontes e manifest -> Stale-While-Revalidate
+  // 3. Imagens raiz, manifest e metadados -> Stale-While-Revalidate
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req).then(async (cached) => {
+      const cachedFallback = cached || (await caches.match(req, { ignoreSearch: true }));
       const fetchPromise = fetch(req)
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
@@ -155,7 +142,9 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => null);
 
-      return cached || fetchPromise;
+      if (cachedFallback) return cachedFallback;
+      const networkResult = await fetchPromise;
+      return networkResult || Response.error();
     })
   );
 });

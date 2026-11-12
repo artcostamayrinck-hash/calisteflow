@@ -6,6 +6,8 @@
 import type { AvatarSettings } from '../components/visuals/figure/types';
 import { DEFAULT_AVATAR_SETTINGS } from '../components/visuals/figure/constants';
 
+import { mirrorRawKeyToIDB } from './indexedDb';
+
 export interface AppSettings {
   leftHandMode: boolean;
   largeText: boolean;
@@ -99,7 +101,9 @@ export function getAppSettings(): AppSettings {
 
 export function saveAppSettings(settings: AppSettings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    const raw = JSON.stringify(settings);
+    localStorage.setItem(KEY, raw);
+    mirrorRawKeyToIDB(KEY, raw);
     applyThemeAndOutdoorClasses(settings.theme, settings.outdoorMode);
   } catch {
     // quota exceeded – silently ignore
@@ -130,7 +134,9 @@ export function getAvatarSettings(): AvatarSettings {
 /** Salva as configurações do avatar do usuário */
 export function saveAvatarSettings(avatar: AvatarSettings): void {
   try {
-    localStorage.setItem(AVATAR_KEY, JSON.stringify(avatar));
+    const raw = JSON.stringify(avatar);
+    localStorage.setItem(AVATAR_KEY, raw);
+    mirrorRawKeyToIDB(AVATAR_KEY, raw);
     // Sincroniza com as appSettings globais
     const current = getAppSettings();
     saveAppSettings({ ...current, avatar });

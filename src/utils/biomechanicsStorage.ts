@@ -6,10 +6,17 @@ import type {
 } from '../types/biomechanics';
 import type { WorkoutSession, MuscleGroup } from '../types';
 import { getExerciseById } from '../data/exercisesData';
+import { mirrorRawKeyToIDB } from './indexedDb';
 
 const POSTURE_LOGS_KEY = 'calisteflow_posture_history_v1';
 const POSTURE_REMINDER_KEY = 'calisteflow_posture_reminder_v1';
 const PERCEIVED_RECOVERY_KEY = 'calisteflow_perceived_recovery_v1';
+
+function persistBiomechanicsKey(key: string, value: unknown): void {
+  const raw = JSON.stringify(value);
+  localStorage.setItem(key, raw);
+  mirrorRawKeyToIDB(key, raw);
+}
 
 export const ALL_MUSCLE_GROUPS: MuscleGroup[] = [
   'peito',
@@ -51,7 +58,7 @@ export function savePostureLog(log: Omit<PostureActivityRecord, 'id' | 'complete
 
   const updated = [newRecord, ...records].slice(0, 50); // manter últimos 50 registros
   try {
-    localStorage.setItem(POSTURE_LOGS_KEY, JSON.stringify(updated));
+    persistBiomechanicsKey(POSTURE_LOGS_KEY, updated);
   } catch (err) {
     console.warn('[BiomechanicsStorage] Erro ao salvar log de postura:', err);
   }
@@ -79,7 +86,7 @@ export function getPostureReminderSettings(): PostureReminderConfig {
 
 export function savePostureReminderSettings(config: PostureReminderConfig): void {
   try {
-    localStorage.setItem(POSTURE_REMINDER_KEY, JSON.stringify(config));
+    persistBiomechanicsKey(POSTURE_REMINDER_KEY, config);
   } catch (err) {
     console.warn('[BiomechanicsStorage] Erro ao salvar configurações de lembrete:', err);
   }
@@ -106,7 +113,7 @@ export function savePerceivedRecovery(record: Omit<PerceivedRecoveryRecord, 'tim
     timestamp: new Date().toISOString(),
   };
   try {
-    localStorage.setItem(PERCEIVED_RECOVERY_KEY, JSON.stringify(fullRecord));
+    persistBiomechanicsKey(PERCEIVED_RECOVERY_KEY, fullRecord);
   } catch (err) {
     console.warn('[BiomechanicsStorage] Erro ao salvar percepção de recuperação:', err);
   }

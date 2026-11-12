@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
 import {
   getStoredRoutines,
@@ -13,10 +13,10 @@ import {
   saveWeeklyPlan,
   getActiveWorkoutBackup,
   clearActiveWorkoutBackup,
-  syncHistoryFromIndexedDB,
+  syncAllStateFromIndexedDB,
 } from './utils/storage';
 import { completeProgramSession } from './utils/progressionStorage';
-import { idbStorage } from './utils/indexedDb';
+import { idbStorage, mirrorRawKeyToIDB } from './utils/indexedDb';
 import { trackEvent } from './utils/analytics';
 import { HomeView } from './components/home/HomeView';
 import { RoutineListView } from './components/routines/RoutineListView';
@@ -43,8 +43,15 @@ import { pwaManager } from './utils/pwaManager';
 import { Flame, ShieldCheck } from 'lucide-react';
 import logoImg from './assets/img/logo.png';
 
-function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
-  if (typeof window === 'undefined') return { tab: 'home', exerciseId: null };
+const QuickTimerModal = lazy(() =>
+  import('./components/workout/QuickTimerModal').then(m => ({ default: m.QuickTimerModal }))
+);
+const BackupRestoreModal = lazy(() =>
+  import('./components/pwa/BackupRestoreModal').then(m => ({ default: m.BackupRestoreModal }))
+);
+
+function parseInitialRoute(): { tab: NavTab; exerciseId: string | null; openQuickTimer: boolean } {
+  if (typeof window === 'undefined') return { tab: 'home', exerciseId: null, openQuickTimer: false };
   try {
     const path = window.location.pathname;
     const search = new URLSearchParams(window.location.search);
@@ -52,28 +59,29 @@ function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
 
     const exParam = search.get('ex');
     if (exParam) {
-      return { tab: 'exercises', exerciseId: exParam };
+      return { tab: 'exercises', exerciseId: exParam, openQuickTimer: false };
     }
 
     const shortcut = search.get('shortcut');
-    if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null };
-    if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null };
-    if (shortcut === 'routines') return { tab: 'routines', exerciseId: null };
-    if (shortcut === 'history') return { tab: 'history', exerciseId: null };
+    if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null, openQuickTimer: false };
+    if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null, openQuickTimer: false };
+    if (shortcut === 'routines') return { tab: 'routines', exerciseId: null, openQuickTimer: false };
+    if (shortcut === 'history') return { tab: 'history', exerciseId: null, openQuickTimer: false };
+    if (shortcut === 'timer') return { tab: 'home', exerciseId: null, openQuickTimer: true };
 
-    // Suporta rotas limpas /exercicios/:id e /calisteflow/exercicios/:id
+    // Suporta rotas limpas /exercicios/:id e retrocompatibilidade /calisteflow/exercicios/:id
     const exMatch = path.match(/\/exercicios\/([^/]+)/);
     if (exMatch && exMatch[1]) {
-      return { tab: 'exercises', exerciseId: decodeURIComponent(exMatch[1]) };
+      return { tab: 'exercises', exerciseId: decodeURIComponent(exMatch[1]), openQuickTimer: false };
     }
 
     if (hash.startsWith('#exercicio-')) {
-      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', '') };
+      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', ''), openQuickTimer: false };
     }
   } catch (e) {
     console.warn('[Routing] Erro ao analisar rota inicial:', e);
   }
-  return { tab: 'home', exerciseId: null };
+  return { tab: 'home', exerciseId: null, openQuickTimer: false };
 }
 
 export function App() {
@@ -111,6 +119,7 @@ export function App() {
   const handleAcceptDisclaimer = () => {
     try {
       localStorage.setItem('calistheflow_health_disclaimer_accepted_v1', 'true');
+      mirrorRawKeyToIDB('calistheflow_health_disclaimer_accepted_v1', 'true');
     } catch {
       // ignore quota
     }
@@ -139,19 +148,25 @@ export function App() {
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState<boolean>(false);
   const [activeBackup, setActiveBackup] = useState<ActiveWorkoutBackup | null>(() => getActiveWorkoutBackup());
 
-  // Additional modals (Feedback & FAQ)
+  // Additional modals (Feedback, FAQ, Quick Timer & Backup)
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
+  const [isQuickTimerOpen, setIsQuickTimerOpen] = useState<boolean>(initialRoute.openQuickTimer);
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     trackEvent('app_opened');
     requestPersistentStorage();
     pwaManager.checkForUpdate();
 
-    // Migração e resiliência com IndexedDB (proteção contra o descarte de 7 dias do Safari)
+    // Migração versionada e recuperação completa com IndexedDB (proteção contra descarte de 7 dias do Safari)
     idbStorage.migrateFromLocalStorage().then(() => {
-      syncHistoryFromIndexedDB().then((restored) => {
-        if (restored) setHistory(restored);
+      syncAllStateFromIndexedDB().then((restored) => {
+        if (restored.history) setHistory(restored.history);
+        if (restored.routines) setRoutines(restored.routines);
+        if (restored.weeklyPlan) setWeeklyPlan(restored.weeklyPlan);
+        if (restored.disclaimerAccepted) setIsDisclaimerOpen(false);
+        if (restored.onboardingDismissed) setIsOnboardingOpen(false);
       });
     });
 
@@ -190,6 +205,7 @@ export function App() {
     const handlePopState = () => {
       const route = parseInitialRoute();
       setActiveTab(route.tab);
+      setIsQuickTimerOpen(route.openQuickTimer);
       if (route.exerciseId) {
         setInspectExerciseId(route.exerciseId);
       }
@@ -294,9 +310,14 @@ export function App() {
     setHistory(updated);
   };
 
-  const handleImportBackup = (importedHistory: WorkoutSession[]) => {
-    localStorage.setItem('calistheflow_history_v1', JSON.stringify(importedHistory));
-    setHistory(importedHistory);
+  const handleOpenBackupModal = () => {
+    setIsBackupModalOpen(true);
+  };
+
+  const handleDataRestoredFromBackup = () => {
+    setHistory(getWorkoutHistory());
+    setRoutines(getStoredRoutines());
+    setWeeklyPlan(getStoredWeeklyPlan());
   };
 
   const handleInspectExerciseFromRoutine = (exerciseId: string) => {
@@ -312,7 +333,7 @@ export function App() {
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           {/* Logo Brand Link */}
           <a
-            href="/calisteflow/"
+            href="/"
             onClick={(e) => {
               if (!e.metaKey && !e.ctrlKey) {
                 e.preventDefault();
@@ -461,7 +482,7 @@ export function App() {
               stats={stats}
               onDeleteSession={handleDeleteHistorySession}
               onNavigateToRoutines={() => setActiveTab('routines')}
-              onImportBackup={handleImportBackup}
+              onOpenBackupModal={handleOpenBackupModal}
             />
           )}
         </main>
@@ -507,11 +528,13 @@ export function App() {
           onComplete={generated => {
             handleUpdateWeeklyPlan(generated);
             localStorage.setItem('calistheflow_onboarding_dismissed', 'true');
+            mirrorRawKeyToIDB('calistheflow_onboarding_dismissed', 'true');
             setIsOnboardingOpen(false);
             setActiveTab('planner');
           }}
           onSkip={() => {
             localStorage.setItem('calistheflow_onboarding_dismissed', 'true');
+            mirrorRawKeyToIDB('calistheflow_onboarding_dismissed', 'true');
             setIsOnboardingOpen(false);
           }}
         />
@@ -541,6 +564,23 @@ export function App() {
         isOpen={isFaqOpen}
         onClose={() => setIsFaqOpen(false)}
       />
+
+      {/* PWA App Shortcut (?shortcut=timer) & Unified Backup Modal */}
+      <Suspense fallback={null}>
+        {isQuickTimerOpen && (
+          <QuickTimerModal
+            isOpen={isQuickTimerOpen}
+            onClose={() => setIsQuickTimerOpen(false)}
+          />
+        )}
+        {isBackupModalOpen && (
+          <BackupRestoreModal
+            isOpen={isBackupModalOpen}
+            onClose={() => setIsBackupModalOpen(false)}
+            onDataRestored={handleDataRestoredFromBackup}
+          />
+        )}
+      </Suspense>
 
       {/* Mobile-First Bottom Dock Navigation */}
       <BottomNav
