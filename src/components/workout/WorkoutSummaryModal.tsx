@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import confetti from 'canvas-confetti';
+import React, { useState } from 'react';
 import type { WorkoutSession, MuscleGroup } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
-import { Trophy, Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert, TrendingUp } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface WorkoutSummaryModalProps {
@@ -36,37 +35,6 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
     });
   };
 
-  useEffect(() => {
-    // Launch celebratory confetti burst
-    try {
-      confetti({
-        particleCount: 90,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#10b981', '#06b6d4', '#f59e0b', '#3b82f6'],
-      });
-      const timeout = setTimeout(() => {
-        confetti({
-          particleCount: 50,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors: ['#10b981', '#38bdf8'],
-        });
-        confetti({
-          particleCount: 50,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors: ['#f59e0b', '#10b981'],
-        });
-      }, 400);
-      return () => clearTimeout(timeout);
-    } catch {
-      // Confetti fallback
-    }
-  }, []);
-
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -87,26 +55,26 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
       <div className="w-full max-w-lg glass-panel border border-white/10 rounded-3xl shadow-2xl p-6 sm:p-8 flex flex-col space-y-5 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden">
         {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1">
-          {/* Celebration Header */}
+          {/* Summary Header */}
           <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500/25 to-teal-400/25 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto shadow-xl glow-emerald animate-bounce">
-              <Trophy className="w-8 h-8" />
+            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500/20 to-teal-400/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto shadow-xl glow-emerald">
+              <CheckCircle2 className="w-8 h-8" />
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">Treino Concluído!</h2>
             <p className="text-xs text-slate-400 font-medium">
-              Excelente trabalho! Você completou sua rotina com sucesso.
+              Sessão registrada com sucesso no seu histórico de treinamento.
             </p>
             <div className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 glow-emerald">
               {session.routineTitle}
             </div>
           </div>
 
-          {/* D11: Cartão Comemorativo de Novos Recordes Pessoais (PRs) */}
+          {/* D11: Novos Recordes Pessoais (PRs) */}
           {session.newPRs && session.newPRs.length > 0 && (
             <div className="glass-card p-4 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 space-y-2.5 shadow-xl glow-amber animate-in fade-in">
               <div className="flex items-center gap-2 text-amber-300 font-black text-xs uppercase tracking-wider">
-                <Trophy className="w-4 h-4 text-amber-400 stroke-[2.5]" />
-                <span>Novos Recordes Pessoais (PRs) Batidos!</span>
+                <TrendingUp className="w-4 h-4 text-amber-400 stroke-[2.5]" />
+                <span>Novos Recordes Pessoais (PRs) Atingidos</span>
               </div>
               <div className="space-y-1.5">
                 {session.newPRs.map(pr => (
@@ -178,18 +146,6 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           </div>
         )}
 
-        {/* Unlocked Progression Celebratory Card */}
-        {session.userNotes && session.userNotes.includes('🏆') && (
-          <div className="glass-card p-4 rounded-2xl border border-purple-500/30 bg-purple-500/10 space-y-1.5 shadow-lg animate-in fade-in">
-            <div className="flex items-center gap-2 text-purple-300 font-bold text-xs uppercase tracking-wider">
-              <Trophy className="w-4 h-4 text-purple-400" />
-              <span>Conquista de Progressão Desbloqueada!</span>
-            </div>
-            <p className="text-xs text-slate-200 leading-relaxed font-medium">
-              {session.userNotes}
-            </p>
-          </div>
-        )}
 
         {/* Perceived Effort Rating (RPE 1-10) */}
         <div>

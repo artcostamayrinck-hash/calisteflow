@@ -332,7 +332,7 @@ export interface AdaptiveProgressionSuggestion {
   dismissed?: boolean;
 }
 
-export * from './gamification';
+export * from './progression';
 
 
 export type WorkoutBlockType = 'warmup' | 'main' | 'isometric_core' | 'cooldown';

@@ -1,4 +1,4 @@
-import type { SkillNode, SkillCategory } from '../types/gamification';
+import type { SkillNode, SkillCategory } from '../types/progression';
 
 export const SKILL_CATEGORIES_CONFIG: Record<
   SkillCategory,

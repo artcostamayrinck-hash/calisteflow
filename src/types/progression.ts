@@ -1,7 +1,7 @@
 import type { ExerciseDifficulty, FitnessGoal, MuscleGroup } from './index';
 
 // ==========================================
-// 1. ÁRVORE DE HABILIDADES (SKILL TREE)
+// 1. PROGRESSÃO TÉCNICA (HABILIDADES)
 // ==========================================
 
 export type SkillCategory =
@@ -14,20 +14,22 @@ export type SkillCategory =
   | 'estaticos'
   | 'explosivos';
 
-export interface SkillPrerequisite {
+export interface TechnicalPrerequisite {
   skillId?: string;
   name: string;
   benchmarkText: string;
+  exerciseId?: string;
   requiredValue?: string;
 }
 
-export interface SkillProgressionStep {
+export interface TechnicalProgressionStep {
   id: string;
   stepNumber: number;
   title: string;
-  targetMetric: string; // Ex: "3x 20s" ou "5 reps controladas"
+  targetMetric: string; // Ex: "3 séries de 20s" ou "5 repetições controladas"
   exerciseId?: string;
   description: string;
+  technicalCue?: string;
 }
 
 export interface AuxiliaryExerciseRef {
@@ -42,27 +44,28 @@ export interface CommonMistakeRef {
   correction: string;
 }
 
-export interface SkillNode {
+export interface TechnicalSkill {
   id: string;
   name: string;
   category: SkillCategory;
   difficulty: ExerciseDifficulty;
   description: string;
-  exerciseId: string; // Mapeado no catálogo de 208 exercícios do CalisteFlow
-  prerequisites: SkillPrerequisite[];
-  progressionSteps: SkillProgressionStep[];
+  exerciseId: string;
+  prerequisites: TechnicalPrerequisite[];
+  progressionSteps: TechnicalProgressionStep[];
   auxiliaryExercises: AuxiliaryExerciseRef[];
-  evolutionCriteria: string; // Critério objetivo para considerar a skill dominada
+  evolutionCriteria: string;
   commonMistakes: CommonMistakeRef[];
-  icon: string; // Emoji representativo
-  tier: 1 | 2 | 3 | 4; // 1: Fundamento, 2: Intermediário, 3: Avançado, 4: Lendário
+  levelStage?: 'Fundamento' | 'Intermediário' | 'Avançado' | 'Master';
+  tier?: 1 | 2 | 3 | 4;
+  icon?: string;
 }
 
-export type SkillMasteryStatus = 'locked' | 'in_progress' | 'mastered';
+export type SkillProficiencyStatus = 'em_desenvolvimento' | 'dominado' | 'planejado';
 
 export interface UserSkillProgress {
   skillId: string;
-  status: SkillMasteryStatus;
+  status: SkillProficiencyStatus;
   currentStepIndex: number;
   startedAt?: string;
   masteredAt?: string;
@@ -70,8 +73,14 @@ export interface UserSkillProgress {
   lastTrainedAt?: string;
 }
 
+// Backwards-compatible aliases for legacy imports
+export type SkillNode = TechnicalSkill;
+export type SkillPrerequisite = TechnicalPrerequisite;
+export type SkillProgressionStep = TechnicalProgressionStep;
+export type SkillMasteryStatus = SkillProficiencyStatus | 'locked' | 'in_progress' | 'mastered';
+
 // ==========================================
-// 2. PROGRAMAS ESTRUTURADOS
+// 2. PROGRAMAS DE TREINAMENTO ESTRUTURADOS
 // ==========================================
 
 export interface ProgramExercisePrescription {
@@ -85,7 +94,7 @@ export interface ProgramExercisePrescription {
 export interface ProgramSession {
   id: string;
   sessionNumber: number;
-  dayLabel: string; // Ex: "Segunda - Dia 1"
+  dayLabel: string;
   title: string;
   focus: string;
   estimatedMinutes: number;
@@ -112,8 +121,8 @@ export interface StructuredProgram {
   presentation: string;
   objective: string;
   completionCriteria: string[];
-  bannerGradient: string;
-  icon: string;
+  bannerGradient?: string;
+  icon?: string;
   weeks: ProgramWeek[];
 }
 
@@ -126,7 +135,7 @@ export interface UserProgramEnrollment {
   pausedAt?: string;
   completedAt?: string;
   currentWeek: number;
-  completedSessionIds: string[]; // Ex: ["w1_s1", "w1_s2"]
+  completedSessionIds: string[];
   sessionLogs: {
     sessionId: string;
     completedAt: string;
@@ -135,102 +144,51 @@ export interface UserProgramEnrollment {
 }
 
 // ==========================================
-// 3. SISTEMA DE CONQUISTAS (ACHIEVEMENTS)
+// 3. OBJETIVOS REAIS DE TREINAMENTO
 // ==========================================
 
-export type AchievementCategory =
-  | 'treino'
-  | 'forca'
-  | 'habilidade'
-  | 'consistencia'
-  | 'mobilidade';
+export type GoalCategory = 'repeticoes' | 'tempo_isometria' | 'habilidade' | 'frequencia';
 
-export interface Achievement {
+export interface TrainingGoal {
   id: string;
   title: string;
   description: string;
-  category: AchievementCategory;
-  icon: string;
-  badgeColor: string;
-  criterionText: string;
-  xpReward: number;
-  unlocked: boolean;
-  unlockedAt?: string;
-  progressPercent: number;
-  currentValue?: number;
-  targetValue?: number;
-}
-
-// ==========================================
-// 4. SISTEMA MULTIDIMENSIONAL DE NÍVEIS
-// ==========================================
-
-export interface UserGamificationProfile {
-  totalXp: number;
-  level: number;
-  levelTitle: string;
-  xpInCurrentLevel: number;
-  xpForNextLevel: number;
-  progressToNextLevelPct: number;
-  
-  // 5 Pilares de Desenvolvimento Separados
-  pillars: {
-    experience: {
-      level: number;
-      label: string;
-      totalWorkouts: number;
-      totalMinutes: number;
-    };
-    strength: {
-      score: number; // 0 - 100
-      label: string;
-      evaluatedPrsCount: number;
-    };
-    skills: {
-      masteredCount: number;
-      totalSkills: number;
-      masteredIds: string[];
-    };
-    consistency: {
-      currentStreakDays: number;
-      bestStreakDays: number;
-      weeklyAdherencePct: number;
-    };
-    records: {
-      totalPrs: number;
-      recentPrsCount30d: number;
-    };
-  };
-}
-
-// ==========================================
-// 5. DESAFIOS (CHALLENGES)
-// ==========================================
-
-export type ChallengeType = 'daily' | 'weekly' | 'monthly' | 'custom';
-
-export interface Challenge {
-  id: string;
-  type: ChallengeType;
-  title: string;
-  description: string;
-  rewardXp: number;
-  target: number;
-  current: number;
-  unit: string;
+  category: GoalCategory;
+  targetValue: number;
+  currentValue: number;
+  unit: string; // 'reps' | 'seg' | 'dias' | 'etapas'
+  targetDate?: string;
+  exerciseId?: string;
+  skillId?: string;
   completed: boolean;
-  joined: boolean;
-  joinedAt?: string;
+  createdAt: string;
   completedAt?: string;
-  expiresAt: string;
-  restDaySafeNotice: string; // Aviso ético de segurança/descanso
+  notes?: string;
 }
 
 // ==========================================
-// 6. RELATÓRIOS DE EVOLUÇÃO
+// 4. PERFIL DE DESEMPENHO ATLÉTICO
 // ==========================================
 
-export interface EvolutionReport {
+export interface PerformanceProfile {
+  totalWorkouts: number;
+  totalTrainingMinutes: number;
+  totalSetsCompleted: number;
+  totalRepsCompleted: number;
+  totalPrsRecorded: number;
+  weeklyConsistencyPct: number;
+  activeGoalsCount: number;
+  completedGoalsCount: number;
+  masteredSkillsCount: number;
+  totalSkillsCount: number;
+  enrolledProgramTitle?: string;
+}
+
+// ==========================================
+// 5. RELATÓRIOS DE DESEMPENHO FÍSICO
+// ==========================================
+
+export interface PerformanceReport {
   periodType: 'weekly' | 'monthly';
   startDate: string;
   endDate: string;
@@ -240,9 +198,8 @@ export interface EvolutionReport {
   adherencePercentage: number;
   prsBrokenCount: number;
   prsList: { exerciseName: string; valueText: string; date: string }[];
-  skillsProgressedCount: number;
+  technicalStepsAdvanced: number;
   programsSessionsCompleted: number;
-  muscleVolumeSummary: Record<MuscleGroup, number>; // total de séries por grupo
-  highlightMessage: string;
+  muscleVolumeSummary: Record<MuscleGroup, number>; // Séries por grupo muscular
+  analyticalSummary: string;
 }
-

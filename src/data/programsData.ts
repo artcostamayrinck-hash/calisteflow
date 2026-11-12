@@ -1,4 +1,4 @@
-import type { StructuredProgram } from '../types/gamification';
+import type { StructuredProgram } from '../types/progression';
 
 export const STRUCTURED_PROGRAMS: StructuredProgram[] = [
   // ========================================================

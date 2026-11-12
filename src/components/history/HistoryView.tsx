@@ -8,7 +8,6 @@ import {
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import {
-  Trophy,
   Clock,
   Flame,
   CheckCircle2,
@@ -250,7 +249,7 @@ export const HistoryView = ({
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-2.5 tracking-tight">
-              <Trophy className="w-7 h-7 text-amber-400" />
+              <TrendingUp className="w-7 h-7 text-emerald-400" />
               Histórico & Progresso
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed font-medium">
@@ -351,7 +350,7 @@ export const HistoryView = ({
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Trophy className="w-3.5 h-3.5" />
+          <Award className="w-3.5 h-3.5" />
           <span>Recordes (PRs) ({Object.keys(personalRecords).length})</span>
         </button>
 
@@ -383,8 +382,8 @@ export const HistoryView = ({
             {/* Streak */}
             <div className="glass-card border border-amber-500/25 rounded-3xl p-5 flex flex-col justify-between shadow-xl glow-amber">
               <div className="flex items-center justify-between text-amber-400 mb-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Streak Ativo</span>
-                <Flame className="w-5 h-5 fill-current animate-bounce" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dias Consecutivos</span>
+                <Flame className="w-5 h-5 fill-current" />
               </div>
               <div>
                 <div className="text-3xl font-black text-amber-300 font-mono tracking-tight">
@@ -398,7 +397,7 @@ export const HistoryView = ({
             <div className="glass-card border border-emerald-500/20 rounded-3xl p-5 flex flex-col justify-between shadow-xl glow-emerald">
               <div className="flex items-center justify-between text-emerald-400 mb-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Treinos</span>
-                <Trophy className="w-5 h-5" />
+                <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
                 <div className="text-3xl font-black text-slate-100 font-mono tracking-tight">{stats.totalWorkouts}</div>
@@ -770,7 +769,7 @@ export const HistoryView = ({
         <div className="space-y-4 animate-in fade-in duration-150">
           <div className="glass-card rounded-3xl p-5 border border-amber-500/30 bg-amber-500/5 space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-100 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-400" />
+              <Award className="w-5 h-5 text-amber-400" />
               Quadro de Recordes Pessoais (PRs)
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -801,7 +800,7 @@ export const HistoryView = ({
                         </h4>
                       </div>
                       <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center shrink-0">
-                        <Trophy className="w-4 h-4" />
+                        <Award className="w-4 h-4" />
                       </div>
                     </div>
 
@@ -836,7 +835,7 @@ export const HistoryView = ({
           ) : (
             <div className="p-10 text-center glass-card rounded-3xl border border-white/10 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto glow-amber">
-                <Trophy className="w-7 h-7" />
+                <Award className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-100">
                 Nenhum recorde registrado ainda

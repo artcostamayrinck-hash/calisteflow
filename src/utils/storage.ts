@@ -807,8 +807,7 @@ export interface FullBackupBundle {
   skillTreeProgress?: Record<string, SkillStatus>;
   skillsProgressV2?: Record<string, unknown>;
   programsEnrollments?: unknown[];
-  achievementsCache?: Record<string, unknown>;
-  challenges?: unknown[];
+  trainingGoals?: unknown[];
   settings?: AppSettings;
 }
 
@@ -855,17 +854,9 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
         return undefined;
       }
     })(),
-    achievementsCache: (() => {
+    trainingGoals: (() => {
       try {
-        const raw = localStorage.getItem('calistheflow_achievements_v1');
-        return raw ? JSON.parse(raw) : undefined;
-      } catch {
-        return undefined;
-      }
-    })(),
-    challenges: (() => {
-      try {
-        const raw = localStorage.getItem('calistheflow_challenges_v1');
+        const raw = localStorage.getItem('calistheflow_training_goals_v1');
         return raw ? JSON.parse(raw) : undefined;
       } catch {
         return undefined;
@@ -1024,11 +1015,8 @@ export const importFullBackupBundle = (
     if (Array.isArray(bundle.programsEnrollments)) {
       localStorage.setItem('calistheflow_programs_enrollments_v1', JSON.stringify(bundle.programsEnrollments));
     }
-    if (bundle.achievementsCache && typeof bundle.achievementsCache === 'object') {
-      localStorage.setItem('calistheflow_achievements_v1', JSON.stringify(bundle.achievementsCache));
-    }
-    if (Array.isArray(bundle.challenges)) {
-      localStorage.setItem('calistheflow_challenges_v1', JSON.stringify(bundle.challenges));
+    if (Array.isArray(bundle.trainingGoals)) {
+      localStorage.setItem('calistheflow_training_goals_v1', JSON.stringify(bundle.trainingGoals));
     }
 
     // 11. Configurações do App

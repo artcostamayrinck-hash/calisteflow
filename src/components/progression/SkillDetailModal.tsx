@@ -1,5 +1,5 @@
 import React from 'react';
-import type { SkillNode, UserSkillProgress, SkillMasteryStatus } from '../../types/gamification';
+import type { TechnicalSkill, UserSkillProgress, SkillProficiencyStatus } from '../../types/progression';
 import { getExerciseById, EXERCISES_DATABASE } from '../../data/exercisesData';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { soundManager } from '../../utils/audio';
@@ -8,21 +8,20 @@ import {
   X,
   CheckCircle2,
   Clock,
-  Lock,
-  ChevronRight,
   ShieldAlert,
-  Sparkles,
   AlertTriangle,
   Flame,
   Check,
+  TrendingUp,
+  ArrowRight,
 } from 'lucide-react';
 
 interface SkillDetailModalProps {
-  skill: SkillNode;
+  skill: TechnicalSkill;
   userProgress?: UserSkillProgress;
   allSkillsProgress: Record<string, UserSkillProgress>;
   onClose: () => void;
-  onUpdateStatus: (skillId: string, status: SkillMasteryStatus, stepIndex?: number) => void;
+  onUpdateStatus: (skillId: string, status: SkillProficiencyStatus, stepIndex?: number) => void;
   onOpenExercise?: (exerciseId: string) => void;
 }
 
@@ -36,12 +35,39 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
 }) => {
   useBodyScrollLock(true, onClose);
 
-  const status = userProgress?.status || 'locked';
+  const rawStatus = userProgress?.status as string | undefined;
+  const normalizedStatus: SkillProficiencyStatus =
+    rawStatus === 'mastered' || rawStatus === 'dominado'
+      ? 'dominado'
+      : rawStatus === 'in_progress' || rawStatus === 'em_desenvolvimento'
+      ? 'em_desenvolvimento'
+      : 'planejado';
+
+  const currentStep = userProgress?.currentStepIndex || 0;
   const exerciseData = getExerciseById(skill.exerciseId) || EXERCISES_DATABASE.find(e => e.id === skill.exerciseId);
 
-  const handleSetStatus = (newStatus: SkillMasteryStatus) => {
+  const stageLabel =
+    skill.levelStage ||
+    (skill.tier === 1
+      ? 'Fundamento'
+      : skill.tier === 2
+      ? 'Intermediário'
+      : skill.tier === 3
+      ? 'Avançado'
+      : 'Master');
+
+  const handleSetStatus = (newStatus: SkillProficiencyStatus, stepIndex = currentStep) => {
     soundManager.triggerHaptic([30]);
-    onUpdateStatus(skill.id, newStatus, userProgress?.currentStepIndex || 0);
+    onUpdateStatus(skill.id, newStatus, stepIndex);
+  };
+
+  const handleAdvanceStep = (stepIdx: number) => {
+    soundManager.triggerHaptic([25]);
+    onUpdateStatus(
+      skill.id,
+      normalizedStatus === 'planejado' ? 'em_desenvolvimento' : normalizedStatus,
+      stepIdx
+    );
   };
 
   return (
@@ -59,13 +85,13 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/40 flex items-center justify-center text-2xl shrink-0 shadow-md">
-              {skill.icon}
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-teal-500/20 border border-cyan-500/40 flex items-center justify-center text-2xl shrink-0 shadow-md">
+              {skill.icon || '🤸'}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
-                  Tier {skill.tier} • {skill.difficulty}
+                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-full border border-cyan-500/30">
+                  {stageLabel} • {skill.difficulty}
                 </span>
               </div>
               <h2 id="skill-detail-title" className="text-base sm:text-lg font-black text-slate-100 mt-0.5">
@@ -91,7 +117,7 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
                 <ExerciseMedia exercise={exerciseData} className="w-full h-full object-contain" />
               </div>
               <div className="p-3 bg-white/[0.02] border-t border-white/5 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Demonstração anatômica do movimento</span>
+                <span className="text-slate-400">Demonstração biomecânica oficial</span>
                 {onOpenExercise && (
                   <button
                     type="button"
@@ -99,9 +125,10 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
                       soundManager.triggerHaptic([20]);
                       onOpenExercise(skill.exerciseId);
                     }}
-                    className="text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1 active:scale-95 transition cursor-pointer"
+                    className="font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition"
                   >
-                    Ver na biblioteca <ChevronRight className="w-3.5 h-3.5" />
+                    <span>Ver no Catálogo</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -109,34 +136,37 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
           )}
 
           {/* Description */}
-          <div className="glass-card p-4 rounded-2xl border border-white/10">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-1">
-              Sobre a Habilidade
+          <div className="space-y-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+              Sobre este Movimento
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium">
               {skill.description}
             </p>
           </div>
 
-          {/* Evolution Criteria (Regra de Ouro da Maestria) */}
-          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
-            <div className="flex items-center gap-2 text-emerald-400 font-black text-xs uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" /> Critério de Domínio (Maestria)
+          {/* Technical Evolution Criteria */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-slate-900/40 to-teal-500/10 border border-emerald-500/30 space-y-1.5">
+            <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
+              <TrendingUp className="w-4 h-4" />
+              <span>Critério Objetivo de Maestria</span>
             </div>
-            <p className="text-xs text-emerald-200/90 leading-relaxed font-semibold">
+            <p className="text-xs text-slate-200 leading-relaxed font-semibold">
               {skill.evolutionCriteria}
             </p>
           </div>
 
-          {/* Prerequisites Checklist */}
+          {/* Technical Prerequisites */}
           {skill.prerequisites.length > 0 && (
             <div className="space-y-2.5">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-cyan-400" /> Pré-Requisitos Recomendados
+                <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" /> Pré-Requisitos Técnicos Sugeridos
               </h3>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="space-y-2">
                 {skill.prerequisites.map((req, idx) => {
-                  const prereqMastered = req.skillId ? allSkillsProgress[req.skillId]?.status === 'mastered' : false;
+                  const prereqProgress = req.skillId ? allSkillsProgress[req.skillId] : undefined;
+                  const prereqMastered =
+                    prereqProgress?.status === 'dominado' || (prereqProgress?.status as string) === 'mastered';
                   return (
                     <div
                       key={idx}
@@ -173,28 +203,63 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
           {skill.progressionSteps.length > 0 && (
             <div className="space-y-2.5">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-amber-400" /> Escada de Progressões Passo a Passo
+                <Flame className="w-3.5 h-3.5 text-cyan-400" /> Roteiro de Progressões Passo a Passo
               </h3>
               <div className="space-y-2">
-                {skill.progressionSteps.map(step => (
-                  <div
-                    key={step.id}
-                    className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-1 hover:border-white/10 transition"
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center font-mono font-black text-xs">
-                          {step.stepNumber}
+                {skill.progressionSteps.map((step, idx) => {
+                  const isCurrent = currentStep === idx && normalizedStatus === 'em_desenvolvimento';
+                  const isCompleted = currentStep > idx || normalizedStatus === 'dominado';
+
+                  return (
+                    <div
+                      key={step.id}
+                      className={`p-3.5 rounded-2xl border transition space-y-1.5 ${
+                        isCurrent
+                          ? 'bg-cyan-500/10 border-cyan-500/40 shadow-md'
+                          : isCompleted
+                          ? 'bg-emerald-500/5 border-emerald-500/25'
+                          : 'bg-white/[0.02] border-white/5'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center font-mono font-black text-xs ${
+                              isCompleted
+                                ? 'bg-emerald-500 text-slate-950'
+                                : isCurrent
+                                ? 'bg-cyan-500 text-slate-950'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {isCompleted ? '✓' : step.stepNumber}
+                          </span>
+                          <h4 className="text-xs font-bold text-slate-100">{step.title}</h4>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-500/20">
+                          Alvo: {step.targetMetric}
                         </span>
-                        <h4 className="text-xs font-bold text-slate-100">{step.title}</h4>
                       </div>
-                      <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
-                        Alvo: {step.targetMetric}
-                      </span>
+                      <p className="text-[11px] text-slate-400 pl-8 leading-relaxed">{step.description}</p>
+                      {step.technicalCue && (
+                        <p className="text-[10px] text-cyan-200/90 pl-8 font-medium">
+                          <strong>Ponto técnico:</strong> {step.technicalCue}
+                        </p>
+                      )}
+                      <div className="pl-8 pt-1 flex items-center gap-2">
+                        {!isCompleted && (
+                          <button
+                            type="button"
+                            onClick={() => handleAdvanceStep(idx)}
+                            className="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition"
+                          >
+                            <span>{isCurrent ? 'Etapa Atual' : 'Focar nesta etapa'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-[11px] text-slate-400 pl-8">{step.description}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -203,7 +268,7 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
           {skill.auxiliaryExercises.length > 0 && (
             <div className="space-y-2.5">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Exercícios Auxiliares & Fortalecimento
+                Exercícios Auxiliares & Preparatórios
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {skill.auxiliaryExercises.map((aux, idx) => (
@@ -245,7 +310,7 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-200/90 leading-relaxed">
-              <strong>Aviso de Segurança:</strong> Movimentos estáticos e alavancas submetem tendões e ligamentos a alto torque. Respeite as pausas entre treinos e nunca force através de dor articular aguda.
+              <strong>Segurança Articular:</strong> Alavancas e isometrias transmitem torque elevado aos tendões e articulações. Respeite a recuperação neuromuscular e nunca treine através de dor articular pontual.
             </p>
           </div>
         </div>
@@ -253,36 +318,40 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
         {/* Footer Action Buttons */}
         <div className="p-4 sm:p-5 border-t border-white/10 bg-slate-950/80 flex items-center justify-between gap-3 shrink-0 flex-wrap">
           <div className="text-xs font-bold text-slate-300">
-            Status Atual:{' '}
+            Status:{' '}
             <span
-              className={`font-black uppercase tracking-wider px-2 py-0.5 rounded-full text-[10px] ml-1.5 ${
-                status === 'mastered'
+              className={`font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full text-[10px] ml-1.5 ${
+                normalizedStatus === 'dominado'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                  : status === 'in_progress'
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                  : normalizedStatus === 'em_desenvolvimento'
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                   : 'bg-white/10 text-slate-400'
               }`}
             >
-              {status === 'mastered' ? 'Dominado' : status === 'in_progress' ? 'Em Treino' : 'Bloqueado'}
+              {normalizedStatus === 'dominado'
+                ? 'Dominado'
+                : normalizedStatus === 'em_desenvolvimento'
+                ? 'Em Desenvolvimento'
+                : 'Planejado'}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            {status !== 'in_progress' && status !== 'mastered' && (
+            {normalizedStatus !== 'em_desenvolvimento' && normalizedStatus !== 'dominado' && (
               <button
                 type="button"
-                onClick={() => handleSetStatus('in_progress')}
-                className="py-2.5 px-4 rounded-xl bg-amber-500 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition cursor-pointer flex items-center gap-1.5"
+                onClick={() => handleSetStatus('em_desenvolvimento')}
+                className="py-2.5 px-4 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition cursor-pointer flex items-center gap-1.5"
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span>Marcar Em Treino</span>
+                <span>Iniciar Desenvolvimento</span>
               </button>
             )}
 
-            {status !== 'mastered' ? (
+            {normalizedStatus !== 'dominado' ? (
               <button
                 type="button"
-                onClick={() => handleSetStatus('mastered')}
+                onClick={() => handleSetStatus('dominado')}
                 className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition glow-emerald cursor-pointer flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -291,7 +360,7 @@ export const SkillDetailModal: React.FC<SkillDetailModalProps> = ({
             ) : (
               <button
                 type="button"
-                onClick={() => handleSetStatus('in_progress')}
+                onClick={() => handleSetStatus('em_desenvolvimento')}
                 className="py-2.5 px-3 rounded-xl bg-white/10 text-slate-300 font-bold text-xs hover:bg-white/20 active:scale-95 transition cursor-pointer"
               >
                 Reabrir Treino

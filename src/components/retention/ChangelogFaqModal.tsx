@@ -77,13 +77,13 @@ export const ChangelogFaqModal: React.FC<ChangelogFaqModalProps> = ({
     {
       version: 'v4.2.0',
       date: 'Novembro 2026',
-      title: 'Fase 4: Árvore de Habilidades, Conquistas & Gamificação',
+      title: 'Fase 4: Progressão Técnica, Metas & Desempenho Atlético',
       items: [
-        'Árvore de Skills com 8 categorias motoras e 22 progressões de maestria.',
+        'Roteiros de Habilidades com 8 categorias motoras e 22 progressões de maestria técnica sem bloqueios.',
         '6 programas estruturados multi-semanas com execução integrada no WorkoutPlayer.',
-        '16 conquistas auditadas baseadas exclusivamente no histórico real.',
-        'Perfil multidimensional em 5 pilares (XP, Força, Skills, Consistência e Recordes).',
-        'Cartões visuais compartilháveis gerados no cliente em Canvas DPR 2x (4:5).',
+        'Módulo de Objetivos Pessoais com metas mensuráveis de reps, isometria e consistência.',
+        'Relatórios Semanais e Mensais com volume de séries por grupo muscular e análise de adesão.',
+        'Plataforma 100% profissional, focada em desenvolvimento corporal sério e biomecânica.',
       ],
     },
     {

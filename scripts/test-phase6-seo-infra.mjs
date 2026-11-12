@@ -128,7 +128,7 @@ const storagePath = path.join(ROOT_DIR, 'src/utils/storage.ts');
 const storageContent = fs.readFileSync(storagePath, 'utf8');
 assert(storageContent.includes('skillsProgressV2'), 'Backup deve incluir progresso de skills da Fase 4');
 assert(storageContent.includes('programsEnrollments'), 'Backup deve incluir matrículas de programas');
-assert(storageContent.includes('achievementsCache'), 'Backup deve incluir cache de conquistas');
+assert(storageContent.includes('trainingGoals'), 'Backup deve incluir metas de treinamento da Fase 4');
 assert(storageContent.includes('existingStartTimes'), 'Restauração de histórico deve possuir deduplicação por ID e startTime');
 assert(storageContent.includes('currentTitles'), 'Restauração de rotinas deve possuir deduplicação por título');
 console.log('  ✓ Bundle completo de backup e rotinas de deduplicação validadas.');

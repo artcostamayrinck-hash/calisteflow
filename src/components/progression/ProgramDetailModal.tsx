@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { StructuredProgram, UserProgramEnrollment, ProgramSession } from '../../types/gamification';
+import type { StructuredProgram, UserProgramEnrollment, ProgramSession } from '../../types/progression';
 import type { Routine, RoutineExercise } from '../../types';
 import { getExerciseById, EXERCISES_DATABASE } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';

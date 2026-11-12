@@ -1,4 +1,4 @@
-import { Dumbbell, BookOpen, Trophy, Play, CalendarDays, Home } from 'lucide-react';
+import { Dumbbell, BookOpen, TrendingUp, Play, CalendarDays, Home } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 
 export type NavTab = 'home' | 'routines' | 'planner' | 'exercises' | 'history';
@@ -127,7 +127,7 @@ export const BottomNav = ({
               : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
           }`}
         >
-          <Trophy className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'history' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
+          <TrendingUp className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'history' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
           <span className="text-[10px] tracking-wide">Progresso</span>
           {activeTab === 'history' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />

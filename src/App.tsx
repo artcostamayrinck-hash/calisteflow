@@ -15,7 +15,7 @@ import {
   clearActiveWorkoutBackup,
   syncHistoryFromIndexedDB,
 } from './utils/storage';
-import { completeProgramSession } from './utils/gamificationStorage';
+import { completeProgramSession } from './utils/progressionStorage';
 import { idbStorage } from './utils/indexedDb';
 import { trackEvent } from './utils/analytics';
 import { HomeView } from './components/home/HomeView';

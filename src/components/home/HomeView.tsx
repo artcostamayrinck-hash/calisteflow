@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
 import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords } from '../../utils/storage';
-import { calculateUserGamificationProfile } from '../../utils/gamificationStorage';
+import { calculatePerformanceProfile } from '../../utils/progressionStorage';
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, prefersReducedMotion } from '../../utils/appSettings';
 import type { AppSettings } from '../../utils/appSettings';
@@ -143,9 +143,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [biomechanicsHubTab, setBiomechanicsHubTab] = useState<BiomechanicsHubTab>('muscle_map');
   const [selectedMuscleForHub] = useState<MuscleGroup | null>(null);
 
-  // Fase 4: Perfil de Gamificação (Níveis, XP, Conquistas)
-  const userGamifProfile = useMemo(
-    () => calculateUserGamificationProfile(history, stats, getPersonalRecords()),
+  // Fase 4: Perfil de Desempenho Atlético & Progressão Técnica
+  const performanceProfile = useMemo(
+    () => calculatePerformanceProfile(history, stats, getPersonalRecords()),
     [history, stats]
   );
 
@@ -303,15 +303,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     soundManager.triggerHaptic([20]);
                     setShowSkillTree(true);
                   }}
-                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 transition cursor-pointer active:scale-95"
-                  aria-label="Ver nível e conquistas"
+                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 transition cursor-pointer active:scale-95"
+                  aria-label="Ver progresso técnico e objetivos"
                 >
-                  <span className="w-4 h-4 rounded-md bg-purple-500 text-white font-black text-[10px] flex items-center justify-center">
-                    {userGamifProfile.level}
+                  <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="text-[11px] font-bold text-slate-200">
+                    {performanceProfile.totalWorkouts} {performanceProfile.totalWorkouts === 1 ? 'treino' : 'treinos'}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-200">{userGamifProfile.levelTitle}</span>
-                  <span className="text-[10px] font-mono text-purple-400 font-bold">• {userGamifProfile.totalXp} XP</span>
-                  <ChevronRight className="w-3 h-3 text-purple-400" />
+                  <span className="text-[10px] font-mono text-cyan-400 font-bold">• {performanceProfile.masteredSkillsCount} skills dominadas</span>
+                  <ChevronRight className="w-3 h-3 text-cyan-400" />
                 </button>
               </div>
             </div>
@@ -1092,20 +1092,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
               soundManager.triggerHaptic([30]);
               setShowSkillTree(true);
             }}
-            className="p-4 rounded-3xl glass-card border border-purple-500/20 hover:border-purple-500/40 bg-purple-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98"
+            className="p-4 rounded-3xl glass-card border border-cyan-500/20 hover:border-cyan-500/40 bg-cyan-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98"
           >
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
-              <Sparkles className="w-5 h-5 stroke-[2.5]" />
+            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+              <TrendingUp className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-purple-400 block">
-                Evolução & Gamificação
+              <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-400 block">
+                Progressão & Metas
               </span>
               <p className="font-bold text-xs sm:text-sm text-slate-100 mt-0.5">
-                Árvore de Skills & Conquistas
+                Roteiro Técnico & Objetivos
               </p>
               <p className="text-[10px] text-slate-400 mt-1">
-                8 categorias de skills, programas e desafios
+                Habilidades, programas guiados e metas de treino
               </p>
             </div>
           </button>
