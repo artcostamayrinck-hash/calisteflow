@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
-import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords, getStoredUserProfile } from '../../utils/storage';
+import {
+  convertDayPlanToRoutine,
+  getActiveWorkoutBackup,
+  clearActiveWorkoutBackup,
+  getPersonalRecords,
+  getStoredUserProfile,
+  getFrozenRestDates,
+  toggleFrozenRestDate,
+  calculateStats,
+} from '../../utils/storage';
 import { calculatePerformanceProfile } from '../../utils/progressionStorage';
 import { soundManager } from '../../utils/audio';
 import { speechVoice } from '../../utils/speechVoice';
@@ -41,6 +50,7 @@ import {
   Wand2,
   Sliders,
   Bell,
+  Snowflake,
 } from 'lucide-react';
 import { GuidedJourneyCard } from '../retention/GuidedJourneyCard';
 import { ThemeSelector } from '../layout/ThemeSelector';
@@ -219,19 +229,65 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return null;
   })();
 
-  // Weekly stats derived from weeklyPlan
+  const [frozenDates, setFrozenDates] = useState<string[]>(() => getFrozenRestDates());
+  const liveStats = useMemo(
+    () => calculateStats(history, weeklyPlan),
+    [history, weeklyPlan, frozenDates]
+  );
+
+  const toLocalDateStr = (d: Date): string =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  const todayDateStr = toLocalDateStr(new Date());
+  const isTodayFrozen = frozenDates.includes(todayDateStr);
+
+  // Weekly stats derived strictly from real workout history (Mon..Sun of current week)
   const totalActiveDays = weeklyPlan.days.filter(d => d.isActive).length;
-  const completedThisWeek = (() => {
-    // Compare history sessions to this week's start (Monday)
+  const { completedThisWeek, trainedWeekDaysSet, frozenWeekDaysSet } = useMemo(() => {
     const now = new Date();
     const dayOfWeek = now.getDay();
     const mondayOffset = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
     const monday = new Date(now);
     monday.setDate(now.getDate() - mondayOffset);
     monday.setHours(0, 0, 0, 0);
-    // We don't have history here, use streak as approximation
-    return Math.min(stats.currentStreakDays, totalActiveDays);
-  })();
+
+    const weekDateToDow = new Map<string, number>();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      weekDateToDow.set(toLocalDateStr(d), d.getDay());
+    }
+
+    const trainedDows = new Set<number>();
+    let weekSessions = 0;
+    history.forEach(s => {
+      const sessionDate = new Date(s.endTime || s.startTime);
+      if (sessionDate.getTime() >= monday.getTime()) {
+        weekSessions++;
+        const key = toLocalDateStr(sessionDate);
+        const dow = weekDateToDow.get(key);
+        if (dow !== undefined) trainedDows.add(dow);
+      }
+    });
+
+    const frozenDows = new Set<number>();
+    frozenDates.forEach(fKey => {
+      const dow = weekDateToDow.get(fKey);
+      if (dow !== undefined) frozenDows.add(dow);
+    });
+
+    return {
+      completedThisWeek: weekSessions,
+      trainedWeekDaysSet: trainedDows,
+      frozenWeekDaysSet: frozenDows,
+    };
+  }, [history, frozenDates]);
+
+  const handleToggleFreezeToday = () => {
+    soundManager.triggerHaptic([20]);
+    const next = toggleFrozenRestDate(todayDateStr);
+    setFrozenDates(next);
+  };
 
   // Trigger a subtle record pulse when stats are great
   useEffect(() => {
@@ -801,23 +857,33 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               </div>
               <p className="text-[11px] text-slate-300 leading-relaxed">
-                Deseja reagendar e realizar a rotina de ontem hoje para não quebrar seu ritmo?
+                Pausas fazem parte da evolução! Você pode encaixar o treino ontem hoje, adaptar para 10 min ou congelar o descanso sem punição no seu streak.
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     soundManager.triggerHaptic([35]);
                     onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
                   }}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md glow-amber active:scale-95 transition"
+                  className="flex-1 min-h-[48px] py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md glow-amber active:scale-95 transition"
                 >
-                  Fazer Treino de Ontem Agora
+                  Fazer Treino de Ontem Hoje
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleFreezeToday();
+                    setDismissedReschedule(true);
+                  }}
+                  className="min-h-[48px] py-2.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-bold text-xs active:scale-95 transition flex items-center gap-1"
+                >
+                  <Snowflake className="w-3.5 h-3.5" /> Congelar Descanso
                 </button>
                 <button
                   type="button"
                   onClick={() => setDismissedReschedule(true)}
-                  className="py-2.5 px-3 rounded-xl bg-white/5 text-slate-400 hover:text-white font-bold text-xs active:scale-95 transition"
+                  className="min-h-[48px] py-2.5 px-3 rounded-xl bg-white/5 text-slate-300 hover:text-white font-bold text-xs active:scale-95 transition"
                 >
                   Dispensar
                 </button>
@@ -1065,10 +1131,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </button>
       </div>
 
-      {/* ── GUIDED JOURNEY & RETENTION MILESTONES (G2) ── */}
+          {/* Guided Journey Card uses liveStats */}
       {dashboardConfig.weeklyGoals && (
         <GuidedJourneyCard
-          stats={stats}
+          stats={liveStats}
           history={history}
           onStartQuickWorkout={handleStartQuickWorkout}
           onNavigateToExercises={() => onNavigateTo('exercises')}
@@ -1078,46 +1144,71 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* ── WEEKLY OVERVIEW ── */}
       {dashboardConfig.weekSummary && (
         <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
-          <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
+          <div className={`flex items-center justify-between gap-2 ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Calendar className="w-4 h-4 text-teal-400" />
               Semana Atual
             </h2>
-            <button
-              onClick={() => onNavigateTo('planner')}
-              className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition"
-            >
-              Ver plano <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleFreezeToday}
+                aria-pressed={isTodayFrozen}
+                title="Congelar hoje como dia de descanso sem quebrar seu streak"
+                className={`min-h-[48px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border transition active:scale-95 ${
+                  isTodayFrozen
+                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/40'
+                    : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
+                }`}
+              >
+                <Snowflake className="w-3.5 h-3.5 text-cyan-400" />
+                <span>{isTodayFrozen ? 'Hoje Congelado' : 'Congelar Dia'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTo('planner')}
+                className="min-h-[48px] px-2.5 text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition"
+              >
+                Ver plano <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Day pills */}
           <div className="grid grid-cols-7 gap-1">
             {weeklyPlan.days.map(d => {
               const isToday = d.dayOfWeek === todayDayNum;
-              const done = false; // future: integrate actual history per day
+              const done = trainedWeekDaysSet.has(d.dayOfWeek);
+              const frozen = frozenWeekDaysSet.has(d.dayOfWeek);
               return (
                 <div
                   key={d.dayOfWeek}
-                  className={`flex flex-col items-center gap-1 py-2 rounded-xl transition ${isToday
-                      ? 'bg-emerald-500/20 border border-emerald-500/50'
-                      : 'border border-white/5'
+                  title={`${d.dayName}: ${done ? 'Treino concluído' : frozen ? 'Descanso congelado' : d.isActive ? 'Treino planejado' : 'Descanso programado'}`}
+                  className={`flex flex-col items-center gap-1 py-2 rounded-xl transition ${done
+                      ? 'bg-emerald-500/15 border border-emerald-500/40'
+                      : frozen
+                        ? 'bg-cyan-500/15 border border-cyan-500/40'
+                        : isToday
+                          ? 'bg-emerald-500/20 border border-emerald-500/50'
+                          : 'border border-white/5'
                     }`}
                 >
                   <span
-                    className={`text-[10px] font-black uppercase ${isToday ? 'text-emerald-400' : 'text-slate-500'
+                    className={`text-[10px] font-black uppercase ${done ? 'text-emerald-300' : frozen ? 'text-cyan-300' : isToday ? 'text-emerald-400' : 'text-slate-400'
                       }`}
                   >
                     {d.shortName}
                   </span>
                   <div
-                    className={`w-3 h-3 rounded-full ${done
-                        ? 'bg-emerald-400'
-                        : d.isActive
-                          ? isToday
-                            ? 'bg-emerald-400 animate-pulse'
-                            : 'bg-emerald-500/40'
-                          : 'bg-white/10'
+                    className={`w-3 h-3 rounded-full flex items-center justify-center ${done
+                        ? 'bg-emerald-400 text-slate-950'
+                        : frozen
+                          ? 'bg-cyan-400'
+                          : d.isActive
+                            ? isToday
+                              ? 'bg-emerald-400 animate-pulse'
+                              : 'bg-emerald-500/40'
+                            : 'bg-white/10'
                       }`}
                   />
                 </div>
@@ -1130,19 +1221,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {[
               {
                 icon: <Flame className="w-4 h-4 text-amber-400" />,
-                value: stats.currentStreakDays,
-                label: 'dias streak',
-                highlight: stats.currentStreakDays >= 7,
+                value: `${liveStats.currentStreakDays}d`,
+                label: `melhor: ${liveStats.bestStreakDays ?? liveStats.currentStreakDays}d`,
+                highlight: liveStats.currentStreakDays >= 7,
               },
               {
                 icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />,
-                value: `${completedThisWeek}/${totalActiveDays}`,
-                label: 'treinos',
-                highlight: false,
+                value: `${completedThisWeek}/${Math.max(1, totalActiveDays)}`,
+                label: 'meta semana',
+                highlight: completedThisWeek >= Math.max(1, totalActiveDays),
               },
               {
                 icon: <Clock className="w-4 h-4 text-teal-400" />,
-                value: fmtMinSec(stats.totalMinutes * 60),
+                value: fmtMinSec(liveStats.totalMinutes * 60),
                 label: 'tempo total',
                 highlight: false,
               },
@@ -1160,7 +1251,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 >
                   {s.value}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium">{s.label}</span>
+                <span className="text-[10px] text-slate-300 font-medium">{s.label}</span>
               </div>
             ))}
           </div>
@@ -1190,7 +1281,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
             <button
               onClick={() => onNavigateTo('planner')}
-              className="p-2.5 rounded-xl glass-card border border-white/10 text-slate-400 hover:text-white active:scale-90 transition shrink-0"
+              className="min-w-[48px] min-h-[48px] p-2.5 rounded-xl glass-card border border-white/10 text-slate-300 hover:text-white active:scale-90 transition shrink-0 flex items-center justify-center"
               aria-label="Ver plano semanal"
             >
               <Calendar className="w-4 h-4" />

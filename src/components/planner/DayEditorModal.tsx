@@ -12,6 +12,7 @@ import { FOCUS_LABELS, generateDayWorkout } from '../../utils/workoutGenerator';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { soundManager } from '../../utils/audio';
+import { getStoredUserProfile } from '../../utils/storage';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import {
   X,
@@ -59,15 +60,25 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
     toggleFocus(muscle as BodyFocus);
   };
 
-  // Regenerate exercises while keeping locked ones
+  // Regenerate exercises while keeping locked ones (uses active user profile settings)
   const handleRegenerate = () => {
     soundManager.triggerHaptic([35]);
+    const profile = getStoredUserProfile();
+    const resolvedLevel =
+      profile?.level === 'Nunca treinei'
+        ? 'Iniciante'
+        : profile?.level || 'Intermediário';
+    const resolvedEquipments =
+      profile?.equipments && profile.equipments.length > 0
+        ? profile.equipments
+        : (['nenhum', 'barra', 'paralelas'] as const);
     const regenerated = generateDayWorkout({
       focuses: focuses.length > 0 ? focuses : ['full_body'],
       targetDurationMinutes,
       goal,
-      userLevel: 'Intermediário',
-      equipments: ['nenhum', 'barra', 'paralelas'],
+      userLevel: resolvedLevel,
+      equipments: [...resolvedEquipments],
+      limitations: profile?.limitations,
       existingBlocks: blocks,
     });
     setBlocks(regenerated);
@@ -474,14 +485,14 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-2xl glass-card text-slate-300 hover:text-white text-xs font-bold transition"
+            className="min-h-[48px] px-5 py-2.5 rounded-2xl glass-card text-slate-300 hover:text-white text-xs font-bold transition"
           >
             Cancelar
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition flex items-center gap-1.5 shadow-xl shadow-emerald-500/20 glow-emerald"
+            className="min-h-[48px] px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition flex items-center gap-1.5 shadow-xl shadow-emerald-500/20 glow-emerald"
           >
             <Check className="w-4 h-4 stroke-[3]" /> Salvar Dia
           </button>

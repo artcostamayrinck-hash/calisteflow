@@ -256,6 +256,12 @@ export function decodeSharedRoutine(rawInput: string): DecodedRoutineResult {
           ...(typeof ex.targetHoldSeconds === 'number'
             ? { targetHoldSeconds: Math.max(1, Math.min(600, ex.targetHoldSeconds)) }
             : {}),
+          ...(typeof ex.targetWeightKg === 'number' && ex.targetWeightKg >= 0
+            ? { targetWeightKg: Math.min(300, ex.targetWeightKg) }
+            : {}),
+          ...(typeof ex.blockLabel === 'string' && ex.blockLabel.trim()
+            ? { blockLabel: ex.blockLabel.trim().slice(0, 40) }
+            : {}),
           restSeconds: Math.max(0, Math.min(600, Number(ex.restSeconds) || 60)),
           ...(ex.notes ? { notes: String(ex.notes).slice(0, 120) } : {}),
         };

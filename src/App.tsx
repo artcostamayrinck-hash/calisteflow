@@ -295,9 +295,15 @@ export function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Keep stats in sync whenever history or weeklyPlan updates
+  // Keep stats in sync whenever history, weeklyPlan, or journey freeze state updates
   useEffect(() => {
     setStats(calculateStats(history, weeklyPlan));
+  }, [history, weeklyPlan]);
+
+  useEffect(() => {
+    const refresh = () => setStats(calculateStats(history, weeklyPlan));
+    window.addEventListener('calistheflow:journey-changed', refresh);
+    return () => window.removeEventListener('calistheflow:journey-changed', refresh);
   }, [history, weeklyPlan]);
 
   // Routine Handlers

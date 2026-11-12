@@ -27,6 +27,7 @@ import {
   AlertTriangle,
   Zap,
   BarChart2,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
 
@@ -48,6 +49,7 @@ export const WeeklyPlannerView = ({
   const [selectedDayOfWeek, setSelectedDayOfWeek] = useState<number>(todayDayNum);
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
   const [showVolumeHeatmap, setShowVolumeHeatmap] = useState<boolean>(false);
+  const [showRescheduleModal, setShowRescheduleModal] = useState<boolean>(false);
 
   // Validation notices
   const validationNotices = validateWeeklyPlan(plan);
@@ -96,6 +98,47 @@ export const WeeklyPlannerView = ({
       };
     });
     onUpdatePlan({ ...plan, days: updatedDays });
+  };
+
+  // Move or swap active day workout to another day (for missed/shifted days)
+  const handleSwapOrMoveDay = (targetDayOfWeek: number, mode: 'move' | 'swap') => {
+    if (targetDayOfWeek === activeDayPlan.dayOfWeek) return;
+    soundManager.triggerHaptic([35]);
+    const targetDay = plan.days.find(d => d.dayOfWeek === targetDayOfWeek);
+    if (!targetDay) return;
+
+    const updatedDays = plan.days.map(d => {
+      if (d.dayOfWeek === targetDayOfWeek) {
+        return {
+          ...activeDayPlan,
+          dayOfWeek: targetDay.dayOfWeek,
+          dayName: targetDay.dayName,
+          shortName: targetDay.shortName,
+        };
+      }
+      if (d.dayOfWeek === activeDayPlan.dayOfWeek) {
+        if (mode === 'swap') {
+          return {
+            ...targetDay,
+            dayOfWeek: activeDayPlan.dayOfWeek,
+            dayName: activeDayPlan.dayName,
+            shortName: activeDayPlan.shortName,
+          };
+        }
+        return {
+          ...d,
+          isActive: false,
+          name: 'Descanso / Recuperação',
+          focuses: [],
+          blocks: [],
+        };
+      }
+      return d;
+    });
+
+    onUpdatePlan({ ...plan, days: updatedDays });
+    setSelectedDayOfWeek(targetDayOfWeek);
+    setShowRescheduleModal(false);
   };
 
   // Reset to preset template
@@ -240,7 +283,7 @@ export const WeeklyPlannerView = ({
                   soundManager.triggerHaptic([15]);
                   setSelectedDayOfWeek(day.dayOfWeek);
                 }}
-                className={`py-3 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition active:scale-95 border relative ${
+                className={`min-h-[48px] py-3 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition active:scale-95 border relative ${
                   isSelected
                     ? 'bg-gradient-to-b from-emerald-500 to-teal-600 text-slate-950 border-emerald-300 shadow-xl glow-emerald'
                     : day.isActive
@@ -289,11 +332,11 @@ export const WeeklyPlannerView = ({
           </div>
 
           {/* Action Buttons for Day */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleToggleDayActive(activeDayPlan.dayOfWeek)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition border ${
+              className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold transition border ${
                 activeDayPlan.isActive
                   ? 'glass-card text-amber-300 border-amber-500/30 hover:bg-amber-500/10'
                   : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
@@ -303,30 +346,86 @@ export const WeeklyPlannerView = ({
             </button>
 
             {activeDayPlan.isActive && (
-              <button
-                type="button"
-                onClick={() => {
-                  const target = (activeDayPlan.dayOfWeek + 1) % 7;
-                  handleCopyDayTo(target);
-                }}
-                title="Copiar treino deste dia para o próximo dia da semana"
-                className="p-2 rounded-xl glass-card text-slate-300 hover:text-white border border-white/10 text-xs font-bold transition active:scale-95 flex items-center gap-1"
-                aria-label="Copiar dia"
-              >
-                <Copy className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="hidden sm:inline">Duplicar</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowRescheduleModal(prev => !prev)}
+                  className="min-h-[48px] px-3 py-2 rounded-xl glass-card text-slate-200 hover:text-white border border-white/10 text-xs font-bold transition active:scale-95 flex items-center gap-1.5"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Mover dia</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = (activeDayPlan.dayOfWeek + 1) % 7;
+                    handleCopyDayTo(target);
+                  }}
+                  title="Copiar treino deste dia para o próximo dia da semana"
+                  className="min-h-[48px] min-w-[48px] px-3 py-2 rounded-xl glass-card text-slate-300 hover:text-white border border-white/10 text-xs font-bold transition active:scale-95 flex items-center gap-1"
+                  aria-label="Copiar dia"
+                >
+                  <Copy className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline">Duplicar</span>
+                </button>
+              </>
             )}
 
             <button
               type="button"
               onClick={() => setEditingDay(activeDayPlan)}
-              className="px-4 py-2 rounded-xl glass-card text-slate-200 hover:text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
+              className="min-h-[48px] px-4 py-2 rounded-xl glass-card text-slate-200 hover:text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
             >
               <Edit3 className="w-3.5 h-3.5 text-emerald-400" /> Editar
             </button>
           </div>
         </div>
+
+        {showRescheduleModal && activeDayPlan.isActive && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3 animate-in fade-in">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-black text-amber-200">
+                  Reagendar "{activeDayPlan.name}" ({activeDayPlan.dayName})
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  Escolha o novo dia abaixo (troca de lugar se o outro dia já tiver treino):
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRescheduleModal(false)}
+                className="min-h-[48px] px-3 rounded-xl bg-white/10 text-xs font-bold text-slate-200"
+              >
+                Fechar
+              </button>
+            </div>
+            <div className="grid grid-cols-7 gap-1.5">
+              {plan.days.map(targetDay => {
+                const isSame = targetDay.dayOfWeek === activeDayPlan.dayOfWeek;
+                return (
+                  <button
+                    key={targetDay.dayOfWeek}
+                    type="button"
+                    disabled={isSame}
+                    onClick={() => handleSwapOrMoveDay(targetDay.dayOfWeek, targetDay.isActive ? 'swap' : 'move')}
+                    className={`min-h-[48px] py-2 px-1 rounded-xl text-[11px] font-black border transition ${
+                      isSame
+                        ? 'opacity-30 border-white/5 text-slate-500 cursor-not-allowed'
+                        : 'bg-slate-900/80 border-white/15 text-slate-100 hover:border-amber-400 active:scale-95'
+                    }`}
+                    title={targetDay.isActive ? `Trocar com ${targetDay.dayName}` : `Mover para ${targetDay.dayName}`}
+                  >
+                    {targetDay.shortName}
+                    <span className="block text-[9px] font-medium text-slate-400">
+                      {isSame ? 'Atual' : targetDay.isActive ? 'Trocar' : 'Mover'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {activeDayPlan.isActive ? (
           <div className="space-y-4">

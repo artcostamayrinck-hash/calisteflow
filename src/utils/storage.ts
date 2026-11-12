@@ -262,16 +262,56 @@ export const syncHistoryFromIndexedDB = async (): Promise<WorkoutSession[] | nul
   return result.history;
 };
 
+const toLocalDateKey = (dateInput: Date | string): string => {
+  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+export const getFrozenRestDates = (): string[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.JOURNEY_PROGRESS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Partial<UserJourneyProgress>;
+    return Array.isArray(parsed.frozenRestDates) ? parsed.frozenRestDates : [];
+  } catch {
+    return [];
+  }
+};
+
+export const toggleFrozenRestDate = (dateStr: string = toLocalDateKey(new Date())): string[] => {
+  const progress = getUserJourneyProgress();
+  const current = new Set(progress.frozenRestDates || []);
+  if (current.has(dateStr)) {
+    current.delete(dateStr);
+  } else {
+    current.add(dateStr);
+  }
+  const nextList = Array.from(current).sort().slice(-90);
+  saveUserJourneyProgress({
+    ...progress,
+    frozenRestDates: nextList,
+  });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('calistheflow:journey-changed'));
+  }
+  return nextList;
+};
+
 export const calculateStats = (
   history: WorkoutSession[],
   weeklyPlan?: WeeklyPlan
 ): WorkoutStats => {
+  const frozenDates = getFrozenRestDates();
+  const frozenDatesSet = new Set(frozenDates);
+
   if (!history || history.length === 0) {
     return {
       totalWorkouts: 0,
       totalMinutes: 0,
       totalSets: 0,
       currentStreakDays: 0,
+      bestStreakDays: 0,
+      frozenDaysCount: frozenDates.length,
       lastWorkoutDate: undefined,
     };
   }
@@ -284,35 +324,42 @@ export const calculateStats = (
     totalSets += session.totalSetsCompleted || 0;
   });
 
-  // Calculate workout streak with flexible rest days protection (G2 requirement)
+  // Calculate workout streak with flexible rest days & non-punitive freeze protection
   const workoutDatesSet = new Set(
-    history.map(s => {
-      const d = new Date(s.endTime || s.startTime);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    })
+    history.map(s => toLocalDateKey(s.endTime || s.startTime))
   );
 
   const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const yesterday = new Date(Date.now() - 86400000);
-  const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+  today.setHours(12, 0, 0, 0);
+  const todayStr = toLocalDateKey(today);
+  const yesterday = new Date(today.getTime() - 86400000);
+  const yesterdayStr = toLocalDateKey(yesterday);
 
-  const hasTrainedRecently = workoutDatesSet.has(todayStr) || workoutDatesSet.has(yesterdayStr);
+  const hasTrainedOrFrozenRecently =
+    workoutDatesSet.has(todayStr) ||
+    workoutDatesSet.has(yesterdayStr) ||
+    frozenDatesSet.has(todayStr) ||
+    frozenDatesSet.has(yesterdayStr);
 
   let streak = 0;
-  if (hasTrainedRecently) {
-    let checkDate = workoutDatesSet.has(todayStr) ? new Date(today) : new Date(yesterday);
+  if (hasTrainedOrFrozenRecently) {
+    let checkDate =
+      workoutDatesSet.has(todayStr) || frozenDatesSet.has(todayStr)
+        ? new Date(today)
+        : new Date(yesterday);
     let consecutiveRestDaysGrace = 0;
 
     for (let dayCount = 0; dayCount < 365; dayCount++) {
-      const dateStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+      const dateStr = toLocalDateKey(checkDate);
       const dayOfWeek = checkDate.getDay();
 
       if (workoutDatesSet.has(dateStr)) {
         streak++;
         consecutiveRestDaysGrace = 0;
+      } else if (frozenDatesSet.has(dateStr)) {
+        // Non-punitive rest freeze pauses streak without resetting or inflating it
+        consecutiveRestDaysGrace = 0;
       } else {
-        // Scheduled rest day grace: does not break streak
         const dayPlan = weeklyPlan?.days.find(d => d.dayOfWeek === dayOfWeek);
         const isScheduledRest = dayPlan ? !dayPlan.isActive : true;
 
@@ -327,13 +374,56 @@ export const calculateStats = (
     }
   }
 
-  const sortedDates = Array.from(workoutDatesSet).sort().reverse();
+  // Compute historical best streak without punishing scheduled rest or frozen days
+  const sortedAscDates = Array.from(workoutDatesSet).sort();
+  let bestStreak = streak;
+  let runningStreak = 0;
+  let prevWorkoutDate: Date | null = null;
+
+  for (const dateStr of sortedAscDates) {
+    const currDate = new Date(`${dateStr}T12:00:00`);
+    if (!prevWorkoutDate) {
+      runningStreak = 1;
+    } else {
+      const gapDays = Math.round((currDate.getTime() - prevWorkoutDate.getTime()) / 86400000);
+      if (gapDays <= 1) {
+        runningStreak += gapDays === 1 ? 1 : 0;
+      } else {
+        let gapGraceOk = true;
+        let graceRestCount = 0;
+        for (let step = 1; step < gapDays; step++) {
+          const midDate = new Date(prevWorkoutDate.getTime() + step * 86400000);
+          const midStr = toLocalDateKey(midDate);
+          if (frozenDatesSet.has(midStr)) {
+            graceRestCount = 0;
+            continue;
+          }
+          const midDow = midDate.getDay();
+          const dayPlan = weeklyPlan?.days.find(d => d.dayOfWeek === midDow);
+          const isScheduledRest = dayPlan ? !dayPlan.isActive : true;
+          if (isScheduledRest && graceRestCount < 2) {
+            graceRestCount++;
+          } else {
+            gapGraceOk = false;
+            break;
+          }
+        }
+        runningStreak = gapGraceOk ? runningStreak + 1 : 1;
+      }
+    }
+    if (runningStreak > bestStreak) bestStreak = runningStreak;
+    prevWorkoutDate = currDate;
+  }
+
+  const sortedDates = [...sortedAscDates].reverse();
 
   return {
     totalWorkouts: history.length,
     totalMinutes: Math.round(totalDurationSec / 60),
     totalSets,
     currentStreakDays: streak,
+    bestStreakDays: bestStreak,
+    frozenDaysCount: frozenDates.length,
     lastWorkoutDate: sortedDates[0],
   };
 };
@@ -376,6 +466,8 @@ export const convertDayPlanToRoutine = (day: WeeklyDayPlan): Routine => {
         sets: pe.sets,
         targetReps: pe.targetReps,
         targetHoldSeconds: pe.targetHoldSeconds,
+        ...(typeof pe.weightKg === 'number' ? { targetWeightKg: pe.weightKg } : {}),
+        blockLabel: block.title,
         restSeconds: pe.restSeconds || 60,
         notes: pe.notes ? `[${block.title}] ${pe.notes}` : `[${block.title}]`,
       });

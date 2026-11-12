@@ -157,6 +157,9 @@ export function filterExercises(
 
     // 3. Verificação dinâmica de equipamento necessário
     const requiredEquip = ex.equipamento || ['nenhum'];
+    if (requiredEquip.includes('elastico') && requiredEquip.includes('barra')) {
+      return equipments.includes('barra') && equipments.includes('elastico');
+    }
     const hasEquipment = requiredEquip.some(
       eq => eq === 'nenhum' || equipments.includes(eq)
     );

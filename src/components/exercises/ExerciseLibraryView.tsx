@@ -353,7 +353,10 @@ export const ExerciseLibraryView = ({
 
       if (selectedEquipment !== 'Todos') {
         const equips = ex.equipamento || ['nenhum'];
-        if (!equips.includes(selectedEquipment)) {
+        if (selectedEquipment === 'elastico') {
+          const hasBand = equips.includes('elastico') || Boolean(ex.adaptacoes?.elastico?.length);
+          if (!hasBand) return false;
+        } else if (!equips.includes(selectedEquipment)) {
           return false;
         }
       }
@@ -1075,17 +1078,17 @@ export const ExerciseLibraryView = ({
                 Equipamento Disponível:
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {(['Todos', 'nenhum', 'barra', 'paralelas', 'argolas', 'banco', 'parede', 'cadeira', 'toalha'] as const).map(eq => (
+                {(['Todos', 'nenhum', 'barra', 'paralelas', 'argolas', 'elastico', 'banco', 'parede', 'cadeira', 'toalha'] as const).map(eq => (
                   <button
                     key={eq}
                     onClick={() => setSelectedEquipment(eq)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition ${
+                    className={`min-h-[48px] px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition ${
                       selectedEquipment === eq
                         ? 'bg-cyan-500 text-slate-950 font-bold'
                         : 'bg-white/[0.05] text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {eq === 'nenhum' ? 'Sem Equipamento (Solo)' : eq}
+                    {eq === 'nenhum' ? 'Sem Equipamento (Solo)' : eq === 'elastico' ? 'Elástico' : eq}
                   </button>
                 ))}
               </div>

@@ -141,6 +141,8 @@ export interface RoutineExercise {
   sets: number;
   targetReps?: number;
   targetHoldSeconds?: number;
+  targetWeightKg?: number;
+  blockLabel?: string;
   restSeconds: number;
   notes?: string;
 }
@@ -248,6 +250,8 @@ export interface WorkoutStats {
   totalMinutes: number;
   totalSets: number;
   currentStreakDays: number;
+  bestStreakDays?: number;
+  frozenDaysCount?: number;
   lastWorkoutDate?: string;
 }
 
@@ -272,6 +276,7 @@ export interface UserJourneyProgress {
   day7Completed: boolean;
   firstWorkoutDate?: string;
   dismissedMessages: string[];
+  frozenRestDates?: string[];
 }
 
 // ================= WEEKLY PLANNER TYPES =================

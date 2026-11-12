@@ -29,8 +29,35 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const sharedPayload = useMemo(() => encodeSharedRoutine(routine), [routine]);
+  const supportsWebShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const copyWithFallback = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback abaixo via textarea temporário
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  };
 
   // Gera texto estruturado para envio no WhatsApp ou anotações
   const generateShareText = () => {
@@ -52,23 +79,42 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
 
   const handleCopyText = async () => {
     soundManager.triggerHaptic([30]);
-    try {
-      await navigator.clipboard.writeText(generateShareText());
+    const ok = await copyWithFallback(generateShareText());
+    if (ok) {
       setCopiedText(true);
+      setShareFeedback('Texto da ficha copiado.');
       setTimeout(() => setCopiedText(false), 2500);
-    } catch {
-      // fallback
+    } else {
+      setShareFeedback('Não foi possível copiar automaticamente neste navegador.');
     }
   };
 
   const handleCopyLink = async () => {
     soundManager.triggerHaptic([30]);
-    try {
-      await navigator.clipboard.writeText(sharedPayload.url);
+    const ok = await copyWithFallback(sharedPayload.url);
+    if (ok) {
       setCopiedLink(true);
+      setShareFeedback('Link offline copiado.');
       setTimeout(() => setCopiedLink(false), 2500);
-    } catch {
-      // fallback
+    } else {
+      setShareFeedback('Use o QR Code ou baixe o arquivo .JSON abaixo.');
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!supportsWebShare) return;
+    soundManager.triggerHaptic([30]);
+    try {
+      await navigator.share({
+        title: `CalisteFlow • ${routine.title}`,
+        text: generateShareText(),
+        url: sharedPayload.url,
+      });
+      setShareFeedback('Ficha compartilhada!');
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        await handleCopyText();
+      }
     }
   };
 
@@ -108,7 +154,7 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
           <button
             onClick={onClose}
             aria-label="Fechar compartilhamento"
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-95"
+            className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-95"
           >
             <X className="w-5 h-5" />
           </button>
@@ -116,6 +162,21 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
 
         {/* Scrollable Content */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {supportsWebShare && (
+            <button
+              type="button"
+              onClick={handleNativeShare}
+              className="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:brightness-110 active:scale-98 transition no-print"
+            >
+              <Share2 className="w-4 h-4 stroke-[2.5]" />
+              Compartilhar com Apps do Celular
+            </button>
+          )}
+          {shareFeedback && (
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 font-semibold text-center no-print">
+              {shareFeedback}
+            </div>
+          )}
           {/* Ações Rápidas */}
           <div className="grid grid-cols-2 gap-2.5 no-print">
             <button

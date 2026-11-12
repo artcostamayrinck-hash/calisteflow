@@ -91,6 +91,15 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
 
   // 3. Neglected Muscle Group Warning (if user trains 3+ days)
   if (activeDays.length >= 3) {
+    if (volumeMap.peito === 0 && volumeMap.ombros === 0) {
+      notices.push({
+        id: 'missing-push',
+        type: 'warning',
+        message: 'Aviso de Equilíbrio: Nenhum estímulo de Empurrar (Peito/Ombros) planejado na semana.',
+        affectedMuscles: ['peito', 'ombros'],
+      });
+    }
+
     if (volumeMap.costas === 0) {
       notices.push({
         id: 'missing-pull',
@@ -106,6 +115,15 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
         type: 'info',
         message: 'Sugestão: As pernas não possuem estímulo planejado nesta semana.',
         affectedMuscles: ['quadriceps', 'posteriores', 'gluteos'],
+      });
+    }
+
+    if (volumeMap.abdomen === 0 && volumeMap.lombar === 0) {
+      notices.push({
+        id: 'missing-core',
+        type: 'info',
+        message: 'Sugestão: Adicione ao menos 1 bloco curto de Core/Lombar na semana para estabilidade da coluna.',
+        affectedMuscles: ['abdomen', 'lombar'],
       });
     }
   }

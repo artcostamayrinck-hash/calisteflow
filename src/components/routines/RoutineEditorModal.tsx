@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Routine, RoutineExercise, ExerciseCategory, ExerciseDifficulty } from '../../types';
 import { EXERCISES_DATABASE, getExerciseById, sortRoutineExercisesByPhase } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Undo2, GripVertical } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface RoutineEditorModalProps {
@@ -30,10 +30,29 @@ export const RoutineEditorModal = ({
       { exerciseId: 'pushup', sets: 3, targetReps: 12, restSeconds: 60, notes: '' },
     ]
   );
+  const [undoStack, setUndoStack] = useState<RoutineExercise[][]>([]);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const dragIndexRef = useRef<number | null>(null);
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [pickerPhaseFilter, setPickerPhaseFilter] = useState<'todos' | 'aquecimento' | 'treino' | 'alongamento'>('todos');
 
   if (!isOpen) return null;
+
+  const commitExercises = (nextList: RoutineExercise[], pushSnapshot = true) => {
+    if (pushSnapshot) {
+      setUndoStack(prev => [...prev.slice(-19), exercises]);
+    }
+    setExercises(nextList);
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    soundManager.triggerHaptic([15]);
+    const previous = undoStack[undoStack.length - 1];
+    setUndoStack(prev => prev.slice(0, -1));
+    setExercises(previous);
+  };
 
   const handleAddExercise = (exerciseId: string) => {
     const exData = getExerciseById(exerciseId);
@@ -48,28 +67,41 @@ export const RoutineEditorModal = ({
       notes: '',
     };
 
-    setExercises(sortRoutineExercisesByPhase([...exercises, newExercise]));
+    commitExercises(sortRoutineExercisesByPhase([...exercises, newExercise]));
     setShowAddDrawer(false);
   };
 
   const handleRemoveExercise = (index: number) => {
-    setExercises(exercises.filter((_, i) => i !== index));
+    soundManager.triggerHaptic([20]);
+    commitExercises(exercises.filter((_, i) => i !== index));
   };
 
   const handleMoveExercise = (index: number, direction: 'up' | 'down') => {
     const targetIdx = direction === 'up' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= exercises.length) return;
 
+    soundManager.triggerHaptic([15]);
     const updated = [...exercises];
     const [moved] = updated.splice(index, 1);
     updated.splice(targetIdx, 0, moved);
-    setExercises(updated);
+    commitExercises(updated);
+  };
+
+  const handleReorderToIndex = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= exercises.length || toIdx >= exercises.length) {
+      return;
+    }
+    soundManager.triggerHaptic([20]);
+    const updated = [...exercises];
+    const [moved] = updated.splice(fromIdx, 1);
+    updated.splice(toIdx, 0, moved);
+    commitExercises(updated);
   };
 
   const handleUpdateExercise = (index: number, patch: Partial<RoutineExercise>) => {
     const updated = [...exercises];
     updated[index] = { ...updated[index], ...patch };
-    setExercises(updated);
+    commitExercises(updated);
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -111,17 +143,31 @@ export const RoutineEditorModal = ({
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 glass-panel">
           <h2 className="text-lg font-black text-slate-100 flex items-center gap-2.5 tracking-tight">
             <Dumbbell className="w-5 h-5 text-emerald-400" />
             {routineToEdit ? 'Editar Rotina' : 'Criar Nova Rotina'}
           </h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {undoStack.length > 0 && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                className="min-h-[48px] px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 hover:bg-amber-500/25 text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
+                title="Desfazer última alteração nos exercícios"
+              >
+                <Undo2 className="w-4 h-4" /> Desfazer ({undoStack.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar editor de rotina"
+              className="min-w-[48px] min-h-[48px] p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Form Body */}
@@ -209,14 +255,14 @@ export const RoutineEditorModal = ({
 
           {/* Exercises List Editor */}
           <div className="space-y-3.5 pt-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-black uppercase tracking-wider text-slate-400">
                 Exercícios da Rotina ({exercises.length})
               </label>
               <button
                 type="button"
                 onClick={() => setShowAddDrawer(true)}
-                className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-500/25 transition active:scale-95 glow-emerald"
+                className="min-h-[48px] px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-500/25 transition active:scale-95 glow-emerald"
               >
                 <Plus className="w-3.5 h-3.5" /> Adicionar Exercício
               </button>
@@ -227,23 +273,73 @@ export const RoutineEditorModal = ({
               {exercises.map((re, index) => {
                 const exData = getExerciseById(re.exerciseId);
                 const isIsometric = exData?.type === 'isometric';
+                const isDragging = dragIndex === index;
+                const isDragTarget = dragOverIndex === index && dragIndex !== null && dragIndex !== index;
 
                 return (
                   <div
                     key={index}
-                    className="p-4 glass-card rounded-2xl border border-white/5 space-y-3 shadow-md"
+                    data-ex-index={index}
+                    className={`p-4 glass-card rounded-2xl border space-y-3 shadow-md transition ${
+                      isDragging
+                        ? 'border-emerald-400 bg-emerald-500/10 opacity-90 scale-[1.01]'
+                        : isDragTarget
+                          ? 'border-cyan-400 ring-2 ring-cyan-400/30'
+                          : 'border-white/5'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-xl bg-white/[0.08] text-slate-300 font-black text-xs flex items-center justify-center font-mono">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          aria-label={`Arrastar para reordenar ${exData ? exData.name : re.exerciseId}`}
+                          style={{ touchAction: 'none' }}
+                          onPointerDown={(e) => {
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            dragIndexRef.current = index;
+                            setDragIndex(index);
+                            setDragOverIndex(index);
+                          }}
+                          onPointerMove={(e) => {
+                            if (dragIndexRef.current === null) return;
+                            const el = document.elementFromPoint(e.clientX, e.clientY);
+                            const row = el?.closest('[data-ex-index]') as HTMLElement | null;
+                            if (row && row.dataset.exIndex !== undefined) {
+                              const target = Number(row.dataset.exIndex);
+                              if (!Number.isNaN(target)) setDragOverIndex(target);
+                            }
+                          }}
+                          onPointerUp={() => {
+                            const from = dragIndexRef.current;
+                            const to = dragOverIndex;
+                            dragIndexRef.current = null;
+                            setDragIndex(null);
+                            setDragOverIndex(null);
+                            if (from !== null && to !== null && from !== to) {
+                              handleReorderToIndex(from, to);
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            dragIndexRef.current = null;
+                            setDragIndex(null);
+                            setDragOverIndex(null);
+                          }}
+                          className="min-w-[48px] min-h-[48px] rounded-xl bg-white/[0.06] text-slate-300 hover:text-white flex items-center justify-center cursor-grab active:cursor-grabbing shrink-0"
+                          title="Segure e arraste para reordenar"
+                        >
+                          <GripVertical className="w-4 h-4" />
+                        </button>
+                        <span className="w-7 h-7 rounded-xl bg-white/[0.08] text-slate-300 font-black text-xs flex items-center justify-center font-mono shrink-0">
                           {index + 1}
                         </span>
-                        <span className="font-bold text-sm text-slate-100">
-                          {exData ? exData.name : re.exerciseId}
-                        </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 font-medium">
-                          {isIsometric ? 'Isometria' : 'Repetições'}
-                        </span>
+                        <div className="min-w-0">
+                          <span className="font-bold text-sm text-slate-100 block truncate">
+                            {exData ? exData.name : re.exerciseId}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 font-medium inline-block mt-0.5">
+                            {isIsometric ? 'Isometria' : 'Repetições'}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Move & Remove Controls */}
@@ -252,33 +348,36 @@ export const RoutineEditorModal = ({
                           type="button"
                           disabled={index === 0}
                           onClick={() => handleMoveExercise(index, 'up')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+                          className="min-w-[48px] min-h-[48px] p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition"
                           title="Subir"
+                          aria-label="Mover exercício para cima"
                         >
-                          <ArrowUp className="w-3.5 h-3.5" />
+                          <ArrowUp className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           disabled={index === exercises.length - 1}
                           onClick={() => handleMoveExercise(index, 'down')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+                          className="min-w-[48px] min-h-[48px] p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition"
                           title="Descer"
+                          aria-label="Mover exercício para baixo"
                         >
-                          <ArrowDown className="w-3.5 h-3.5" />
+                          <ArrowDown className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveExercise(index)}
-                          className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 ml-1 transition"
+                          className="min-w-[48px] min-h-[48px] p-2 rounded-xl text-rose-400 hover:bg-rose-500/20 flex items-center justify-center transition"
                           title="Remover"
+                          aria-label="Remover exercício"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
                     {/* Exercise settings grid */}
-                    <div className="grid grid-cols-3 gap-2.5 text-xs font-mono">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
                       <div>
                         <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Séries</label>
                         <input
@@ -287,7 +386,7 @@ export const RoutineEditorModal = ({
                           max="20"
                           value={re.sets}
                           onChange={e => handleUpdateExercise(index, { sets: Math.max(1, parseInt(e.target.value) || 1) })}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
+                          className="w-full min-h-[48px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
                         />
                       </div>
 
@@ -301,7 +400,7 @@ export const RoutineEditorModal = ({
                             step="5"
                             value={re.targetHoldSeconds || 30}
                             onChange={e => handleUpdateExercise(index, { targetHoldSeconds: Math.max(5, parseInt(e.target.value) || 5) })}
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
+                            className="w-full min-h-[48px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
                           />
                         </div>
                       ) : (
@@ -313,7 +412,7 @@ export const RoutineEditorModal = ({
                             max="100"
                             value={re.targetReps || 10}
                             onChange={e => handleUpdateExercise(index, { targetReps: Math.max(1, parseInt(e.target.value) || 1) })}
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
+                            className="w-full min-h-[48px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
                           />
                         </div>
                       )}
@@ -327,19 +426,45 @@ export const RoutineEditorModal = ({
                           step="5"
                           value={re.restSeconds}
                           onChange={e => handleUpdateExercise(index, { restSeconds: Math.max(10, parseInt(e.target.value) || 60) })}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
+                          className="w-full min-h-[48px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Carga Alvo (kg)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="300"
+                          step="0.5"
+                          placeholder="0"
+                          value={re.targetWeightKg ?? ''}
+                          onChange={e => {
+                            const val = e.target.value;
+                            handleUpdateExercise(index, {
+                              targetWeightKg: val === '' ? undefined : Math.max(0, parseFloat(val) || 0),
+                            });
+                          }}
+                          className="w-full min-h-[48px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
                         />
                       </div>
                     </div>
 
-                    {/* Execution notes */}
-                    <div>
+                    {/* Bloco opcional + Nota técnica */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Bloco/Circuito (ex: Circuito A)"
+                        value={re.blockLabel || ''}
+                        onChange={e => handleUpdateExercise(index, { blockLabel: e.target.value })}
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-950/60 border border-white/5 text-slate-200 text-xs placeholder:text-slate-600 font-semibold"
+                      />
                       <input
                         type="text"
                         placeholder="Nota técnica (ex: cotovelos fechados, pausar 1s embaixo...)"
                         value={re.notes || ''}
                         onChange={e => handleUpdateExercise(index, { notes: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300 text-xs placeholder:text-slate-600 font-medium"
+                        className="sm:col-span-2 w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300 text-xs placeholder:text-slate-600 font-medium"
                       />
                     </div>
                   </div>
@@ -366,7 +491,8 @@ export const RoutineEditorModal = ({
                   <button
                     type="button"
                     onClick={() => setShowAddDrawer(false)}
-                    className="p-1 rounded-full text-slate-400 hover:text-white"
+                    aria-label="Fechar biblioteca"
+                    className="min-w-[48px] min-h-[48px] p-2 rounded-full text-slate-400 hover:text-white flex items-center justify-center"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -431,13 +557,13 @@ export const RoutineEditorModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-2xl glass-card text-slate-300 text-xs font-bold hover:bg-white/[0.08] transition"
+              className="min-h-[48px] px-5 py-2.5 rounded-2xl glass-card text-slate-300 text-xs font-bold hover:bg-white/[0.08] transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black flex items-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald"
+              className="min-h-[48px] px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black flex items-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald"
             >
               <Save className="w-4 h-4" /> Salvar Rotina
             </button>

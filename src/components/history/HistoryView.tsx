@@ -6,6 +6,7 @@ import {
   computeAdaptiveProgressionSuggestions,
   saveAdaptiveProgressionDecision,
   getLastBackupExportDate,
+  getFrozenRestDates,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import { downloadSessionsCSV, downloadSessionsJSON } from '../../utils/sessionExport';
@@ -154,19 +155,26 @@ export const HistoryView = ({
     })
   );
 
-  // Generate 28-day consistency calendar
-  const calendarDays = Array.from({ length: 28 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (27 - i));
-    const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return {
-      date: d,
-      dateStr: str,
-      dayNum: d.getDate(),
-      trained: workoutDatesSet.has(str),
-      isToday: i === 27,
-    };
-  });
+  const [calendarRange, setCalendarRange] = useState<'28d' | '84d'>('28d');
+  const frozenDatesSet = useMemo(() => new Set(getFrozenRestDates()), []);
+
+  // Generate 28-day or 84-day (12 weeks) consistency calendar
+  const calendarDays = useMemo(() => {
+    const totalDays = calendarRange === '84d' ? 84 : 28;
+    return Array.from({ length: totalDays }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (totalDays - 1 - i));
+      const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return {
+        date: d,
+        dateStr: str,
+        dayNum: d.getDate(),
+        trained: workoutDatesSet.has(str),
+        frozen: frozenDatesSet.has(str),
+        isToday: i === totalDays - 1,
+      };
+    });
+  }, [calendarRange, workoutDatesSet, frozenDatesSet]);
 
   // Calculate workouts completed this week (since Monday)
   const workoutsThisWeek = (() => {
@@ -414,7 +422,9 @@ export const HistoryView = ({
                 <div className="text-3xl font-black text-amber-300 font-mono tracking-tight">
                   {stats.currentStreakDays} {stats.currentStreakDays === 1 ? 'dia' : 'dias'}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1 font-semibold">Consistência diária</div>
+                <div className="text-[11px] text-slate-300 mt-1 font-semibold">
+                  Melhor: {stats.bestStreakDays ?? stats.currentStreakDays}d • Sem punição em pausas
+                </div>
               </div>
             </div>
 
@@ -459,55 +469,95 @@ export const HistoryView = ({
             </div>
           </div>
 
-          {/* Calendário de Constância (Últimos 28 Dias) & Metas */}
+          {/* Calendário de Constância (4 ou 12 Semanas) & Metas */}
           <div className="glass-card rounded-3xl border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-white/5 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
                   <Calendar className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-slate-100 tracking-tight">
-                    Constância de Treinos (Últimas 4 Semanas)
+                    Constância de Treinos ({calendarRange === '84d' ? 'Últimas 12 Semanas' : 'Últimas 4 Semanas'})
                   </h3>
-                  <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
-                    {workoutsThisWeek} {workoutsThisWeek === 1 ? 'treino realizado' : 'treinos realizados'} nesta semana
+                  <p className="text-[10px] sm:text-[11px] text-slate-300 font-medium">
+                    {workoutsThisWeek} {workoutsThisWeek === 1 ? 'treino realizado' : 'treinos realizados'} nesta semana •{' '}
+                    {calendarDays.filter(cd => cd.trained).length} dias ativos no período
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] text-slate-400">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 glow-emerald" /> Treinado
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-white/10" /> Descanso
-                </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCalendarRange(prev => (prev === '28d' ? '84d' : '28d'))}
+                  className="min-h-[48px] px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] font-bold text-emerald-300 hover:bg-white/[0.1] active:scale-95 transition"
+                >
+                  {calendarRange === '28d' ? 'Expandir 12 Semanas' : 'Ver 4 Semanas'}
+                </button>
               </div>
             </div>
 
-            {/* 28-Day Heat Grid (4 rows of 7 days) */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 pt-1">
-              {calendarDays.map((cd) => (
-                <div
-                  key={cd.dateStr}
-                  title={`${cd.date.toLocaleDateString('pt-BR')}: ${cd.trained ? 'Treino concluído!' : 'Descanso planejado'}`}
-                  className={`flex flex-col items-center justify-center p-2 rounded-xl transition cursor-default ${
-                    cd.trained
-                      ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-black glow-emerald'
-                      : cd.isToday
-                      ? 'bg-white/10 border border-cyan-400 text-cyan-300 font-bold'
-                      : 'bg-white/[0.03] border border-white/5 text-slate-400 font-medium hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <span className="text-[11px] font-mono">{cd.dayNum}</span>
-                  {cd.trained ? (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1 glow-emerald" />
-                  ) : (
-                    <span className="w-1.5 h-1.5 rounded-full bg-transparent mt-1" />
-                  )}
-                </div>
-              ))}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-emerald-400 text-slate-950 font-black text-[9px] flex items-center justify-center">✓</span> Treinado
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-cyan-400/80 text-slate-950 font-black text-[9px] flex items-center justify-center">❄</span> Congelado / Pausa
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-slate-800 border border-white/15" /> Descanso
+              </span>
             </div>
+
+            {/* Heat Grid: 4 weeks (large day cells) or 12 weeks (compact GitHub-style matrix) */}
+            {calendarRange === '28d' ? (
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2 pt-1">
+                {calendarDays.map((cd) => (
+                  <div
+                    key={cd.dateStr}
+                    title={`${cd.date.toLocaleDateString('pt-BR')}: ${cd.trained ? 'Treino concluído!' : cd.frozen ? 'Dia congelado (descanso protegido)' : 'Descanso planejado'}`}
+                    className={`flex flex-col items-center justify-center p-2 rounded-xl transition cursor-default ${
+                      cd.trained
+                        ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-black glow-emerald'
+                        : cd.frozen
+                        ? 'bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 font-bold'
+                        : cd.isToday
+                        ? 'bg-white/10 border border-cyan-400 text-cyan-300 font-bold'
+                        : 'bg-white/[0.03] border border-white/5 text-slate-400 font-medium hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-mono">{cd.dayNum}</span>
+                    {cd.trained ? (
+                      <span className="text-[10px] text-emerald-300 leading-none mt-0.5">✓</span>
+                    ) : cd.frozen ? (
+                      <span className="text-[10px] text-cyan-300 leading-none mt-0.5">❄</span>
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-transparent mt-1" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-12 gap-1.5 pt-1" role="grid" aria-label="Mapa de calor de consistência das últimas 12 semanas">
+                {calendarDays.map((cd) => (
+                  <div
+                    key={cd.dateStr}
+                    title={`${cd.date.toLocaleDateString('pt-BR')}: ${cd.trained ? 'Treino concluído' : cd.frozen ? 'Dia congelado' : 'Sem registro'}`}
+                    className={`h-6 rounded-md flex items-center justify-center text-[10px] font-mono ${
+                      cd.trained
+                        ? 'bg-emerald-500/35 border border-emerald-400 text-emerald-200 font-black'
+                        : cd.frozen
+                        ? 'bg-cyan-500/25 border border-cyan-400/60 text-cyan-200'
+                        : cd.isToday
+                        ? 'bg-white/10 border border-amber-400 text-amber-200'
+                        : 'bg-white/[0.04] border border-white/5 text-slate-500'
+                    }`}
+                  >
+                    {cd.trained ? '✓' : cd.frozen ? '❄' : cd.dayNum}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Muscle Volume Distribution Analytics */}
