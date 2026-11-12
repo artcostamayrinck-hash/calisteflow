@@ -44,10 +44,12 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
 
   const currentStep = routine.steps[currentStepIndex] || routine.steps[0];
   const timerRef = useRef<number | null>(null);
+  const stepTargetMsRef = useRef<number | null>(null);
 
   // Troca de rotina reseta o player
   const handleSelectRoutine = (rId: string) => {
     soundManager.triggerHaptic([20]);
+    stepTargetMsRef.current = null;
     setSelectedRoutineId(rId);
     setCurrentStepIndex(0);
     const targetRoutine = POSTURE_ROUTINES.find(r => r.id === rId) || POSTURE_ROUTINES[0];
@@ -57,43 +59,65 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
   };
 
   useEffect(() => {
-    if (isRunning && secondsRemaining > 0) {
-      timerRef.current = window.setTimeout(() => {
-        setSecondsRemaining(prev => prev - 1);
-      }, 1000);
-    } else if (isRunning && secondsRemaining === 0) {
-      soundManager.triggerHaptic([40, 60]);
-      if (currentStepIndex < routine.steps.length - 1) {
-        // Próximo passo
-        const nextIndex = currentStepIndex + 1;
-        setCurrentStepIndex(nextIndex);
-        setSecondsRemaining(routine.steps[nextIndex].durationSeconds);
-      } else {
-        // Finalizado!
-        setIsRunning(false);
-        setIsCompleted(true);
-        savePostureLog({
-          routineId: routine.id,
-          routineTitle: routine.title,
-          durationSeconds: routine.estimatedMinutes * 60,
-          perceivedReliefScore: perceivedRelief,
-        });
-        setRecentLogs(getPostureLogs());
-      }
+    if (!isRunning) {
+      stepTargetMsRef.current = null;
+      return;
     }
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+    if (!stepTargetMsRef.current) {
+      stepTargetMsRef.current = Date.now() + Math.max(0, secondsRemaining) * 1000;
+    }
+
+    const syncClock = () => {
+      if (!stepTargetMsRef.current) return;
+      const rem = Math.max(0, Math.ceil((stepTargetMsRef.current - Date.now()) / 1000));
+      setSecondsRemaining(rem);
+
+      if (rem <= 0) {
+        soundManager.triggerHaptic([40, 60]);
+        if (currentStepIndex < routine.steps.length - 1) {
+          const nextIndex = currentStepIndex + 1;
+          const nextSec = routine.steps[nextIndex].durationSeconds;
+          stepTargetMsRef.current = Date.now() + nextSec * 1000;
+          setCurrentStepIndex(nextIndex);
+          setSecondsRemaining(nextSec);
+        } else {
+          stepTargetMsRef.current = null;
+          setIsRunning(false);
+          setIsCompleted(true);
+          savePostureLog({
+            routineId: routine.id,
+            routineTitle: routine.title,
+            durationSeconds: routine.estimatedMinutes * 60,
+            perceivedReliefScore: perceivedRelief,
+          });
+          setRecentLogs(getPostureLogs());
+        }
+      }
     };
-  }, [isRunning, secondsRemaining, currentStepIndex, routine]);
+
+    syncClock();
+    timerRef.current = window.setInterval(syncClock, 250);
+    document.addEventListener('visibilitychange', syncClock);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      document.removeEventListener('visibilitychange', syncClock);
+    };
+  }, [isRunning, currentStepIndex, routine, perceivedRelief]);
 
   const togglePlay = () => {
     soundManager.triggerHaptic([30]);
-    setIsRunning(prev => !prev);
+    setIsRunning(prev => {
+      const next = !prev;
+      stepTargetMsRef.current = next ? Date.now() + Math.max(0, secondsRemaining) * 1000 : null;
+      return next;
+    });
   };
 
   const handleReset = () => {
     soundManager.triggerHaptic([20]);
+    stepTargetMsRef.current = null;
     setIsRunning(false);
     setIsCompleted(false);
     setCurrentStepIndex(0);
@@ -104,9 +128,12 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
     soundManager.triggerHaptic([20]);
     if (currentStepIndex < routine.steps.length - 1) {
       const nextIndex = currentStepIndex + 1;
+      const nextSec = routine.steps[nextIndex].durationSeconds;
       setCurrentStepIndex(nextIndex);
-      setSecondsRemaining(routine.steps[nextIndex].durationSeconds);
+      setSecondsRemaining(nextSec);
+      stepTargetMsRef.current = isRunning ? Date.now() + nextSec * 1000 : null;
     } else {
+      stepTargetMsRef.current = null;
       setIsRunning(false);
       setIsCompleted(true);
       savePostureLog({
@@ -233,12 +260,13 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
             </p>
 
             {/* Controles de Reprodução */}
-            <div className="flex items-center justify-between gap-3 pt-2">
+            <div className="flex items-center justify-between gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={handleReset}
-                className="p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition active:scale-95"
+                className="min-w-[48px] min-h-[48px] p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition active:scale-95 flex items-center justify-center shrink-0"
                 title="Reiniciar rotina"
+                aria-label="Reiniciar rotina"
               >
                 <RotateCcw className="w-5 h-5" />
               </button>
@@ -246,7 +274,7 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
               <button
                 type="button"
                 onClick={togglePlay}
-                className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-teal-500/20 hover:brightness-110 active:scale-98 transition glow-teal"
+                className="flex-1 min-h-[52px] py-3.5 px-5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-teal-500/20 hover:brightness-110 active:scale-98 transition glow-teal"
               >
                 {isRunning ? (
                   <>
@@ -262,7 +290,7 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="py-3 px-4 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-bold text-xs flex items-center gap-1.5 transition active:scale-95"
+                className="min-h-[48px] min-w-[48px] py-3 px-4 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
               >
                 Próximo <ChevronRight className="w-4 h-4" />
               </button>
@@ -295,7 +323,7 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
                       soundManager.triggerHaptic([15]);
                       setPerceivedRelief(score);
                     }}
-                    className={`w-9 h-9 rounded-xl font-black text-xs transition ${
+                    className={`w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl font-black text-xs transition ${
                       perceivedRelief === score
                         ? 'bg-teal-400 text-slate-950 scale-110 shadow-lg glow-teal'
                         : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'

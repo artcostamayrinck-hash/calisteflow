@@ -101,6 +101,7 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
   const [equipments, setEquipments] = useState<EquipmentType[]>(stored.equipments || ['nenhum']);
   const [durationMinutes, setDurationMinutes] = useState<15 | 20 | 30 | 45 | 60>(stored.durationMinutes || 30);
   const [frequencyDays, setFrequencyDays] = useState<number>(stored.daysSelected?.length || 3);
+  const [bodyWeightKg, setBodyWeightKg] = useState<string>(stored.bodyWeightKg ? String(stored.bodyWeightKg) : '');
   const [limitations, setLimitations] = useState<JointLimitation[]>(stored.limitations || []);
   const [focusStyle, setFocusStyle] = useState<'equilibrado' | 'superiores' | 'inferiores' | 'skills_isometria'>(
     stored.preferences?.focusStyle || 'equilibrado'
@@ -155,11 +156,15 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
     };
     const daysSelected = frequencyMap[frequencyDays] || [1, 3, 5];
 
+    const parsedBw = Number(bodyWeightKg);
+    const validBodyWeightKg = Number.isFinite(parsedBw) && parsedBw >= 30 && parsedBw <= 250 ? Number(parsedBw.toFixed(1)) : undefined;
+
     const updatedProfile: UserOnboardingProfile = {
       ...stored,
       goal,
       secondaryGoals,
       level,
+      bodyWeightKg: validBodyWeightKg,
       equipments,
       durationMinutes,
       daysSelected,
@@ -216,7 +221,7 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition min-h-[48px] min-w-[48px] flex items-center justify-center"
             aria-label="Fechar perfil"
           >
             <X className="w-5 h-5" />
@@ -495,7 +500,32 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
             </div>
           </div>
 
-          {/* 6. Limitações Articulares (Segurança CREF) */}
+          {/* 6. Peso Corporal Opcional (para estimativa de carga na calistenia) */}
+          <div className="space-y-2">
+            <label htmlFor="profile-bodyweight-kg" className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <User className="w-4 h-4 text-emerald-400" />
+              6. Peso Corporal (kg — opcional)
+            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <input
+                id="profile-bodyweight-kg"
+                type="number"
+                inputMode="decimal"
+                min={30}
+                max={250}
+                step="0.5"
+                value={bodyWeightKg}
+                onChange={e => setBodyWeightKg(e.target.value)}
+                placeholder="Ex.: 72.5"
+                className="w-full sm:w-44 min-h-[48px] px-3.5 rounded-2xl bg-slate-900 border border-white/15 text-sm font-bold text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              />
+              <span className="text-[11px] text-slate-400 leading-snug">
+                Opcional e salvo somente neste aparelho. Ajuda a estimar carga relativa em flexões, barras e mergulhos com peso adicional.
+              </span>
+            </div>
+          </div>
+
+          {/* 7. Limitações Articulares (Segurança CREF) */}
           <div className="space-y-2.5">
             <label className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-rose-400" />

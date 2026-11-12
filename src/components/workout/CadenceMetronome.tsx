@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { soundManager } from '../../utils/audio';
 import { Activity, Play, Pause, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -18,69 +18,67 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
   const [currentPhase, setCurrentPhase] = useState<'down' | 'hold-bottom' | 'up' | 'hold-top'>('down');
   const [currentSecond, setCurrentSecond] = useState(1);
 
+  const startedAtRef = useRef<number | null>(null);
+  const lastElapsedSecRef = useRef<number>(-1);
+
   useEffect(() => {
     if (!isActive) {
+      startedAtRef.current = null;
+      lastElapsedSecRef.current = -1;
       setCurrentPhase('down');
       setCurrentSecond(1);
       return;
     }
 
-    const interval = setInterval(() => {
-      soundManager.playCountdownBeep();
+    if (!startedAtRef.current) {
+      startedAtRef.current = Date.now();
+    }
 
-      setCurrentSecond(prevSec => {
-        if (currentPhase === 'down') {
-          if (prevSec >= tempo.down) {
-            if (tempo.holdBottom > 0) {
-              setCurrentPhase('hold-bottom');
-              return 1;
-            } else {
-              setCurrentPhase('up');
-              return 1;
-            }
-          }
-          return prevSec + 1;
-        }
+    const totalCycle = Math.max(1, tempo.down + tempo.holdBottom + tempo.up + tempo.holdTop);
 
-        if (currentPhase === 'hold-bottom') {
-          if (prevSec >= tempo.holdBottom) {
-            setCurrentPhase('up');
-            return 1;
-          }
-          return prevSec + 1;
-        }
-
-        if (currentPhase === 'up') {
-          if (prevSec >= tempo.up) {
-            if (tempo.holdTop > 0) {
-              setCurrentPhase('hold-top');
-              return 1;
-            } else {
-              setCurrentPhase('down');
-              return 1;
-            }
-          }
-          return prevSec + 1;
-        }
-
-        if (currentPhase === 'hold-top') {
-          if (prevSec >= tempo.holdTop) {
-            setCurrentPhase('down');
-            return 1;
-          }
-          return prevSec + 1;
-        }
-
-        return 1;
-      });
-
-      if (onTempoTick) {
-        onTempoTick(currentPhase, currentSecond);
+    const resolvePhaseAtSec = (secInCycle: number): { phase: 'down' | 'hold-bottom' | 'up' | 'hold-top'; second: number } => {
+      if (secInCycle < tempo.down) {
+        return { phase: 'down', second: secInCycle + 1 };
       }
-    }, 1000);
+      const afterDown = secInCycle - tempo.down;
+      if (afterDown < tempo.holdBottom) {
+        return { phase: 'hold-bottom', second: afterDown + 1 };
+      }
+      const afterHoldBottom = afterDown - tempo.holdBottom;
+      if (afterHoldBottom < tempo.up) {
+        return { phase: 'up', second: afterHoldBottom + 1 };
+      }
+      const afterUp = afterHoldBottom - tempo.up;
+      return { phase: 'hold-top', second: afterUp + 1 };
+    };
 
-    return () => clearInterval(interval);
-  }, [isActive, currentPhase, currentSecond, tempo, onTempoTick]);
+    const syncMetronome = () => {
+      if (!startedAtRef.current) return;
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000));
+      const { phase, second } = resolvePhaseAtSec(elapsedSec % totalCycle);
+      setCurrentPhase(phase);
+      setCurrentSecond(second);
+
+      if (elapsedSec !== lastElapsedSecRef.current) {
+        lastElapsedSecRef.current = elapsedSec;
+        if (elapsedSec > 0) {
+          soundManager.playCountdownBeep();
+        }
+        if (onTempoTick) {
+          onTempoTick(phase, second);
+        }
+      }
+    };
+
+    syncMetronome();
+    const interval = setInterval(syncMetronome, 200);
+    document.addEventListener('visibilitychange', syncMetronome);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', syncMetronome);
+    };
+  }, [isActive, tempo, onTempoTick]);
 
   const getPhaseColor = () => {
     switch (currentPhase) {
@@ -119,26 +117,27 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowConfig(!showConfig)}
-            className="p-1 rounded text-slate-400 hover:text-white"
+            className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition"
             title="Ajustar tempo"
+            aria-label="Configurar cadência TUT"
           >
-            {showConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {showConfig ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
           <button
             type="button"
             onClick={() => setIsActive(!isActive)}
-            className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition ${
+            className={`min-h-[48px] px-3.5 rounded-2xl font-bold flex items-center gap-1.5 transition active:scale-95 ${
               isActive
-                ? 'bg-amber-500 text-slate-950'
+                ? 'bg-amber-500 text-slate-950 font-black'
                 : 'bg-slate-800 text-emerald-400 hover:bg-slate-700'
             }`}
           >
-            {isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+            {isActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
             <span>{isActive ? 'Pausar' : 'Ativar'}</span>
           </button>
         </div>

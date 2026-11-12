@@ -3,7 +3,7 @@ import type {
   PlanValidationNotice,
   MuscleGroup,
 } from '../types';
-import { EXERCISES_DATABASE, MUSCLE_LABELS, getExerciseById } from '../data/exercisesData';
+import { MUSCLE_LABELS, getExerciseById } from '../data/exercisesData';
 
 export interface WeeklyMuscleVolume {
   muscle: MuscleGroup;

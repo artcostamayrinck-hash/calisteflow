@@ -122,8 +122,9 @@ export const RoutineCard = ({
           <div className="relative">
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-2xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
               title="Opções"
+              aria-label="Opções da rotina"
             >
               <MoreVertical className="w-4 h-4" />
             </button>

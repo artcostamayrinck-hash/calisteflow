@@ -37,6 +37,41 @@ class SpeechVoiceService {
     }
   }
 
+  public getAvailableVoices(): SpeechSynthesisVoice[] {
+    if (!this.isSupported) return [];
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      return [...voices].sort((a, b) => {
+        const aPt = a.lang.toLowerCase().startsWith('pt') ? 0 : 1;
+        const bPt = b.lang.toLowerCase().startsWith('pt') ? 0 : 1;
+        return aPt - bPt || a.name.localeCompare(b.name);
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  private resolveActiveVoice(): SpeechSynthesisVoice | null {
+    if (!this.isSupported) return null;
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      const preferredUri = getAppSettings().ttsVoiceURI;
+      if (preferredUri) {
+        const chosen = voices.find(v => v.voiceURI === preferredUri || v.name === preferredUri);
+        if (chosen) return chosen;
+      }
+      return (
+        voices.find(v => v.lang === 'pt-BR' || v.lang === 'pt_BR') ||
+        voices.find(v => v.lang.startsWith('pt')) ||
+        this.selectedVoice ||
+        voices[0] ||
+        null
+      );
+    } catch {
+      return this.selectedVoice;
+    }
+  }
+
   public speak(text: string, force = false): void {
     if (!this.isSupported || !text) return;
     if (!isFeatureEnabled('audioCoach') && !force) return;
@@ -50,13 +85,14 @@ class SpeechVoiceService {
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'pt-BR';
+      const voice = this.resolveActiveVoice();
+      utterance.lang = voice?.lang || 'pt-BR';
       utterance.rate = this.currentRate || 1.0;
       utterance.pitch = 1.0;
       utterance.volume = Math.max(0.1, settings.soundVolume ?? 0.8);
 
-      if (this.selectedVoice) {
-        utterance.voice = this.selectedVoice;
+      if (voice) {
+        utterance.voice = voice;
       }
 
       window.speechSynthesis.speak(utterance);

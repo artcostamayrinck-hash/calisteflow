@@ -18,6 +18,11 @@ export interface AppSettings {
   soundEnabled: boolean;
   soundVolume: number; // 0.0 to 1.0
   soundTimbre: 'padrao' | 'suave' | 'apito';
+  vibrateEnabled: boolean;
+  visualFlashEnabled: boolean;
+  ttsVoiceURI: string;
+  weightUnit: 'kg' | 'lb';
+  weightStep: 0.5 | 1 | 2.5;
   wakeLockEnabled: boolean;
   theme: 'dark' | 'light' | 'auto' | 'high-contrast';
   voiceEnabled: boolean;
@@ -37,6 +42,11 @@ const DEFAULTS: AppSettings = {
   soundEnabled: true,
   soundVolume: 0.8,
   soundTimbre: 'padrao',
+  vibrateEnabled: true,
+  visualFlashEnabled: true,
+  ttsVoiceURI: '',
+  weightUnit: 'kg',
+  weightStep: 1,
   wakeLockEnabled: true,
   theme: 'dark',
   voiceEnabled: false,

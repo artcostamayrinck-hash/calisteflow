@@ -311,6 +311,7 @@ export interface UserOnboardingProfile {
   level: ExerciseDifficulty | 'Nunca treinei';
   pushupsCount?: number;
   pullupsCount?: number;
+  bodyWeightKg?: number;
   equipments: EquipmentType[];
   daysSelected: number[]; // 0-6
   durationMinutes: 15 | 20 | 30 | 45 | 60;

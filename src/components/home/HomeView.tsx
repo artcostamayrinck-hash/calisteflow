@@ -3,6 +3,7 @@ import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
 import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords, getStoredUserProfile } from '../../utils/storage';
 import { calculatePerformanceProfile } from '../../utils/progressionStorage';
 import { soundManager } from '../../utils/audio';
+import { speechVoice } from '../../utils/speechVoice';
 import { getAppSettings, saveAppSettings, prefersReducedMotion } from '../../utils/appSettings';
 import type { AppSettings } from '../../utils/appSettings';
 import {
@@ -428,6 +429,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   { key: 'reducedMotion', label: 'Reduzir Animações', desc: 'Desativa microinterações' },
                   { key: 'wakeLockEnabled', label: 'Tela Sempre Ligada (Wake Lock)', desc: 'Evita bloqueio automático de tela no treino' },
                   { key: 'soundEnabled', label: 'Efeitos Sonoros & Beeps', desc: 'Alarmes de descanso e início' },
+                  { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos' },
+                  { key: 'visualFlashEnabled', label: 'Alerta Visual no Cronômetro', desc: 'Destaque pulsante em 3-2-1 (sol direto / modo mudo)' },
                   { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
                 ] as { key: keyof AppSettings; label: string; desc: string }[]
               ).map(({ key, label, desc }) => (
@@ -435,12 +438,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={key}
                   type="button"
                   onClick={() => updateSetting(key, !settings[key])}
-                  className={`w-full flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${settings[key]
+                  className={`w-full min-h-[48px] flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${settings[key]
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                       : 'border-white/5 text-slate-400'
                     }`}
                 >
-                  <div className="text-left">
+                  <div className="text-left pr-2">
                     <span className="text-xs font-bold block">{label}</span>
                     <span className="text-[10px] text-slate-400">{desc}</span>
                   </div>
@@ -456,6 +459,74 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               ))}
 
+              {/* Seletor de Voz TTS */}
+              {settings.voiceEnabled && (
+                <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-200">Voz da Narração (TTS)</span>
+                    <button
+                      type="button"
+                      onClick={() => speechVoice.speak('Preparado para a próxima série!', true)}
+                      className="px-3 min-h-[40px] rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold active:scale-95"
+                    >
+                      Testar Voz
+                    </button>
+                  </div>
+                  <select
+                    value={settings.ttsVoiceURI || ''}
+                    onChange={e => updateSetting('ttsVoiceURI', e.target.value)}
+                    aria-label="Selecionar voz da narração"
+                    className="w-full min-h-[44px] px-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-200"
+                  >
+                    <option value="">Padrão automático (PT-BR)</option>
+                    {speechVoice.getAvailableVoices().map(v => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name} ({v.lang})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Unidade e Passo de Carga */}
+              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                <span className="text-xs font-bold text-slate-200 block">Unidade & Passo de Carga Extra</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {(['kg', 'lb'] as const).map(unit => (
+                      <button
+                        key={unit}
+                        type="button"
+                        onClick={() => updateSetting('weightUnit', unit)}
+                        className={`px-3 min-h-[44px] rounded-xl text-xs font-bold uppercase transition ${
+                          settings.weightUnit === unit
+                            ? 'bg-emerald-500 text-slate-950 font-black'
+                            : 'bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        {unit}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {([0.5, 1, 2.5] as const).map(step => (
+                      <button
+                        key={step}
+                        type="button"
+                        onClick={() => updateSetting('weightStep', step)}
+                        className={`px-2.5 min-h-[44px] rounded-xl text-xs font-mono font-bold transition ${
+                          settings.weightStep === step
+                            ? 'bg-cyan-500 text-slate-950 font-black'
+                            : 'bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        ±{step}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               {/* Ajuste de Volume e Timbre */}
               {settings.soundEnabled && (
                 <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
@@ -470,11 +541,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     step="0.05"
                     value={settings.soundVolume}
                     onChange={e => updateSetting('soundVolume', parseFloat(e.target.value))}
-                    className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+                    className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
                   />
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[11px] text-slate-400 font-semibold">Timbre do Alarme</span>
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       {(['padrao', 'suave', 'apito'] as const).map(t => (
                         <button
                           key={t}
@@ -483,9 +554,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             updateSetting('soundTimbre', t);
                             soundManager.playStartBeep();
                           }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold capitalize transition ${settings.soundTimbre === t
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'bg-white/5 text-slate-400 hover:text-white'
+                          className={`px-3 min-h-[40px] rounded-xl text-xs font-bold capitalize transition ${settings.soundTimbre === t
+                              ? 'bg-emerald-500 text-slate-950 font-black'
+                              : 'bg-white/5 text-slate-300 hover:text-white'
                             }`}
                         >
                           {t}
@@ -493,8 +564,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       ))}
                     </div>
                   </div>
-                  <p className="text-[9px] text-slate-400 pt-0.5 italic">
-                    💡 No iPhone/Safari, desative a chave física de silencioso lateral para escutar os beeps.
+                  <p className="text-[10px] text-slate-400 pt-0.5 leading-snug">
+                    💡 No iPhone/Safari, a chave física lateral de silencioso silencia bipes e com a tela bloqueada o navegador pode pausar o áudio — o cronômetro segue exato pelo relógio do aparelho e o alerta visual continua ativo.
                   </p>
                 </div>
               )}

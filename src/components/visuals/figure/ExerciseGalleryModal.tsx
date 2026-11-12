@@ -13,6 +13,7 @@ import {
   Search,
   Play,
   Pause,
+  CheckCircle2,
   X,
 } from 'lucide-react';
 

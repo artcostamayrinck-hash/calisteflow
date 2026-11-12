@@ -238,7 +238,13 @@ class SoundManager {
    * Haptic vibration fallback for silent mode and tactile feedback
    */
   triggerHaptic(pattern: number[] = [50]) {
-    if (!this.hapticsEnabled || typeof navigator === 'undefined' || !navigator.vibrate) return;
+    let userEnabled = true;
+    try {
+      userEnabled = getAppSettings().vibrateEnabled !== false;
+    } catch {
+      userEnabled = true;
+    }
+    if (!userEnabled || !this.hapticsEnabled || typeof navigator === 'undefined' || !navigator.vibrate) return;
     try {
       navigator.vibrate(pattern);
     } catch {
