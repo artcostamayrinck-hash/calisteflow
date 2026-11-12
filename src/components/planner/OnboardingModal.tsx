@@ -21,11 +21,12 @@ import {
   clearOnboardingDraft,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
-import { isIOS, isStandalone } from '../../utils/platform';
+import { getNotificationSupportStatus, isIOS, isStandalone } from '../../utils/platform';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import {
   Sparkles,
   Calendar,
+  CalendarPlus,
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
@@ -164,17 +165,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
   const handleRequestNotification = async () => {
     soundManager.triggerHaptic([30]);
     setNotifRequested(true);
-    if ('Notification' in window) {
-      try {
-        const permission = await Notification.requestPermission();
-        if (permission === 'granted') {
-          setNotificationsEnabled(true);
-        } else {
-          setNotificationsEnabled(false);
-        }
-      } catch (e) {
-        console.warn('Notification permission error:', e);
-      }
+    const status = getNotificationSupportStatus();
+    if (!status.supported) {
+      setNotificationsEnabled(false);
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationsEnabled(permission === 'granted');
+    } catch (e) {
+      console.warn('Notification permission error:', e);
+      setNotificationsEnabled(false);
     }
   };
 
@@ -829,8 +830,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
                 />
               </div>
 
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Nós apenas enviamos um aviso no seu horário agendado nos dias em que há treino planejado.
+              <p className="text-[11px] text-slate-300 leading-relaxed">
+                Usamos esse horário para mostrar um lembrete gentil ao abrir o app nos dias planejados e para gerar seu arquivo de agenda (.ics), sem cobrança ou punição se você pular um dia.
               </p>
             </div>
 
@@ -838,17 +839,29 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Bell className="w-4 h-4 text-emerald-400" />
-                  <span className="text-xs font-bold text-slate-200">Lembrete no Celular / PWA</span>
+                  <span className="text-xs font-bold text-slate-200">Lembretes no PWA (Sem Servidor)</span>
                 </div>
                 {notificationsEnabled ? (
-                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                    Ativado
+                  <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                    Aba Ativa
                   </span>
                 ) : (
-                  <span className="text-[10px] font-medium text-slate-400">
-                    Opcional
+                  <span className="text-[10px] font-medium text-slate-300">
+                    Transparente
                   </span>
                 )}
+              </div>
+
+              <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[11px] text-slate-200 leading-relaxed space-y-1.5">
+                <p>
+                  Como o CalisteFlow funciona <strong>100% offline sem servidor</strong>, o navegador não dispara alarmes em segundo plano com o app fechado.
+                </p>
+                <p className="flex items-start gap-1.5 text-cyan-200">
+                  <CalendarPlus className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>
+                    Na aba <strong>Semana</strong>, você pode baixar o arquivo <strong>.ics</strong> com um toque para receber alertas nativos reais no Google Calendar ou Apple Calendário.
+                  </span>
+                </p>
               </div>
 
               {/* iOS Safari requirement notice */}
@@ -856,15 +869,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-2">
                   <div className="flex items-center gap-2 text-amber-300 font-bold">
                     <Info className="w-3.5 h-3.5 shrink-0" />
-                    <span>Disponível no iPhone via Tela de Início</span>
+                    <span>No iPhone (Safari): Instale na Tela de Início</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    No iOS, a Apple exige que o aplicativo seja adicionado à <strong>Tela de Início</strong> para habilitar notificações sonoras e push:
+                    Para usar o modo aplicativo em tela cheia e permissões de PWA no iOS:
                   </p>
-                  <ol className="text-[11px] text-slate-400 list-decimal list-inside space-y-1 pl-1">
-                    <li>Toque no ícone <strong className="text-slate-200">Compartilhar</strong> (abaixo no Safari)</li>
-                    <li>Role e selecione <strong className="text-slate-200">Adicionar à Tela de Início</strong></li>
-                    <li>Abra o CalisteFlow por lá para ativar os lembretes diários</li>
+                  <ol className="text-[11px] text-slate-300 list-decimal list-inside space-y-1 pl-1">
+                    <li>Toque em <strong className="text-slate-100">Compartilhar</strong> no Safari</li>
+                    <li>Selecione <strong className="text-slate-100">Adicionar à Tela de Início</strong></li>
+                    <li>Para alarmes com o app fechado, use a exportação <strong>.ics</strong> na aba Semana</li>
                   </ol>
                 </div>
               ) : (
@@ -873,15 +886,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
                     <button
                       type="button"
                       onClick={handleRequestNotification}
-                      className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98"
+                      className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98"
                     >
                       <Bell className="w-4 h-4 text-emerald-400" />
-                      <span>{notifRequested ? 'Permissão Solicitada' : 'Permitir Notificações de Treino'}</span>
+                      <span>
+                        {notifRequested
+                          ? 'Permissão Solicitada (Opcional p/ Aba Aberta)'
+                          : 'Permitir Avisos com App Aberto (Opcional)'}
+                      </span>
                     </button>
                   ) : (
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-emerald-400 text-xs">
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-emerald-300 text-xs">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Notificações ativadas! Você receberá o alerta diário.</span>
+                      <span>
+                        Permissão concedida para sessões abertas. Lembretes ao abrir e exportação .ics ficam disponíveis na aba Semana.
+                      </span>
                     </div>
                   )}
                 </>
@@ -1001,9 +1020,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Lembrete Diário</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Horário Preferido & Agenda</span>
                     <span className="text-xs font-bold text-slate-200">
-                      Às {preferredTime} {notificationsEnabled ? '(Notificação ativada)' : '(Sem notificação)'}
+                      Às {preferredTime} {notificationsEnabled ? '(Lembrete ao abrir + aba ativa)' : '(Lembrete ao abrir / .ics na Semana)'}
                     </span>
                   </div>
                 </div>

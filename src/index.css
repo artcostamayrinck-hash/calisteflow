@@ -328,7 +328,7 @@ html.mode-outdoor :focus-visible {
   }
 }
 
-/* D21: Estilos de Impressão Limpa para Ficha de Treino em PDF */
+/* D21: Estilos de Impressão Limpa para Ficha de Treino / Relatório em PDF */
 @media print {
   body {
     background: #ffffff !important;
@@ -340,6 +340,10 @@ html.mode-outdoor :focus-visible {
   header,
   footer,
   .safe-dock-pb,
+  .no-print {
+    display: none !important;
+  }
+
   button,
   .fixed,
   .glow-emerald,
@@ -348,18 +352,33 @@ html.mode-outdoor :focus-visible {
     box-shadow: none !important;
   }
 
-  /* Exibe o conteúdo de impressão sem sobreposições */
+  /* Exibe o conteúdo do diálogo de impressão sem sobreposições */
   [role="dialog"] {
     position: static !important;
     background: transparent !important;
     padding: 0 !important;
+    inset: auto !important;
   }
 
   [role="dialog"] > div {
     max-height: none !important;
+    max-width: 100% !important;
     box-shadow: none !important;
     border: none !important;
     background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+  }
+
+  .print-sheet {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .print-sheet * {
+    color: #0f172a !important;
   }
 }
 

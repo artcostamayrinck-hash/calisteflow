@@ -1,15 +1,22 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
-import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords } from '../../utils/storage';
+import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords, getStoredUserProfile } from '../../utils/storage';
 import { calculatePerformanceProfile } from '../../utils/progressionStorage';
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, prefersReducedMotion } from '../../utils/appSettings';
 import type { AppSettings } from '../../utils/appSettings';
 import {
+  getInAppReminderStatus,
+  dismissTodayReminder,
+  downloadWeeklyPlanICS,
+} from '../../utils/icsCalendar';
+import { getActiveProfile } from '../../utils/profileManager';
+import {
   Play,
   Zap,
   Flame,
   Calendar,
+  CalendarPlus,
   Clock,
   ChevronRight,
   Dumbbell,
@@ -29,8 +36,10 @@ import {
   Database,
   LayoutGrid,
   UserCheck,
+  Users,
   Wand2,
   Sliders,
+  Bell,
 } from 'lucide-react';
 import { GuidedJourneyCard } from '../retention/GuidedJourneyCard';
 import { ThemeSelector } from '../layout/ThemeSelector';
@@ -85,6 +94,7 @@ interface HomeViewProps {
   onOpenSafeExecution?: () => void;
   onOpenFeedback?: () => void;
   onOpenFaq?: () => void;
+  onOpenProfilesModal?: (initialTab?: 'perfis' | 'consultoria_coach' | 'consultoria_aluno') => void;
 }
 
 /** Greeting based on the hour of the day */
@@ -118,7 +128,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenSafeExecution,
   onOpenFeedback,
   onOpenFaq,
+  onOpenProfilesModal,
 }) => {
+  const [reminderDismissed, setReminderDismissed] = useState(false);
+  const [icsDownloadedFeedback, setIcsDownloadedFeedback] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(getAppSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [showStyleComparison, setShowStyleComparison] = useState(false);
@@ -158,6 +171,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const todayDayNum = new Date().getDay();
   const todayPlan = weeklyPlan.days.find(d => d.dayOfWeek === todayDayNum);
   const hasTodayWorkout = todayPlan?.isActive && todayPlan.blocks.length > 0;
+
+  const userProfileForReminder = getStoredUserProfile();
+  const inAppReminder = reminderDismissed
+    ? { active: false, todayPlanName: '', preferredTime: '07:30', estimatedMinutes: 0, title: '', subtitle: '' }
+    : getInAppReminderStatus(weeklyPlan, history, userProfileForReminder);
+  const activeProfileMeta = getActiveProfile();
 
   // D10: Análise de ontem
   const yesterdayDayNum = (todayDayNum + 6) % 7;
@@ -538,6 +557,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               </div>
 
+              {/* Múltiplos Perfis & Modo Consultoria (1.7) */}
+              {onOpenProfilesModal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([25]);
+                    onOpenProfilesModal('perfis');
+                  }}
+                  className="w-full min-h-[48px] p-3 rounded-xl bg-gradient-to-r from-purple-500/15 via-cyan-500/10 to-purple-500/5 border border-purple-500/30 hover:border-purple-400/50 flex items-center justify-between text-left transition active:scale-98 shadow-sm"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Users className="w-4 h-4 text-purple-300 shrink-0" />
+                    <div>
+                      <span className="text-xs font-bold text-slate-100 block">
+                        Perfis Locais & Consultoria ({activeProfileMeta.avatarEmoji} {activeProfileMeta.name})
+                      </span>
+                      <span className="text-[10px] text-purple-200/90">
+                        Trocar aluno/perfil com PIN, importar ficha ou exportar relatório
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-purple-300 shrink-0" />
+                </button>
+              )}
+
               {/* Backup & Restauração de Dados */}
               <button
                 type="button"
@@ -583,6 +627,78 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
                   v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0'}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {/* Lembrete ao Abrir o App (1.5 — Gentil, sem punição e sem prometer alerta em segundo plano) */}
+          {inAppReminder.active && todayPlan && (
+            <div className="mb-4 p-4 rounded-3xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/10 to-cyan-500/5 border border-cyan-500/30 space-y-3 animate-in fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-cyan-300 block">
+                      Lembrete do Plano (No Aparelho)
+                    </span>
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-100">
+                      {inAppReminder.title}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissTodayReminder();
+                    setReminderDismissed(true);
+                  }}
+                  aria-label="Adiar lembrete de hoje"
+                  className="min-w-[48px] min-h-[48px] -mr-2 -mt-2 flex items-center justify-center text-slate-300 hover:text-white rounded-xl transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-200 leading-relaxed">
+                {inAppReminder.subtitle}
+              </p>
+              {icsDownloadedFeedback && (
+                <p className="text-[11px] text-emerald-300 font-semibold">
+                  ✓ Agenda (.ics) baixada! Abra o arquivo no celular para ativar alertas no Calendário nativo.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleStartTodayWorkout}
+                  className="min-h-[48px] flex-1 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  Iniciar Hoje
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([20]);
+                    const res = downloadWeeklyPlanICS(weeklyPlan, inAppReminder.preferredTime);
+                    if (res.success) setIcsDownloadedFeedback(true);
+                  }}
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-bold text-xs active:scale-95 transition flex items-center gap-1.5"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  Agenda (.ics)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissTodayReminder();
+                    setReminderDismissed(true);
+                  }}
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-white/5 text-slate-300 hover:text-white font-bold text-xs active:scale-95 transition"
+                >
+                  Depois
+                </button>
               </div>
             </div>
           )}

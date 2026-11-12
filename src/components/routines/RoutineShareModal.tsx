@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Routine } from '../../types';
 import { getExerciseById } from '../../data/exercisesData';
+import { encodeSharedRoutine, exportSharedRoutineJSON } from '../../utils/routineShareCodec';
+import { QrCodeSvg } from '../common/QrCodeSvg';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { soundManager } from '../../utils/audio';
 import {
@@ -12,6 +14,8 @@ import {
   QrCode,
   ShieldAlert,
   FileText,
+  Link2,
+  FileJson,
 } from 'lucide-react';
 
 interface RoutineShareModalProps {
@@ -23,7 +27,10 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
   useBodyScrollLock(true, onClose);
 
   const [copiedText, setCopiedText] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [showQr, setShowQr] = useState(false);
+
+  const sharedPayload = useMemo(() => encodeSharedRoutine(routine), [routine]);
 
   // Gera texto estruturado para envio no WhatsApp ou anotações
   const generateShareText = () => {
@@ -37,8 +44,8 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
         return `${i + 1}. ${name} - ${e.sets} séries x ${target} (descanso: ${e.restSeconds}s)`;
       }),
       '',
-      `⚠️ Segurança: Pare se houver dor aguda articular. Treine com controle e boa postura!`,
-      `Acesse: ${window.location.origin}`,
+      `⚠️ Segurança: Pare se houver dor aguda articular. Não substitui acompanhamento de profissional (CREF).`,
+      `Importar ficha offline no CalisteFlow: ${sharedPayload.url}`,
     ];
     return lines.join('\n');
   };
@@ -52,6 +59,22 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
     } catch {
       // fallback
     }
+  };
+
+  const handleCopyLink = async () => {
+    soundManager.triggerHaptic([30]);
+    try {
+      await navigator.clipboard.writeText(sharedPayload.url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleExportJson = () => {
+    soundManager.triggerHaptic([25]);
+    exportSharedRoutineJSON(routine);
   };
 
   const handlePrintPdf = () => {
@@ -94,23 +117,23 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
         {/* Scrollable Content */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Ações Rápidas */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 no-print">
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-emerald-500/40 hover:bg-emerald-500/10 flex flex-col items-center gap-2 transition active:scale-98"
+              className="min-h-[48px] p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-emerald-500/40 hover:bg-emerald-500/10 flex flex-col items-center gap-2 transition active:scale-98"
             >
               <Printer className="w-5 h-5 text-emerald-400" />
               <div className="text-center">
                 <span className="text-xs font-bold text-slate-200 block">Salvar PDF / Imprimir</span>
-                <span className="text-[10px] text-slate-400">Folha de treino limpa A4</span>
+                <span className="text-[10px] text-slate-300">Folha de treino limpa A4</span>
               </div>
             </button>
 
             <button
               type="button"
               onClick={handleCopyText}
-              className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-cyan-500/40 hover:bg-cyan-500/10 flex flex-col items-center gap-2 transition active:scale-98"
+              className="min-h-[48px] p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-cyan-500/40 hover:bg-cyan-500/10 flex flex-col items-center gap-2 transition active:scale-98"
             >
               {copiedText ? (
                 <Check className="w-5 h-5 text-emerald-400" />
@@ -121,67 +144,73 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
                 <span className="text-xs font-bold text-slate-200 block">
                   {copiedText ? 'Copiado!' : 'Copiar Texto'}
                 </span>
-                <span className="text-[10px] text-slate-400">Para WhatsApp e notas</span>
+                <span className="text-[10px] text-slate-300">Para WhatsApp e notas</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="min-h-[48px] p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-purple-500/40 hover:bg-purple-500/10 flex flex-col items-center gap-2 transition active:scale-98"
+            >
+              {copiedLink ? (
+                <Check className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <Link2 className="w-5 h-5 text-purple-300" />
+              )}
+              <div className="text-center">
+                <span className="text-xs font-bold text-slate-200 block">
+                  {copiedLink ? 'Link Copiado!' : 'Copiar Link Offline'}
+                </span>
+                <span className="text-[10px] text-slate-300">Abre prévia antes de importar</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="min-h-[48px] p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-teal-500/40 hover:bg-teal-500/10 flex flex-col items-center gap-2 transition active:scale-98"
+            >
+              <FileJson className="w-5 h-5 text-teal-300" />
+              <div className="text-center">
+                <span className="text-xs font-bold text-slate-200 block">Baixar Ficha .JSON</span>
+                <span className="text-[10px] text-slate-300">Backup / arquivo sem limite</span>
               </div>
             </button>
           </div>
 
-          {/* Toggle QR Code */}
-          <div className="p-3.5 rounded-2xl glass-card border border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
+          {/* Toggle QR Code Real Escaneável */}
+          <div className="p-3.5 rounded-2xl glass-card border border-white/10 space-y-3 no-print">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-purple-400" />
-                <span className="text-xs font-bold text-slate-200">QR Code da Ficha</span>
+                <QrCode className="w-4 h-4 text-purple-300" />
+                <span className="text-xs font-bold text-slate-200">QR Code Escaneável (Offline)</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowQr(prev => !prev)}
-                className="text-xs text-purple-400 font-bold hover:underline"
+                className="min-h-[48px] px-3 text-xs text-purple-300 font-bold hover:underline flex items-center"
               >
                 {showQr ? 'Ocultar' : 'Exibir QR Code'}
               </button>
             </div>
 
             {showQr && (
-              <div className="p-4 rounded-2xl bg-white flex flex-col items-center justify-center space-y-2 animate-in fade-in">
-                {/* QR Code SVG limpo */}
-                <svg viewBox="0 0 100 100" className="w-36 h-36">
-                  {/* Padrão visual elegante representativo de QR */}
-                  <rect width="100" height="100" fill="#ffffff" />
-                  <path
-                    d="M10,10 h25 v25 h-25 z M15,15 v15 h15 v-15 z M19,19 h7 v7 h-7 z"
-                    fill="#0f172a"
-                  />
-                  <path
-                    d="M65,10 h25 v25 h-25 z M70,15 v15 h15 v-15 z M74,19 h7 v7 h-7 z"
-                    fill="#0f172a"
-                  />
-                  <path
-                    d="M10,65 h25 v25 h-25 z M15,70 v15 h15 v-15 z M19,74 h7 v7 h-7 z"
-                    fill="#0f172a"
-                  />
-                  <rect x="42" y="15" width="6" height="6" fill="#0f172a" />
-                  <rect x="52" y="25" width="6" height="6" fill="#0f172a" />
-                  <rect x="42" y="35" width="6" height="6" fill="#0f172a" />
-                  <rect x="25" y="45" width="6" height="6" fill="#0f172a" />
-                  <rect x="35" y="55" width="6" height="6" fill="#0f172a" />
-                  <rect x="45" y="45" width="10" height="10" fill="#10b981" />
-                  <rect x="65" y="45" width="6" height="6" fill="#0f172a" />
-                  <rect x="55" y="65" width="6" height="6" fill="#0f172a" />
-                  <rect x="65" y="75" width="6" height="6" fill="#0f172a" />
-                  <rect x="75" y="65" width="6" height="6" fill="#0f172a" />
-                  <rect x="85" y="55" width="6" height="6" fill="#0f172a" />
-                  <rect x="85" y="85" width="6" height="6" fill="#0f172a" />
-                </svg>
-                <span className="text-[10px] font-bold text-slate-800">
-                  Escaneie com outro celular para abrir o CalisteFlow
+              <div className="flex flex-col items-center justify-center space-y-2 animate-in fade-in">
+                <QrCodeSvg
+                  value={sharedPayload.url}
+                  sizePx={192}
+                  label={`QR Code da ficha ${routine.title} para importar no CalisteFlow`}
+                />
+                <span className="text-[11px] font-semibold text-slate-300 text-center">
+                  Escaneie com a câmera de outro celular para abrir esta ficha com prévia.
                 </span>
               </div>
             )}
           </div>
 
           {/* Pré-visualização da Ficha de Treino */}
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-3">
+          <div className="print-sheet p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
               <FileText className="w-4 h-4 text-emerald-400" />
               <span>Lista de Exercícios da Ficha</span>

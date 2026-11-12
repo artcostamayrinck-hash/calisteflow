@@ -8,6 +8,7 @@ import {
   getPostureLogs,
 } from '../../utils/biomechanicsStorage';
 import { soundManager } from '../../utils/audio';
+import { getNotificationSupportStatus } from '../../utils/platform';
 import {
   Play,
   Pause,
@@ -123,8 +124,9 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
       ...reminderConfig,
       enabled: !reminderConfig.enabled,
     };
-    if (nextConfig.enabled && 'Notification' in window && Notification.permission !== 'granted') {
-      Notification.requestPermission();
+    const notifStatus = getNotificationSupportStatus();
+    if (nextConfig.enabled && notifStatus.supported && notifStatus.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
     }
     setReminderConfig(nextConfig);
     savePostureReminderSettings(nextConfig);
@@ -340,42 +342,45 @@ export const PostureRoutinePlayer: React.FC<PostureRoutinePlayerProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Card de Configuração de Lembretes */}
         <div className="p-4 rounded-3xl glass-card border border-white/10 bg-slate-900/60 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase text-slate-300 flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-black uppercase text-slate-200 flex items-center gap-1.5">
               <Bell className="w-4 h-4 text-teal-400" />
               Lembretes para Levantar e Mover-se
             </span>
             <button
               type="button"
+              role="switch"
+              aria-checked={reminderConfig.enabled}
+              aria-label="Ativar lembretes visuais de pausa postural"
               onClick={handleToggleReminder}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                 reminderConfig.enabled ? 'bg-teal-500' : 'bg-slate-700'
               }`}
             >
               <span
                 className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
-                  reminderConfig.enabled ? 'translate-x-5' : 'translate-x-0'
+                  reminderConfig.enabled ? 'translate-x-5' : 'translate-x-0.5'
                 }`}
               />
             </button>
           </div>
 
-          <p className="text-xs text-slate-400">
-            Receba notificações visuais no app e no navegador para pausar a tela e movimentar a coluna.
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Exibe lembretes visuais enquanto o CalisteFlow estiver aberto no aparelho (sem notificações com o app fechado).
           </p>
 
-          <div className="flex items-center gap-2 pt-1">
-            <span className="text-xs text-slate-400 font-semibold">Intervalo:</span>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs text-slate-300 font-semibold">Intervalo:</span>
             {[45, 60, 90, 120].map(mins => (
               <button
                 key={mins}
                 type="button"
                 onClick={() => handleChangeInterval(mins)}
                 disabled={!reminderConfig.enabled}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition ${
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                   reminderConfig.intervalMinutes === mins
                     ? 'border-teal-400 bg-teal-500/20 text-teal-300'
-                    : 'border-white/5 bg-white/[0.02] text-slate-400 hover:text-white'
+                    : 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white'
                 } ${!reminderConfig.enabled ? 'opacity-40 cursor-not-allowed' : ''}`}
               >
                 {mins}m

@@ -14,7 +14,18 @@ import {
   getActiveWorkoutBackup,
   clearActiveWorkoutBackup,
   syncAllStateFromIndexedDB,
+  getPersonalRecords,
 } from './utils/storage';
+import { getExerciseById } from './data/exercisesData';
+import {
+  getActiveProfile,
+  syncCurrentProfileVault,
+  type LocalProfileMeta,
+} from './utils/profileManager';
+import {
+  decodeSharedRoutine,
+  type DecodedRoutineResult,
+} from './utils/routineShareCodec';
 import { completeProgramSession } from './utils/progressionStorage';
 import { idbStorage, mirrorRawKeyToIDB } from './utils/indexedDb';
 import { trackEvent } from './utils/analytics';
@@ -40,7 +51,7 @@ import { BottomNav, type NavTab } from './components/layout/BottomNav';
 import { soundManager } from './utils/audio';
 import { requestPersistentStorage } from './utils/platform';
 import { pwaManager } from './utils/pwaManager';
-import { Flame, ShieldCheck } from 'lucide-react';
+import { Flame, ShieldCheck, ClipboardCheck, ShieldAlert, X, CheckCircle2 } from 'lucide-react';
 import logoImg from './assets/img/logo.png';
 
 const QuickTimerModal = lazy(() =>
@@ -49,39 +60,61 @@ const QuickTimerModal = lazy(() =>
 const BackupRestoreModal = lazy(() =>
   import('./components/pwa/BackupRestoreModal').then(m => ({ default: m.BackupRestoreModal }))
 );
+const ProfilesAndConsultoriaModal = lazy(() =>
+  import('./components/profile/ProfilesAndConsultoriaModal').then(m => ({
+    default: m.ProfilesAndConsultoriaModal,
+  }))
+);
 
-function parseInitialRoute(): { tab: NavTab; exerciseId: string | null; openQuickTimer: boolean } {
-  if (typeof window === 'undefined') return { tab: 'home', exerciseId: null, openQuickTimer: false };
+function parseInitialRoute(): {
+  tab: NavTab;
+  exerciseId: string | null;
+  openQuickTimer: boolean;
+  sharedToken: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { tab: 'home', exerciseId: null, openQuickTimer: false, sharedToken: null };
+  }
   try {
     const path = window.location.pathname;
     const search = new URLSearchParams(window.location.search);
     const hash = window.location.hash;
 
+    const consultoriaParam = search.get('consultoria') || search.get('importRoutine');
+    if (consultoriaParam) {
+      return {
+        tab: 'routines',
+        exerciseId: null,
+        openQuickTimer: false,
+        sharedToken: consultoriaParam,
+      };
+    }
+
     const exParam = search.get('ex');
     if (exParam) {
-      return { tab: 'exercises', exerciseId: exParam, openQuickTimer: false };
+      return { tab: 'exercises', exerciseId: exParam, openQuickTimer: false, sharedToken: null };
     }
 
     const shortcut = search.get('shortcut');
-    if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null, openQuickTimer: false };
-    if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null, openQuickTimer: false };
-    if (shortcut === 'routines') return { tab: 'routines', exerciseId: null, openQuickTimer: false };
-    if (shortcut === 'history') return { tab: 'history', exerciseId: null, openQuickTimer: false };
-    if (shortcut === 'timer') return { tab: 'home', exerciseId: null, openQuickTimer: true };
+    if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'routines') return { tab: 'routines', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'history') return { tab: 'history', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'timer') return { tab: 'home', exerciseId: null, openQuickTimer: true, sharedToken: null };
 
     // Suporta rotas limpas /exercicios/:id e retrocompatibilidade /calisteflow/exercicios/:id
     const exMatch = path.match(/\/exercicios\/([^/]+)/);
     if (exMatch && exMatch[1]) {
-      return { tab: 'exercises', exerciseId: decodeURIComponent(exMatch[1]), openQuickTimer: false };
+      return { tab: 'exercises', exerciseId: decodeURIComponent(exMatch[1]), openQuickTimer: false, sharedToken: null };
     }
 
     if (hash.startsWith('#exercicio-')) {
-      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', ''), openQuickTimer: false };
+      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', ''), openQuickTimer: false, sharedToken: null };
     }
   } catch (e) {
     console.warn('[Routing] Erro ao analisar rota inicial:', e);
   }
-  return { tab: 'home', exerciseId: null, openQuickTimer: false };
+  return { tab: 'home', exerciseId: null, openQuickTimer: false, sharedToken: null };
 }
 
 export function App() {
@@ -116,6 +149,13 @@ export function App() {
   // Safe Execution & CREF Biomechanics Modal
   const [isSafeExecutionOpen, setIsSafeExecutionOpen] = useState<boolean>(false);
 
+  // Modals (declarados antes dos handlers/callbacks que os referenciam)
+  const [detailRoutine, setDetailRoutine] = useState<Routine | null>(null);
+  const [routineToEdit, setRoutineToEdit] = useState<Routine | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
+  const [summarySession, setSummarySession] = useState<WorkoutSession | null>(null);
+  const [inspectExerciseId, setInspectExerciseId] = useState<string | null>(initialRoute.exerciseId);
+
   const handleAcceptDisclaimer = () => {
     try {
       localStorage.setItem('calistheflow_health_disclaimer_accepted_v1', 'true');
@@ -148,11 +188,42 @@ export function App() {
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState<boolean>(false);
   const [activeBackup, setActiveBackup] = useState<ActiveWorkoutBackup | null>(() => getActiveWorkoutBackup());
 
-  // Additional modals (Feedback, FAQ, Quick Timer & Backup)
+  // Additional modals (Feedback, FAQ, Quick Timer, Backup, Perfis & Consultoria)
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
   const [isQuickTimerOpen, setIsQuickTimerOpen] = useState<boolean>(initialRoute.openQuickTimer);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(false);
+  const [activeProfile, setActiveProfile] = useState<LocalProfileMeta>(() => getActiveProfile());
+  const [isProfilesModalOpen, setIsProfilesModalOpen] = useState<boolean>(false);
+  const [profilesModalTab, setProfilesModalTab] = useState<'perfis' | 'consultoria_coach' | 'consultoria_aluno'>('perfis');
+  const [pendingSharedImport, setPendingSharedImport] = useState<DecodedRoutineResult | null>(() =>
+    initialRoute.sharedToken ? decodeSharedRoutine(initialRoute.sharedToken) : null
+  );
+
+  const reloadStateForActiveProfile = useCallback(() => {
+    const freshProfile = getActiveProfile();
+    setActiveProfile(freshProfile);
+    const freshHistory = getWorkoutHistory();
+    const freshRoutines = getStoredRoutines();
+    const freshPlan = getStoredWeeklyPlan();
+    setHistory(freshHistory);
+    setRoutines(freshRoutines);
+    setWeeklyPlan(freshPlan);
+    setStats(calculateStats(freshHistory, freshPlan));
+    setActiveBackup(getActiveWorkoutBackup());
+    setActiveWorkoutRoutine(null);
+    setIsPlayerFullscreen(false);
+    setSummarySession(null);
+    setDetailRoutine(null);
+    try {
+      const hasProfile = localStorage.getItem('calistheflow_user_profile_v1');
+      const hasDismissed = localStorage.getItem('calistheflow_onboarding_dismissed');
+      setIsOnboardingOpen(!hasProfile && !hasDismissed);
+      setIsDisclaimerOpen(!localStorage.getItem('calistheflow_health_disclaimer_accepted_v1'));
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     trackEvent('app_opened');
@@ -167,18 +238,32 @@ export function App() {
         if (restored.weeklyPlan) setWeeklyPlan(restored.weeklyPlan);
         if (restored.disclaimerAccepted) setIsDisclaimerOpen(false);
         if (restored.onboardingDismissed) setIsOnboardingOpen(false);
+        setActiveProfile(getActiveProfile());
+        syncCurrentProfileVault().catch(() => {});
       });
     });
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         pwaManager.checkForUpdate();
+      } else {
+        syncCurrentProfileVault().catch(() => {});
       }
     };
 
+    const handlePageHide = () => {
+      syncCurrentProfileVault().catch(() => {});
+    };
+
+    window.addEventListener('calisteflow-profile-changed', reloadStateForActiveProfile);
+    window.addEventListener('pagehide', handlePageHide);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
+    return () => {
+      window.removeEventListener('calisteflow-profile-changed', reloadStateForActiveProfile);
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [reloadStateForActiveProfile]);
 
   const handleResumeActiveBackup = () => {
     if (!activeBackup) return;
@@ -193,13 +278,6 @@ export function App() {
     setActiveBackup(null);
   };
 
-  // Modals
-  const [detailRoutine, setDetailRoutine] = useState<Routine | null>(null);
-  const [routineToEdit, setRoutineToEdit] = useState<Routine | null>(null);
-  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
-  const [summarySession, setSummarySession] = useState<WorkoutSession | null>(null);
-  const [inspectExerciseId, setInspectExerciseId] = useState<string | null>(initialRoute.exerciseId);
-
   // Escuta histórico de navegação do navegador (popstate)
   useEffect(() => {
     const handlePopState = () => {
@@ -208,6 +286,9 @@ export function App() {
       setIsQuickTimerOpen(route.openQuickTimer);
       if (route.exerciseId) {
         setInspectExerciseId(route.exerciseId);
+      }
+      if (route.sharedToken) {
+        setPendingSharedImport(decodeSharedRoutine(route.sharedToken));
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -318,6 +399,37 @@ export function App() {
     setHistory(getWorkoutHistory());
     setRoutines(getStoredRoutines());
     setWeeklyPlan(getStoredWeeklyPlan());
+    syncCurrentProfileVault().catch(() => {});
+  };
+
+  const clearSharedUrlQueryParam = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('consultoria');
+      url.searchParams.delete('importRoutine');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleConfirmPendingSharedImport = () => {
+    if (!pendingSharedImport || !pendingSharedImport.valid) {
+      setPendingSharedImport(null);
+      clearSharedUrlQueryParam();
+      return;
+    }
+    const updated = saveSingleRoutine(pendingSharedImport.routine);
+    setRoutines(updated);
+    setDetailRoutine(pendingSharedImport.routine);
+    setPendingSharedImport(null);
+    clearSharedUrlQueryParam();
+    setActiveTab('routines');
+  };
+
+  const handleDismissPendingSharedImport = () => {
+    setPendingSharedImport(null);
+    clearSharedUrlQueryParam();
   };
 
   const handleInspectExerciseFromRoutine = (exerciseId: string) => {
@@ -329,8 +441,8 @@ export function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
       {/* Top Main Navigation Header */}
-      <header className="sticky top-0 z-30 bg-[#020617]/95 border-b border-white/[0.08] px-4 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-3 sm:px-6 backdrop-blur-2xl">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-[#020617]/95 border-b border-white/[0.08] px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-3 backdrop-blur-2xl">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           {/* Logo Brand Link */}
           <a
             href="/"
@@ -341,7 +453,7 @@ export function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group active:scale-95 transition"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group active:scale-95 transition min-w-0"
             aria-label="CalisteFlow"
           >
             <img
@@ -349,11 +461,11 @@ export function App() {
               alt="CalisteFlow"
               width="57"
               height="40"
-              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              className="h-8 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105 shrink-0"
               loading="eager"
             />
-            <div>
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-100 flex items-center">
+            <div className="min-w-0">
+              <span className="font-extrabold text-sm sm:text-lg tracking-tight text-slate-100 flex items-center">
                 Caliste<span className="text-cyan-400">Flow</span>
               </span>
               <span className="hidden sm:block text-[10px] text-slate-400 -mt-0.5 font-medium">
@@ -363,29 +475,48 @@ export function App() {
           </a>
 
           {/* Header Quick Status */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setProfilesModalTab('perfis');
+                setIsProfilesModalOpen(true);
+              }}
+              className="min-h-[48px] px-2.5 sm:px-3 py-1.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-100 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 max-w-[96px] sm:max-w-[175px]"
+              title="Perfis Locais & Consultoria"
+              aria-label={`Perfil ativo: ${activeProfile.name}. Abrir perfis e consultoria`}
+            >
+              <span aria-hidden="true" className="shrink-0">{activeProfile.avatarEmoji}</span>
+              <span className="truncate">{activeProfile.name}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsSafeExecutionOpen(true)}
-              className="flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald"
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald"
               title="Guia de Execução Segura & Biomecânica"
+              aria-label="Guia de Execução Segura"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <span className="hidden sm:inline font-bold">Segurança</span>
             </button>
 
             {stats.currentStreakDays > 0 && (
               <div
                 onClick={() => setActiveTab('history')}
-                className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-2xl text-amber-300 text-xs font-bold cursor-pointer hover:bg-amber-500/20 transition active:scale-95 glow-amber"
+                className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-2xl text-amber-300 text-xs font-bold cursor-pointer hover:bg-amber-500/20 transition active:scale-95 glow-amber"
                 title={`${stats.currentStreakDays} dias de streak`}
               >
-                <Flame className="w-4 h-4 fill-current text-amber-400 animate-bounce" />
-                <span>{stats.currentStreakDays} {stats.currentStreakDays === 1 ? 'dia' : 'dias'}</span>
+                <Flame className="w-3.5 h-3.5 fill-current text-amber-400 animate-bounce shrink-0" />
+                <span>
+                  {stats.currentStreakDays}
+                  <span className="sm:hidden">d</span>
+                  <span className="hidden sm:inline"> {stats.currentStreakDays === 1 ? 'dia' : 'dias'}</span>
+                </span>
               </div>
             )}
 
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
+            <div className="hidden md:flex items-center gap-1.5 text-[11px] text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 glow-emerald animate-pulse" />
               <span>Offline & Local</span>
             </div>
@@ -433,7 +564,7 @@ export function App() {
 
       {/* Main Tab Content View */}
       <ErrorBoundary>
-        <main className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
+        <main key={activeProfile.id} className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
           {activeTab === 'home' && (
             <HomeView
               stats={stats}
@@ -446,6 +577,10 @@ export function App() {
               onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
               onOpenFeedback={() => setIsFeedbackOpen(true)}
               onOpenFaq={() => setIsFaqOpen(true)}
+              onOpenProfilesModal={(tabName = 'perfis') => {
+                setProfilesModalTab(tabName);
+                setIsProfilesModalOpen(true);
+              }}
             />
           )}
 
@@ -483,6 +618,10 @@ export function App() {
               onDeleteSession={handleDeleteHistorySession}
               onNavigateToRoutines={() => setActiveTab('routines')}
               onOpenBackupModal={handleOpenBackupModal}
+              onOpenConsultoriaReport={() => {
+                setProfilesModalTab('consultoria_aluno');
+                setIsProfilesModalOpen(true);
+              }}
             />
           )}
         </main>
@@ -565,7 +704,126 @@ export function App() {
         onClose={() => setIsFaqOpen(false)}
       />
 
-      {/* PWA App Shortcut (?shortcut=timer) & Unified Backup Modal */}
+      {/* Pré-visualização de Importação via Link / QR Code (?consultoria= / ?importRoutine=) */}
+      {pendingSharedImport && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pending-import-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in"
+        >
+          <div className="w-full max-w-lg glass-panel border border-white/15 rounded-3xl shadow-2xl p-5 space-y-4 max-h-[90dvh] flex flex-col">
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0">
+                  <ClipboardCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 id="pending-import-title" className="text-base font-black text-slate-100">
+                    {pendingSharedImport.valid
+                      ? pendingSharedImport.kind === 'consultoria'
+                        ? 'Ficha de Consultoria Recebida'
+                        : 'Ficha Compartilhada Recebida'
+                      : 'Link de Ficha Inválido'}
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    Pré-visualização antes de salvar no perfil ativo ({activeProfile.name})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleDismissPendingSharedImport}
+                aria-label="Fechar pré-visualização da ficha"
+                className="min-w-[48px] min-h-[48px] rounded-2xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {pendingSharedImport.valid ? (
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
+                  <h3 className="text-sm font-black text-slate-100">{pendingSharedImport.routine.title}</h3>
+                  <p className="text-xs text-slate-300">
+                    {pendingSharedImport.routine.difficulty} • ~{pendingSharedImport.routine.estimatedMinutes} min •{' '}
+                    {pendingSharedImport.routine.exercises.length} exercícios
+                  </p>
+                  {pendingSharedImport.consultoria?.coachName && (
+                    <p className="text-xs text-emerald-300 font-semibold pt-1">
+                      Profissional: {pendingSharedImport.consultoria.coachName}
+                      {pendingSharedImport.consultoria.coachCref ? ` (${pendingSharedImport.consultoria.coachCref})` : ''}
+                    </p>
+                  )}
+                  {pendingSharedImport.consultoria?.notes && (
+                    <p className="text-xs text-slate-200 bg-slate-900/70 p-2 rounded-xl mt-1">
+                      {pendingSharedImport.consultoria.notes}
+                    </p>
+                  )}
+                </div>
+
+                {pendingSharedImport.missingExerciseIds.length > 0 && (
+                  <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2">
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                    <span>
+                      Alguns IDs não foram reconhecidos no catálogo atual: {pendingSharedImport.missingExerciseIds.join(', ')}.
+                    </span>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  {pendingSharedImport.routine.exercises.map((ex, i) => {
+                    const name = getExerciseById(ex.exerciseId)?.name || ex.exerciseId;
+                    return (
+                      <div
+                        key={`${ex.exerciseId}-${i}`}
+                        className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-xs"
+                      >
+                        <span className="font-semibold text-slate-100">
+                          {i + 1}. {name}
+                        </span>
+                        <span className="font-mono font-bold text-emerald-300 shrink-0 ml-2">
+                          {ex.sets} x {ex.targetReps ? `${ex.targetReps}r` : `${ex.targetHoldSeconds}s`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200">
+                  Aviso: Pare imediatamente se houver dor aguda. Este app não substitui acompanhamento presencial de profissional (CREF).
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+                {pendingSharedImport.error}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+              {pendingSharedImport.valid && (
+                <button
+                  type="button"
+                  onClick={handleConfirmPendingSharedImport}
+                  className="min-h-[48px] flex-1 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Importar para Minhas Rotinas
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleDismissPendingSharedImport}
+                className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-xs transition"
+              >
+                {pendingSharedImport.valid ? 'Cancelar' : 'Fechar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PWA App Shortcut (?shortcut=timer), Backup & Perfis/Consultoria Modal */}
       <Suspense fallback={null}>
         {isQuickTimerOpen && (
           <QuickTimerModal
@@ -578,6 +836,23 @@ export function App() {
             isOpen={isBackupModalOpen}
             onClose={() => setIsBackupModalOpen(false)}
             onDataRestored={handleDataRestoredFromBackup}
+          />
+        )}
+        {isProfilesModalOpen && (
+          <ProfilesAndConsultoriaModal
+            isOpen={isProfilesModalOpen}
+            onClose={() => setIsProfilesModalOpen(false)}
+            routines={routines}
+            history={history}
+            personalRecords={getPersonalRecords()}
+            initialTab={profilesModalTab}
+            onProfileSwitched={reloadStateForActiveProfile}
+            onRoutineImported={(imported) => {
+              const updated = saveSingleRoutine(imported);
+              setRoutines(updated);
+              setDetailRoutine(imported);
+              setActiveTab('routines');
+            }}
           />
         )}
       </Suspense>

@@ -8,6 +8,8 @@ import {
   getLastBackupExportDate,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
+import { downloadSessionsCSV, downloadSessionsJSON } from '../../utils/sessionExport';
+import { getActiveProfile } from '../../utils/profileManager';
 import {
   Clock,
   Flame,
@@ -28,6 +30,10 @@ import {
   ArrowRight,
   Check,
   Filter,
+  FileSpreadsheet,
+  FileJson,
+  ClipboardCheck,
+  Smartphone,
 } from 'lucide-react';
 
 interface HistoryViewProps {
@@ -36,6 +42,7 @@ interface HistoryViewProps {
   onDeleteSession: (sessionId: string) => void;
   onNavigateToRoutines: () => void;
   onOpenBackupModal?: () => void;
+  onOpenConsultoriaReport?: () => void;
 }
 
 export const HistoryView = ({
@@ -44,6 +51,7 @@ export const HistoryView = ({
   onDeleteSession,
   onNavigateToRoutines,
   onOpenBackupModal,
+  onOpenConsultoriaReport,
 }: HistoryViewProps) => {
   const [activeTab, setActiveTab] = useState<'sessoes' | 'recordes' | 'progressoes'>('sessoes');
   const [periodFilter, setPeriodFilter] = useState<'todos' | '7dias' | '30dias' | 'mes'>('todos');
@@ -186,9 +194,30 @@ export const HistoryView = ({
     }
   })();
 
+  const [exportFeedback, setExportFeedback] = useState<string | null>(null);
+
   const handleOpenUnifiedBackup = () => {
     soundManager.triggerHaptic([20]);
     onOpenBackupModal?.();
+  };
+
+  const handleExportSessionsCsv = () => {
+    soundManager.triggerHaptic([25]);
+    const ok = downloadSessionsCSV(history);
+    if (ok) {
+      soundManager.playSuccessChime();
+      setExportFeedback(`Arquivo CSV com ${history.length} sessões baixado localmente.`);
+    }
+  };
+
+  const handleExportSessionsJson = () => {
+    soundManager.triggerHaptic([25]);
+    const activeProfile = getActiveProfile();
+    const ok = downloadSessionsJSON(history, activeProfile.name);
+    if (ok) {
+      soundManager.playSuccessChime();
+      setExportFeedback(`Arquivo JSON com ${history.length} sessões baixado para "${activeProfile.name}".`);
+    }
   };
 
   return (
@@ -202,13 +231,13 @@ export const HistoryView = ({
               <TrendingUp className="w-7 h-7 text-emerald-400" />
               Histórico & Progresso
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-slate-300 max-w-lg leading-relaxed font-medium">
               Acompanhe sua consistência calistênica, volume sob tensão e histórico de treinos salvo localmente.
             </p>
           </div>
 
           {/* Backup Unificado (JSON Completo + Prévia) */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleOpenUnifiedBackup}
@@ -225,6 +254,58 @@ export const HistoryView = ({
             >
               <Download className="w-3.5 h-3.5 text-emerald-400" /> Exportar
             </button>
+          </div>
+        </div>
+
+        {/* Barra 1.6 & 1.7: Exportação de Sessões CSV/JSON & Relatório Consultoria + Transparência Apple Health / Google Fit */}
+        <div className="relative z-10 mt-5 pt-4 border-t border-white/10 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportSessionsCsv}
+              className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-2 transition active:scale-95"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+              Exportar Sessões (CSV)
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportSessionsJson}
+              className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center gap-2 transition active:scale-95"
+            >
+              <FileJson className="w-4 h-4 text-cyan-400" />
+              Exportar Sessões (JSON)
+            </button>
+
+            {onOpenConsultoriaReport && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.triggerHaptic([20]);
+                  onOpenConsultoriaReport();
+                }}
+                className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-100 text-xs font-bold flex items-center gap-2 transition active:scale-95"
+              >
+                <ClipboardCheck className="w-4 h-4 text-purple-300" />
+                Relatório Consultoria (JSON/PDF)
+              </button>
+            )}
+          </div>
+
+          {exportFeedback && (
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{exportFeedback}</span>
+            </div>
+          )}
+
+          <div className="p-3 rounded-2xl bg-slate-900/70 border border-white/10 text-[11px] text-slate-300 leading-relaxed flex items-start gap-2.5">
+            <Smartphone className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-slate-100">Apple Health & Google Fit (PWA 100% Offline):</strong>{' '}
+              Navegadores web não têm permissão para gravar diretamente no HealthKit (iOS) ou Health Connect (Android) sem publicar um app nativo nas lojas. Para preservar sua privacidade sem contas externas, use os botões <strong>CSV</strong> ou <strong>JSON</strong> acima; o volume e cargas exibidos são estimativas locais (não substituem acompanhamento CREF).
+            </div>
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
 } from '../../utils/planValidator';
 import { convertDayPlanToRoutine } from '../../utils/storage';
 import { DayEditorModal } from './DayEditorModal';
+import { WorkoutReminderCard } from './WorkoutReminderCard';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { soundManager } from '../../utils/audio';
 import {
@@ -420,6 +421,9 @@ export const WeeklyPlannerView = ({
           </div>
         )}
       </div>
+
+      {/* Lembrete Transparente & Agenda .ics (1.5) */}
+      <WorkoutReminderCard plan={plan} />
 
       {/* Weekly Muscle Volume Heatmap Toggle */}
       <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-4">

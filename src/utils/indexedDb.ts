@@ -41,6 +41,7 @@ export const TRACKED_KV_KEYS = [
   'calisteflow_perceived_recovery_v1',
   'calisteflow_library_phase',
   'calistheflow_progress_photos_v1',
+  'calistheflow_profiles_registry_v1',
 ] as const;
 
 export interface KVRecord<T = unknown> {
