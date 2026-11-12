@@ -1289,7 +1289,7 @@ export const generateFullBackupBundle = (options?: {
 
   return {
     version: '1.3.0',
-    schemaVersion: 2,
+    schemaVersion: 3,
     appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.3.0',
     exportedAt: new Date().toISOString(),
     routines: getStoredRoutines(),

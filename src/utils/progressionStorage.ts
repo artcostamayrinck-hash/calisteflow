@@ -390,7 +390,12 @@ export const generatePerformanceReport = (
     if (pr.achievedAt && new Date(pr.achievedAt).getTime() >= cutoffTime) {
       prsList.push({
         exerciseName: pr.exerciseName || id,
-        valueText: pr.type === 'reps' ? `${pr.value} repetições` : `${pr.value}s sustentação`,
+        valueText:
+          pr.type === 'weight_kg'
+            ? `${pr.value} kg`
+            : pr.type === 'reps'
+            ? `${pr.value} repetições`
+            : `${pr.value}s sustentação`,
         date: pr.achievedAt,
       });
     }
@@ -415,7 +420,7 @@ export const generatePerformanceReport = (
   for (const session of periodSessions) {
     for (const exSession of session.exercises || []) {
       const exData = getExerciseById(exSession.exerciseId);
-      if (!exData) continue;
+      if (!exData || exData.fase === 'aquecimento' || exData.fase === 'alongamento') continue;
       const setsCount = exSession.sets?.length || 3;
       for (const m of exData.primaryMuscles || []) {
         muscleVolume[m] = (muscleVolume[m] || 0) + setsCount;

@@ -367,25 +367,27 @@ export const EvolutionCharts = ({ history }: EvolutionChartsProps) => {
           </div>
 
           {/* Tabela acessível para leitores de tela */}
-          <table className="sr-only">
-            <caption>Histórico de evolução para {activeEx?.name}</caption>
-            <thead>
-              <tr>
-                <th>Período</th>
-                <th>Data</th>
-                <th>Melhor marca ({unitLabel})</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map(pt => (
-                <tr key={pt.key}>
-                  <td>{pt.label}</td>
-                  <td>{pt.dateStr}</td>
-                  <td>{pt.value}</td>
+          <div className="sr-only">
+            <table>
+              <caption>Histórico de evolução para {activeEx?.name}</caption>
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th>Data</th>
+                  <th>Melhor marca ({unitLabel})</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {points.map(pt => (
+                  <tr key={pt.key}>
+                    <td>{pt.label}</td>
+                    <td>{pt.dateStr}</td>
+                    <td>{pt.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/5 text-center space-y-1.5">

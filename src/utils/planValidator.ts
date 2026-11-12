@@ -11,6 +11,16 @@ export interface WeeklyMuscleVolume {
   percentage: number;
 }
 
+/** Exclui blocos/exercícios de aquecimento e alongamento da contagem de volume estrutural (2.3) */
+function isStructuralVolumeExercise(
+  blockType: string | undefined,
+  exercisePhase: string | undefined
+): boolean {
+  if (blockType === 'warmup' || blockType === 'cooldown' || blockType === 'stretching') return false;
+  if (exercisePhase === 'aquecimento' || exercisePhase === 'alongamento') return false;
+  return true;
+}
+
 /**
  * Validate plan rules: consecutive overload, forgotten muscle groups, extreme volume
  */
@@ -73,11 +83,17 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
     antebraco: 0,
   };
 
+  let directCoreSets = 0;
+
   activeDays.forEach(day => {
     day.blocks.forEach(block => {
+      if (block.type === 'warmup' || block.type === 'cooldown') return;
       block.exercises.forEach(pe => {
         const ex = getExerciseById(pe.exerciseId);
-        if (ex) {
+        if (ex && isStructuralVolumeExercise(block.type, ex.fase)) {
+          if (ex.primaryMuscles.includes('abdomen') || ex.primaryMuscles.includes('lombar')) {
+            directCoreSets += pe.sets;
+          }
           ex.primaryMuscles.forEach(m => {
             volumeMap[m] = (volumeMap[m] || 0) + pe.sets;
           });
@@ -91,12 +107,12 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
 
   // 3. Neglected Muscle Group Warning (if user trains 3+ days)
   if (activeDays.length >= 3) {
-    if (volumeMap.peito === 0 && volumeMap.ombros === 0) {
+    if (volumeMap.peito === 0 && volumeMap.triceps === 0) {
       notices.push({
         id: 'missing-push',
         type: 'warning',
-        message: 'Aviso de Equilíbrio: Nenhum estímulo de Empurrar (Peito/Ombros) planejado na semana.',
-        affectedMuscles: ['peito', 'ombros'],
+        message: 'Aviso de Equilíbrio: Nenhum estímulo de Empurrar (Peito/Tríceps) planejado na semana.',
+        affectedMuscles: ['peito', 'triceps', 'ombros'],
       });
     }
 
@@ -118,7 +134,7 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
       });
     }
 
-    if (volumeMap.abdomen === 0 && volumeMap.lombar === 0) {
+    if (directCoreSets === 0) {
       notices.push({
         id: 'missing-core',
         type: 'info',
@@ -153,9 +169,10 @@ export function calculateWeeklyMuscleVolume(plan: WeeklyPlan): WeeklyMuscleVolum
   plan.days.forEach(day => {
     if (!day.isActive) return;
     day.blocks.forEach(block => {
+      if (block.type === 'warmup' || block.type === 'cooldown') return;
       block.exercises.forEach(pe => {
         const ex = getExerciseById(pe.exerciseId);
-        if (ex) {
+        if (ex && isStructuralVolumeExercise(block.type, ex.fase)) {
           ex.primaryMuscles.forEach(m => {
             volumeMap[m] = (volumeMap[m] || 0) + pe.sets;
             totalSetsSum += pe.sets;

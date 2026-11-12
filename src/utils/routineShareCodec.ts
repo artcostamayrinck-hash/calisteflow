@@ -116,8 +116,19 @@ function buildCompactV2Tuple(
     const reps = typeof ex.targetReps === 'number' && ex.targetReps > 0 ? ex.targetReps : 0;
     const hold = typeof ex.targetHoldSeconds === 'number' && ex.targetHoldSeconds > 0 ? ex.targetHoldSeconds : 0;
     const note = options.includeExerciseNotes ? ex.notes?.trim().slice(0, 60) || '' : '';
+    const weight =
+      typeof ex.targetWeightKg === 'number' && ex.targetWeightKg > 0
+        ? Number(ex.targetWeightKg.toFixed(1))
+        : 0;
+    const blockLabel = ex.blockLabel?.trim().slice(0, 32) || '';
     const base: Array<string | number> = [ex.exerciseId, ex.sets, reps, hold, ex.restSeconds];
-    if (note) base.push(note);
+    if (blockLabel) {
+      base.push(note, weight, blockLabel);
+    } else if (weight > 0) {
+      base.push(note, weight);
+    } else if (note) {
+      base.push(note);
+    }
     return base;
   });
 
@@ -341,12 +352,16 @@ export function decodeSharedRoutine(rawInput: string): DecodedRoutineResult {
         const hold = typeof tuple[3] === 'number' && tuple[3] > 0 ? Math.min(600, tuple[3]) : undefined;
         const rest = Math.max(0, Math.min(600, Number(tuple[4]) || 60));
         const notes = typeof tuple[5] === 'string' && tuple[5].trim() ? tuple[5].trim() : undefined;
+        const weightKg = typeof tuple[6] === 'number' && tuple[6] > 0 ? Math.min(300, tuple[6]) : undefined;
+        const blockLabel = typeof tuple[7] === 'string' && tuple[7].trim() ? tuple[7].trim().slice(0, 40) : undefined;
 
         return {
           exerciseId: exId,
           sets,
           ...(reps !== undefined ? { targetReps: reps } : {}),
           ...(hold !== undefined ? { targetHoldSeconds: hold } : {}),
+          ...(weightKg !== undefined ? { targetWeightKg: weightKg } : {}),
+          ...(blockLabel ? { blockLabel } : {}),
           restSeconds: rest,
           ...(notes ? { notes } : {}),
         };

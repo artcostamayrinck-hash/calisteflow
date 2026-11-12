@@ -783,7 +783,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     setReminderDismissed(true);
                   }}
                   aria-label="Adiar lembrete de hoje"
-                  className="min-w-[48px] min-h-[48px] -mr-2 -mt-2 flex items-center justify-center text-slate-300 hover:text-white rounded-xl transition"
+                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -852,7 +852,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   type="button"
                   onClick={() => setDismissedReschedule(true)}
                   aria-label="Dispensar aviso de reagendamento"
-                  className="text-slate-400 hover:text-white p-1"
+                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -913,7 +913,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   type="button"
                   onClick={() => setDismissedDeload(true)}
                   aria-label="Dispensar sugestão de deload"
-                  className="text-slate-400 hover:text-white p-1"
+                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -964,7 +964,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     setActiveBackup(null);
                   }}
                   aria-label="Descartar treino salvo"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
