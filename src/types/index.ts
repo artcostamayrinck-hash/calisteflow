@@ -206,7 +206,7 @@ export interface WorkoutSession {
 export interface PersonalRecord {
   exerciseId: string;
   exerciseName: string;
-  type: 'reps' | 'isometric_seconds';
+  type: 'reps' | 'isometric_seconds' | 'weight_kg';
   value: number;
   previousValue?: number;
   achievedAt: string;
@@ -336,6 +336,9 @@ export interface AdaptiveProgressionSuggestion {
   fromExerciseName: string;
   toExerciseId: string;
   toExerciseName: string;
+  suggestionType?: 'next_exercise' | 'add_reps' | 'add_load' | 'reduce_rest';
+  deltaValue?: number;
+  triggerSummary?: string;
   reason: string;
   metric: string; // Ex: "12 reps x 3 sessões (RPE moderado)"
   suggestedAt: string;

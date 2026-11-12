@@ -306,6 +306,15 @@ export function App() {
     return () => window.removeEventListener('calistheflow:journey-changed', refresh);
   }, [history, weeklyPlan]);
 
+  useEffect(() => {
+    const refreshPlans = () => {
+      setRoutines(getStoredRoutines());
+      setWeeklyPlan(getStoredWeeklyPlan());
+    };
+    window.addEventListener('calistheflow:plans-changed', refreshPlans);
+    return () => window.removeEventListener('calistheflow:plans-changed', refreshPlans);
+  }, []);
+
   // Routine Handlers
   const handleStartRoutine = (routine: Routine) => {
     soundManager.unlockAudio();

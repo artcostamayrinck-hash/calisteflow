@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Download,
   Upload,
@@ -24,6 +24,11 @@ import {
   getStoredProgressPhotos,
   type BackupValidationResult,
 } from '../../utils/storage';
+import {
+  getAllPhotosForBackup,
+  restorePhotosToIDB,
+  type ProgressPhotoEntry,
+} from '../../utils/photoDiaryStorage';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
@@ -45,21 +50,30 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const [includePhotos, setIncludePhotos] = useState<boolean>(true);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [autoBackups, setAutoBackups] = useState(getAutomaticDataBackups);
+  const [idbPhotosCount, setIdbPhotosCount] = useState<number>(() => getStoredProgressPhotos().length);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useBodyScrollLock(isOpen, onClose);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    getAllPhotosForBackup()
+      .then(list => setIdbPhotosCount(list.length))
+      .catch(() => {});
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const currentHistory = getWorkoutHistory();
   const currentRoutines = getStoredRoutines();
   const currentPRs = getPersonalRecords();
-  const currentPhotosCount = getStoredProgressPhotos().length;
+  const currentPhotosCount = idbPhotosCount;
   const prsCount = Object.keys(currentPRs).length;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     soundManager.triggerHaptic([30]);
-    const success = downloadFullBackupFile({ includePhotos });
+    const photosOverride = includePhotos ? await getAllPhotosForBackup() : undefined;
+    const success = downloadFullBackupFile({ includePhotos, photosOverride });
     if (success) {
       soundManager.playSuccessChime();
       setStatusMessage({
@@ -122,7 +136,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     reader.readAsText(file);
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (!selectedFileContent || !validationResult?.valid) return;
 
     const confirmMessage =
@@ -143,6 +157,14 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     });
 
     if (result.success) {
+      try {
+        const parsed = JSON.parse(selectedFileContent) as { progressPhotos?: ProgressPhotoEntry[] };
+        if (Array.isArray(parsed.progressPhotos)) {
+          await restorePhotosToIDB(parsed.progressPhotos, importMode);
+        }
+      } catch {
+        // fotos opcionais não impedem restauração
+      }
       soundManager.playSuccessChime();
       setStatusMessage({
         type: 'success',

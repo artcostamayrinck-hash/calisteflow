@@ -351,9 +351,26 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       );
       if (isNewPR) {
         soundManager.playSuccessChime();
-        setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
+        setSessionPRs(prev => [...prev.filter(p => !(p.exerciseId === currentExerciseData.id && p.type === 'reps')), record]);
         setQuickNotice(`🔥 NOVO RECORDE PESSOAL: ${record.value} reps em ${currentExerciseData.name}!`);
         setTimeout(() => setQuickNotice(null), 5000);
+      }
+      if (currentWeightKg > 0) {
+        const weightRes = checkAndRecordPR(
+          currentExerciseData.id,
+          currentExerciseData.name,
+          currentWeightKg,
+          'weight_kg'
+        );
+        if (weightRes.isNewPR) {
+          soundManager.playSuccessChime();
+          setSessionPRs(prev => [
+            ...prev.filter(p => !(p.exerciseId === currentExerciseData.id && p.type === 'weight_kg')),
+            weightRes.record,
+          ]);
+          setQuickNotice(`🏋️ RECORDE DE CARGA: +${weightRes.record.value}kg em ${currentExerciseData.name}!`);
+          setTimeout(() => setQuickNotice(null), 5000);
+        }
       }
     }
 
@@ -415,9 +432,26 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       );
       if (isNewPR) {
         soundManager.playSuccessChime();
-        setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
+        setSessionPRs(prev => [...prev.filter(p => !(p.exerciseId === currentExerciseData.id && p.type === 'isometric_seconds')), record]);
         setQuickNotice(`🔥 NOVO RECORDE DE ISOMETRIA: ${record.value}s em ${currentExerciseData.name}!`);
         setTimeout(() => setQuickNotice(null), 5000);
+      }
+      if (currentWeightKg > 0) {
+        const weightRes = checkAndRecordPR(
+          currentExerciseData.id,
+          currentExerciseData.name,
+          currentWeightKg,
+          'weight_kg'
+        );
+        if (weightRes.isNewPR) {
+          soundManager.playSuccessChime();
+          setSessionPRs(prev => [
+            ...prev.filter(p => !(p.exerciseId === currentExerciseData.id && p.type === 'weight_kg')),
+            weightRes.record,
+          ]);
+          setQuickNotice(`🏋️ RECORDE DE CARGA: +${weightRes.record.value}kg em ${currentExerciseData.name}!`);
+          setTimeout(() => setQuickNotice(null), 5000);
+        }
       }
     }
 

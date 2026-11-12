@@ -488,6 +488,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos' },
                   { key: 'visualFlashEnabled', label: 'Alerta Visual no Cronômetro', desc: 'Destaque pulsante em 3-2-1 (sol direto / modo mudo)' },
                   { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
+                  { key: 'autoProgressionEnabled', label: 'Progressão Adaptativa Sugerida', desc: 'Sugere +reps, +carga, menos pausa ou próximo nível na aba Progresso' },
                 ] as { key: keyof AppSettings; label: string; desc: string }[]
               ).map(({ key, label, desc }) => (
                 <button

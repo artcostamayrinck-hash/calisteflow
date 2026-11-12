@@ -5,12 +5,17 @@ import {
   getPersonalRecords,
   computeAdaptiveProgressionSuggestions,
   saveAdaptiveProgressionDecision,
+  applyAdaptiveProgressionToPlans,
   getLastBackupExportDate,
   getFrozenRestDates,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import { downloadSessionsCSV, downloadSessionsJSON } from '../../utils/sessionExport';
 import { getActiveProfile } from '../../utils/profileManager';
+import { analyzeWeeklyVolumeLoad } from '../../utils/volumeAnalytics';
+import { getAppSettings } from '../../utils/appSettings';
+import { EvolutionCharts } from './EvolutionCharts';
+import { PhotoDiaryView } from './PhotoDiaryView';
 import {
   Clock,
   Flame,
@@ -35,6 +40,9 @@ import {
   FileJson,
   ClipboardCheck,
   Smartphone,
+  Camera,
+  ShieldAlert,
+  Scale,
 } from 'lucide-react';
 
 interface HistoryViewProps {
@@ -54,17 +62,20 @@ export const HistoryView = ({
   onOpenBackupModal,
   onOpenConsultoriaReport,
 }: HistoryViewProps) => {
-  const [activeTab, setActiveTab] = useState<'sessoes' | 'recordes' | 'progressoes'>('sessoes');
+  const [activeTab, setActiveTab] = useState<'sessoes' | 'recordes' | 'progressoes' | 'fotos'>('sessoes');
   const [periodFilter, setPeriodFilter] = useState<'todos' | '7dias' | '30dias' | 'mes'>('todos');
   const [exerciseFilter, setExerciseFilter] = useState<string>('todos');
 
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [showVolumeAnalytics, setShowVolumeAnalytics] = useState<boolean>(true);
+  const [appliedNotice, setAppliedNotice] = useState<string | null>(null);
 
   const [personalRecords] = useState<Record<string, PersonalRecord>>(getPersonalRecords);
   const [adaptiveSuggestions, setAdaptiveSuggestions] = useState<AdaptiveProgressionSuggestion[]>(() =>
     computeAdaptiveProgressionSuggestions(history)
   );
+  const weightUnit = getAppSettings().weightUnit || 'kg';
+  const volumeLoadAnalysis = useMemo(() => analyzeWeeklyVolumeLoad(history), [history]);
 
   const formatDuration = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -128,12 +139,24 @@ export const HistoryView = ({
   }, [history, periodFilter, exerciseFilter]);
 
   // Decisão na Progressão Adaptativa
-  const handleProgressionDecision = (suggestionId: string, accepted: boolean) => {
+  const handleProgressionDecision = (suggestion: AdaptiveProgressionSuggestion, accepted: boolean) => {
     soundManager.triggerHaptic([30]);
-    saveAdaptiveProgressionDecision(suggestionId, accepted);
+    saveAdaptiveProgressionDecision(suggestion.id, accepted);
     setAdaptiveSuggestions(prev =>
-      prev.map(s => (s.id === suggestionId ? { ...s, accepted, dismissed: !accepted } : s))
+      prev.map(s => (s.id === suggestion.id ? { ...s, accepted, dismissed: !accepted } : s))
     );
+    if (accepted) {
+      const { updatedRoutines, updatedPlanDays } = applyAdaptiveProgressionToPlans(suggestion);
+      if (updatedRoutines > 0 || updatedPlanDays > 0) {
+        setAppliedNotice(
+          `Progressão "${suggestion.toExerciseName}" aplicada em ${updatedRoutines} rotina(s) e ${updatedPlanDays} dia(s) do plano semanal.`
+        );
+      } else {
+        setAppliedNotice(
+          `Progressão "${suggestion.toExerciseName}" marcada como aprovada. Adicione ou atualize sua ficha quando quiser.`
+        );
+      }
+    }
   };
 
   // Calculate muscle volume distribution
@@ -353,21 +376,21 @@ export const HistoryView = ({
         </div>
       )}
 
-      {/* Tabs de Navegação: Sessões, Recordes Pessoais, Progressão Adaptativa */}
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-950/70 border border-white/10 glass-panel">
+      {/* Tabs de Navegação: Sessões, Recordes Pessoais, Progressão Adaptativa e Diário Fotográfico */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-950/70 border border-white/10 glass-panel">
         <button
           type="button"
           onClick={() => {
             soundManager.triggerHaptic([15]);
             setActiveTab('sessoes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
             activeTab === 'sessoes'
               ? 'bg-emerald-500 text-slate-950 font-black shadow-md glow-emerald'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Calendar className="w-3.5 h-3.5" />
+          <Calendar className="w-4 h-4 shrink-0" />
           <span>Sessões ({history.length})</span>
         </button>
 
@@ -377,14 +400,14 @@ export const HistoryView = ({
             soundManager.triggerHaptic([15]);
             setActiveTab('recordes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
             activeTab === 'recordes'
               ? 'bg-amber-400 text-slate-950 font-black shadow-md glow-amber'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Award className="w-3.5 h-3.5" />
-          <span>Recordes (PRs) ({Object.keys(personalRecords).length})</span>
+          <Award className="w-4 h-4 shrink-0" />
+          <span>Recordes ({Object.keys(personalRecords).length})</span>
         </button>
 
         <button
@@ -393,17 +416,33 @@ export const HistoryView = ({
             soundManager.triggerHaptic([15]);
             setActiveTab('progressoes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 relative ${
+          className={`min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 relative ${
             activeTab === 'progressoes'
               ? 'bg-purple-500 text-white font-black shadow-md glow-purple'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <TrendingUp className="w-3.5 h-3.5" />
-          <span>Progressão Adaptativa</span>
+          <TrendingUp className="w-4 h-4 shrink-0" />
+          <span>Progressão</span>
           {adaptiveSuggestions.filter(s => !s.accepted && !s.dismissed).length > 0 && (
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([15]);
+            setActiveTab('fotos');
+          }}
+          className={`min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+            activeTab === 'fotos'
+              ? 'bg-cyan-400 text-slate-950 font-black shadow-md glow-cyan'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Camera className="w-4 h-4 shrink-0" />
+          <span>Diário Privado</span>
         </button>
       </div>
 
@@ -560,16 +599,106 @@ export const HistoryView = ({
             )}
           </div>
 
+          {/* Gráficos de Evolução Offline por Exercício (6.1) */}
+          {history.length > 0 && <EvolutionCharts history={history} />}
+
+          {/* Volume Load Semanal Estimado & Alerta de Picos (6.4) */}
+          {history.length > 0 && (
+            <div className="glass-card rounded-3xl border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                    <Scale className="w-4 h-4 text-cyan-400" /> Volume Load Semanal Estimado
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Referência local com peso corporal de {volumeLoadAnalysis.usedBodyWeightKg} kg
+                    {volumeLoadAnalysis.isDefaultBodyWeight ? ' (padrão estimado — ajuste em Perfil)' : ''} + carga extra.
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-black font-mono text-cyan-300">
+                    {Math.round(volumeLoadAnalysis.totalCurrentWeekLoadKg).toLocaleString('pt-BR')} kg
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono">
+                    Média 4 sem.: {Math.round(volumeLoadAnalysis.totalRollingFourWeekAvgKg).toLocaleString('pt-BR')} kg
+                    {volumeLoadAnalysis.acuteChronicRatio !== null && (
+                      <span className="ml-1.5 text-slate-300 font-bold">
+                        ({Math.round(volumeLoadAnalysis.acuteChronicRatio * 100)}%)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {volumeLoadAnalysis.hasSpikeAlert && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-100 space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 text-xs font-black text-amber-300">
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>Alerta educativo de pico de carga semanal</span>
+                  </div>
+                  <p className="text-xs text-amber-100/90 leading-relaxed">
+                    A carga estimada desta semana superou em 35%+ a média das últimas 4 semanas em:{' '}
+                    <strong>
+                      {volumeLoadAnalysis.spikeMuscles.map(m => `${m.muscleLabel} (+${Math.round((m.ratio - 1) * 100)}%)`).join(', ')}
+                    </strong>
+                    . Considere reduzir 20% a 30% do volume nos próximos dias (deload leve) e pare se houver dor aguda.
+                  </p>
+                </div>
+              )}
+
+              {volumeLoadAnalysis.muscleBreakdown.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  {volumeLoadAnalysis.muscleBreakdown.slice(0, 6).map(item => (
+                    <div
+                      key={item.muscle}
+                      className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-2 ${
+                        item.isSpike
+                          ? 'bg-amber-500/10 border-amber-400/30'
+                          : 'bg-slate-950/60 border-white/5'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-200 truncate">{item.muscleLabel}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">
+                          {item.weeklySets} {item.weeklySets === 1 ? 'série' : 'séries'} / 7d
+                        </div>
+                      </div>
+                      <div className="text-right font-mono shrink-0">
+                        <div className={`font-black ${item.isSpike ? 'text-amber-300' : 'text-emerald-300'}`}>
+                          {Math.round(item.currentWeekLoadKg).toLocaleString('pt-BR')} kg
+                        </div>
+                        {item.rollingFourWeekAvgKg > 0 && (
+                          <div className="text-[10px] text-slate-400">
+                            base {Math.round(item.rollingFourWeekAvgKg).toLocaleString('pt-BR')} kg
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p className="text-[11px] text-slate-400 leading-relaxed border-t border-white/5 pt-2.5">
+                {volumeLoadAnalysis.disclaimer}
+              </p>
+            </div>
+          )}
+
           {/* Muscle Volume Distribution Analytics */}
           {sortedMuscles.length > 0 && (
             <div className="glass-card rounded-3xl border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-emerald-400" /> Volume Acumulado por Grupo Muscular
                 </h3>
                 <button
+                  type="button"
+                  aria-label={showVolumeAnalytics ? 'Recolher volume por grupo muscular' : 'Expandir volume por grupo muscular'}
                   onClick={() => setShowVolumeAnalytics(!showVolumeAnalytics)}
-                  className="text-xs text-slate-400 hover:text-slate-200"
+                  className="min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition"
                 >
                   {showVolumeAnalytics ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
@@ -856,19 +985,33 @@ export const HistoryView = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Object.values(personalRecords).map(pr => {
                 const isReps = pr.type === 'reps';
-                const hasPrevious = pr.previousValue && pr.previousValue > 0;
-                const delta = hasPrevious ? pr.value - pr.previousValue! : 0;
-                const deltaPercent = hasPrevious ? Math.round((delta / pr.previousValue!) * 100) : 0;
+                const isWeight = pr.type === 'weight_kg';
+                const formatWeight = (kg: number) =>
+                  weightUnit === 'lb' ? Math.round(kg * 2.20462 * 10) / 10 : Math.round(kg * 10) / 10;
+                const displayValue = isWeight ? formatWeight(pr.value) : pr.value;
+                const displayPrev =
+                  pr.previousValue && pr.previousValue > 0
+                    ? isWeight
+                      ? formatWeight(pr.previousValue)
+                      : pr.previousValue
+                    : 0;
+                const hasPrevious = displayPrev > 0;
+                const delta = hasPrevious ? Number((displayValue - displayPrev).toFixed(1)) : 0;
+                const deltaPercent = hasPrevious ? Math.round((delta / displayPrev) * 100) : 0;
 
                 return (
                   <div
-                    key={pr.exerciseId}
+                    key={`${pr.exerciseId}-${pr.type}`}
                     className="p-4 sm:p-5 rounded-3xl glass-card border border-white/10 hover:border-amber-400/40 transition space-y-3 shadow-lg"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
-                          {isReps ? 'Recorde de Repetições' : 'Recorde de Isometria'}
+                          {isWeight
+                            ? 'Recorde de Carga'
+                            : isReps
+                            ? 'Recorde de Repetições'
+                            : 'Recorde de Isometria'}
                         </span>
                         <h4 className="text-sm sm:text-base font-black text-slate-100 mt-0.5">
                           {pr.exerciseName}
@@ -881,10 +1024,10 @@ export const HistoryView = ({
 
                     <div className="flex items-baseline gap-2 pt-1">
                       <span className="text-3xl sm:text-4xl font-black font-mono text-amber-300">
-                        {pr.value}
+                        {displayValue}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase font-mono">
-                        {isReps ? 'reps' : 'segundos'}
+                        {isWeight ? weightUnit : isReps ? 'reps' : 'segundos'}
                       </span>
                       {hasPrevious && delta > 0 && (
                         <span className="ml-auto text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-lg flex items-center gap-1 font-mono">
@@ -932,14 +1075,38 @@ export const HistoryView = ({
               Sugestões de Progressão Adaptativa
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              O CalisteFlow nunca altera a dificuldade do seu treino à força. Quando você domina um exercício em várias sessões com esforço controlado, sugerimos a próxima variação biomecânica para sua aprovação.
+              O CalisteFlow nunca altera a dificuldade do seu treino à força. Quando você domina um exercício em várias sessões com esforço controlado, sugerimos ajustes de carga, reps, descanso ou a próxima variação biomecânica para sua aprovação.
             </p>
           </div>
+
+          {appliedNotice && (
+            <div
+              role="status"
+              className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between gap-3"
+            >
+              <span className="font-semibold leading-relaxed">{appliedNotice}</span>
+              <button
+                type="button"
+                onClick={() => setAppliedNotice(null)}
+                className="min-h-[48px] px-3 rounded-xl bg-emerald-500/20 text-emerald-200 font-bold hover:bg-emerald-500/30 transition shrink-0"
+              >
+                OK
+              </button>
+            </div>
+          )}
 
           {adaptiveSuggestions.length > 0 ? (
             <div className="space-y-3">
               {adaptiveSuggestions.map(sug => {
                 const isDecided = sug.accepted || sug.dismissed;
+                const typeBadgeLabel =
+                  sug.suggestionType === 'add_load'
+                    ? 'Carga'
+                    : sug.suggestionType === 'add_reps'
+                    ? 'Volume / Tempo'
+                    : sug.suggestionType === 'reduce_rest'
+                    ? 'Densidade'
+                    : 'Progressão';
 
                 return (
                   <div
@@ -952,24 +1119,36 @@ export const HistoryView = ({
                         : 'border-purple-500/40 bg-purple-500/5 hover:border-purple-500/60'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-sm text-slate-200">
-                          {sug.fromExerciseName}
-                        </span>
-                        <ArrowRight className="w-4 h-4 text-purple-400 shrink-0" />
-                        <span className="font-black text-sm text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-xl border border-purple-500/30">
-                          {sug.toExerciseName}
-                        </span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-black uppercase tracking-wider text-purple-200">
+                            {typeBadgeLabel}
+                          </span>
+                          {sug.triggerSummary && (
+                            <span className="text-[11px] font-semibold text-slate-400">
+                              {sug.triggerSummary}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-sm text-slate-200">
+                            {sug.fromExerciseName}
+                          </span>
+                          <ArrowRight className="w-4 h-4 text-purple-400 shrink-0" />
+                          <span className="font-black text-sm text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-xl border border-purple-500/30">
+                            {sug.toExerciseName}
+                          </span>
+                        </div>
                       </div>
 
                       {sug.accepted && (
-                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/40 flex items-center gap-1 shrink-0">
                           <Check className="w-3 h-3 stroke-[3]" /> Aceito
                         </span>
                       )}
                       {sug.dismissed && (
-                        <span className="px-2.5 py-0.5 rounded-lg bg-white/5 text-slate-400 text-[10px] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-white/5 text-slate-400 text-[10px] font-bold shrink-0">
                           Dispensado
                         </span>
                       )}
@@ -979,25 +1158,25 @@ export const HistoryView = ({
                       {sug.reason}
                     </p>
 
-                    <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5 text-[11px] text-slate-400 flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5 text-[11px] text-slate-400 flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-300">Evidência registrada:</span>
-                      <span className="font-mono text-cyan-400 font-bold">{sug.metric}</span>
+                      <span className="font-mono text-cyan-400 font-bold text-right">{sug.metric}</span>
                     </div>
 
                     {!isDecided && (
                       <div className="pt-2 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => handleProgressionDecision(sug.id, true)}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-1.5"
+                          onClick={() => handleProgressionDecision(sug, true)}
+                          className="min-h-[48px] flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-1.5"
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
-                          <span>Aceitar Progressão</span>
+                          <span>Aceitar e Aplicar</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleProgressionDecision(sug.id, false)}
-                          className="py-2.5 px-4 rounded-xl glass-card text-slate-400 hover:text-white font-bold text-xs active:scale-95 transition"
+                          onClick={() => handleProgressionDecision(sug, false)}
+                          className="min-h-[48px] py-2.5 px-4 rounded-xl glass-card text-slate-300 hover:text-white font-bold text-xs active:scale-95 transition"
                         >
                           Dispensar
                         </button>
@@ -1020,6 +1199,13 @@ export const HistoryView = ({
               </p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ================= ABA 4: DIÁRIO FOTOGRÁFICO PRIVADO ================= */}
+      {activeTab === 'fotos' && (
+        <div className="animate-in fade-in duration-150">
+          <PhotoDiaryView />
         </div>
       )}
     </div>

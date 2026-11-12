@@ -5,7 +5,7 @@
  */
 
 const DB_NAME = 'calisteflow_db_v2';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 export const CURRENT_STORAGE_SCHEMA_VERSION = 3;
 export const SCHEMA_VERSION_KEY = 'calistheflow_idb_schema_version';
 export const PRE_MIGRATION_SNAPSHOT_KEY = 'calistheflow_migration_pre_snapshot_v3';
@@ -94,6 +94,11 @@ class CalisteFlowIDB {
           if (!db.objectStoreNames.contains('kv_store')) {
             db.createObjectStore('kv_store', { keyPath: 'key' });
           }
+
+          if (!db.objectStoreNames.contains('photos')) {
+            const photosStore = db.createObjectStore('photos', { keyPath: 'id' });
+            photosStore.createIndex('profileId', 'profileId', { unique: false });
+          }
         };
 
         request.onsuccess = (event) => {
@@ -115,8 +120,13 @@ class CalisteFlowIDB {
   }
 
   public async put<T>(storeName: string, item: T): Promise<boolean> {
+    const res = await this.putWithStatus(storeName, item);
+    return res === 'ok';
+  }
+
+  public async putWithStatus<T>(storeName: string, item: T): Promise<'ok' | 'quota_exceeded' | 'error'> {
     const db = await this.getDB();
-    if (!db) return false;
+    if (!db) return 'error';
 
     return new Promise((resolve) => {
       try {
@@ -124,10 +134,18 @@ class CalisteFlowIDB {
         const store = tx.objectStore(storeName);
         store.put(item);
 
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      } catch {
-        resolve(false);
+        tx.oncomplete = () => resolve('ok');
+        tx.onerror = () => {
+          const errName = tx.error?.name || '';
+          resolve(errName === 'QuotaExceededError' ? 'quota_exceeded' : 'error');
+        };
+        tx.onabort = () => {
+          const errName = tx.error?.name || '';
+          resolve(errName === 'QuotaExceededError' ? 'quota_exceeded' : 'error');
+        };
+      } catch (err) {
+        const errName = err instanceof Error ? err.name : '';
+        resolve(errName === 'QuotaExceededError' ? 'quota_exceeded' : 'error');
       }
     });
   }

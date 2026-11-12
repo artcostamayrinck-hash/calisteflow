@@ -26,6 +26,7 @@ export interface AppSettings {
   wakeLockEnabled: boolean;
   theme: 'dark' | 'light' | 'auto' | 'high-contrast';
   voiceEnabled: boolean;
+  autoProgressionEnabled: boolean;
   avatar: AvatarSettings;
 }
 
@@ -50,6 +51,7 @@ const DEFAULTS: AppSettings = {
   wakeLockEnabled: true,
   theme: 'dark',
   voiceEnabled: false,
+  autoProgressionEnabled: true,
   avatar: { ...DEFAULT_AVATAR_SETTINGS },
 };
 

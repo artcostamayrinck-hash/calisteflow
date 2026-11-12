@@ -794,12 +794,13 @@ export const checkAndRecordPR = (
   exerciseId: string,
   exerciseName: string,
   value: number,
-  type: 'reps' | 'isometric_seconds',
+  type: 'reps' | 'isometric_seconds' | 'weight_kg',
   sessionId?: string
 ): { isNewPR: boolean; record: PersonalRecord } => {
+  const storageKey = type === 'weight_kg' ? `${exerciseId}__weight_kg` : exerciseId;
   try {
     const prs = getPersonalRecords();
-    const existing = prs[exerciseId];
+    const existing = prs[storageKey];
     const isNew = !existing || value > existing.value;
 
     if (isNew && value > 0) {
@@ -812,7 +813,7 @@ export const checkAndRecordPR = (
         achievedAt: new Date().toISOString(),
         sessionId,
       };
-      prs[exerciseId] = record;
+      prs[storageKey] = record;
       writeStorageJson(STORAGE_KEYS.PERSONAL_RECORDS, prs);
       return { isNewPR: true, record };
     }
@@ -864,21 +865,34 @@ export const saveAdaptiveProgressionDecision = (suggestionId: string, accepted: 
 };
 
 /**
- * Analisa o histórico de treinos e identifica oportunidades comprovadas de progressão adaptativa (Fase 2 - Seção 8)
- * Não altera a rotina automaticamente; gera sugestões explicadas com métricas de consistência.
+ * Analisa o histórico de treinos e identifica oportunidades comprovadas de progressão adaptativa (6.3).
+ * Respeita preferência autoProgressionEnabled, nunca altera rotinas sem clique do usuário e limita saltos a ~10-20%.
  */
 export const computeAdaptiveProgressionSuggestions = (
   history: WorkoutSession[]
 ): AdaptiveProgressionSuggestion[] => {
   if (!history || history.length < 2) return [];
+  if (typeof window !== 'undefined' && getAppSettings().autoProgressionEnabled === false) {
+    return [];
+  }
 
   const storedDecisions = getAdaptiveProgressionDecisions();
   const suggestions: AdaptiveProgressionSuggestion[] = [];
 
-  // Mapear sessões recentes por exercício
-  const exerciseHistoryMap: Record<string, Array<{ reps: number; seconds: number; completed: boolean; rpe?: number }>> = {};
+  // Mapear sessões recentes por exercício (incluindo carga externa e séries médias)
+  const exerciseHistoryMap: Record<
+    string,
+    Array<{
+      reps: number;
+      avgSetReps: number;
+      seconds: number;
+      avgSetSeconds: number;
+      maxWeightKg: number;
+      completed: boolean;
+      rpe?: number;
+    }>
+  > = {};
 
-  // Ordenar cronologicamente
   const sorted = [...history].sort(
     (a, b) => new Date(a.endTime || a.startTime).getTime() - new Date(b.endTime || b.startTime).getTime()
   );
@@ -888,61 +902,273 @@ export const computeAdaptiveProgressionSuggestions = (
       if (!exerciseHistoryMap[ex.exerciseId]) {
         exerciseHistoryMap[ex.exerciseId] = [];
       }
-      const totalReps = ex.sets.reduce((sum, s) => sum + (s.completedReps || 0), 0);
-      const totalSec = ex.sets.reduce((sum, s) => sum + (s.completedSeconds || 0), 0);
-      const allDone = ex.sets.every(s => s.completed);
+      const completedSets = ex.sets.filter(s => s.completed);
+      const totalReps = completedSets.reduce((sum, s) => sum + (s.completedReps || 0), 0);
+      const totalSec = completedSets.reduce((sum, s) => sum + (s.completedSeconds || 0), 0);
+      const maxWeightKg = completedSets.reduce((max, s) => Math.max(max, s.weightKg || 0), 0);
+      const avgSetReps = completedSets.length > 0 ? totalReps / completedSets.length : 0;
+      const avgSetSeconds = completedSets.length > 0 ? totalSec / completedSets.length : 0;
+      const allDone = ex.sets.length > 0 && ex.sets.every(s => s.completed);
+
       exerciseHistoryMap[ex.exerciseId].push({
         reps: totalReps,
+        avgSetReps,
         seconds: totalSec,
+        avgSetSeconds,
+        maxWeightKg,
         completed: allDone,
         rpe: session.perceivedEffort,
       });
     });
   });
 
-  // Para cada exercício com pelo menos 2-3 sessões bem-sucedidas
   Object.entries(exerciseHistoryMap).forEach(([exId, sessions]) => {
     if (sessions.length < 2) return;
     const exData = getExerciseById(exId) || EXERCISES_DATABASE.find(e => e.id === exId);
-    if (!exData || !exData.progressoes || exData.progressoes.length === 0) return;
+    if (!exData || exData.fase === 'aquecimento' || exData.fase === 'alongamento') return;
 
-    // Pegar as últimas 3 sessões (ou 2 se só tiver 2)
     const recent = sessions.slice(-3);
     const allSuccessful = recent.every(s => s.completed);
     const avgRpe = recent.reduce((sum, s) => sum + (s.rpe || 6), 0) / recent.length;
+    if (!allSuccessful || avgRpe > 7.5) return;
 
-    if (allSuccessful && avgRpe <= 7.5) {
+    const isIso = exData.type === 'isometric';
+    const avgVolume = Math.round(
+      recent.reduce((sum, s) => sum + (isIso ? s.seconds : s.reps), 0) / recent.length
+    );
+
+    // 1. Sugestão de +carga (kg) quando já utiliza sobrecarga externa consistente (teto ~15%)
+    const avgMaxWeight = recent.reduce((sum, s) => sum + s.maxWeightKg, 0) / recent.length;
+    if (avgMaxWeight > 0) {
+      const stepDelta = Math.max(1, Math.min(2.5, Math.round(avgMaxWeight * 0.15 * 2) / 2));
+      const nextWeight = Number((avgMaxWeight + stepDelta).toFixed(1));
+      const loadSugId = `load-${exId}-${stepDelta}`;
+      const loadDecision = storedDecisions[loadSugId];
+      if (!loadDecision?.dismissed) {
+        suggestions.push({
+          id: loadSugId,
+          fromExerciseId: exData.id,
+          fromExerciseName: exData.name,
+          toExerciseId: exData.id,
+          toExerciseName: `+${stepDelta} kg (${nextWeight} kg)`,
+          suggestionType: 'add_load',
+          deltaValue: stepDelta,
+          triggerSummary: `${recent.length} sessões com ${avgMaxWeight} kg e RPE ${avgRpe.toFixed(1)}/10`,
+          reason: `Você sustentou +${avgMaxWeight} kg em ${exData.name} por ${recent.length} sessões seguidas com RPE ≤ 7.5. Subir +${stepDelta} kg (~10-15%) mantém sobrecarga segura.`,
+          metric: `Carga média ${avgMaxWeight} kg → ${nextWeight} kg`,
+          suggestedAt: new Date().toISOString(),
+          accepted: loadDecision?.accepted || false,
+          dismissed: loadDecision?.dismissed || false,
+        });
+      }
+    }
+
+    // 2. Sugestão de +reps / +isometria (limite de 10-20% por ciclo)
+    if (isIso) {
+      const avgPerSetSec = Math.round(recent.reduce((sum, s) => sum + s.avgSetSeconds, 0) / recent.length);
+      if (avgPerSetSec >= 10) {
+        const deltaSec = Math.max(2, Math.min(10, Math.round(avgPerSetSec * 0.15)));
+        const repSugId = `reps-${exId}-${deltaSec}s`;
+        const repDecision = storedDecisions[repSugId];
+        if (!repDecision?.dismissed) {
+          suggestions.push({
+            id: repSugId,
+            fromExerciseId: exData.id,
+            fromExerciseName: exData.name,
+            toExerciseId: exData.id,
+            toExerciseName: `+${deltaSec}s por série (${avgPerSetSec + deltaSec}s)`,
+            suggestionType: 'add_reps',
+            deltaValue: deltaSec,
+            triggerSummary: `${recent.length} sessões completas de ${avgPerSetSec}s/série`,
+            reason: `Estabilidade consistente em ${exData.name} (${avgPerSetSec}s por série). Acréscimo seguro de +${deltaSec}s (~15%) dentro do limite semanal.`,
+            metric: `Média de ${avgPerSetSec}s/série (RPE ${avgRpe.toFixed(1)}/10)`,
+            suggestedAt: new Date().toISOString(),
+            accepted: repDecision?.accepted || false,
+            dismissed: repDecision?.dismissed || false,
+          });
+        }
+      }
+    } else {
+      const avgPerSetReps = Math.round(recent.reduce((sum, s) => sum + s.avgSetReps, 0) / recent.length);
+      if (avgPerSetReps >= 4) {
+        const deltaReps = Math.max(1, Math.min(3, Math.round(avgPerSetReps * 0.15)));
+        const repSugId = `reps-${exId}-${deltaReps}`;
+        const repDecision = storedDecisions[repSugId];
+        if (!repDecision?.dismissed) {
+          suggestions.push({
+            id: repSugId,
+            fromExerciseId: exData.id,
+            fromExerciseName: exData.name,
+            toExerciseId: exData.id,
+            toExerciseName: `+${deltaReps} ${deltaReps === 1 ? 'rep' : 'reps'}/série (${avgPerSetReps + deltaReps})`,
+            suggestionType: 'add_reps',
+            deltaValue: deltaReps,
+            triggerSummary: `${recent.length} sessões completas com ${avgPerSetReps} reps/série`,
+            reason: `Consistência comprovada em ${exData.name} sem exaustão excessiva. Aumentar +${deltaReps} reps (~15%) respeita teto seguro semanal.`,
+            metric: `Média de ${avgVolume} reps totais (RPE ${avgRpe.toFixed(1)}/10)`,
+            suggestedAt: new Date().toISOString(),
+            accepted: repDecision?.accepted || false,
+            dismissed: repDecision?.dismissed || false,
+          });
+        }
+      }
+    }
+
+    // 3. Sugestão de -descanso (-15s) para densidade quando descanso padrão > 60s e esforço controlado (RPE <= 6.5)
+    if (exData.defaultRestSeconds >= 75 && avgRpe <= 6.5) {
+      const restSugId = `rest-${exId}-minus15`;
+      const restDecision = storedDecisions[restSugId];
+      if (!restDecision?.dismissed) {
+        suggestions.push({
+          id: restSugId,
+          fromExerciseId: exData.id,
+          fromExerciseName: exData.name,
+          toExerciseId: exData.id,
+          toExerciseName: `-15s descanso entre séries`,
+          suggestionType: 'reduce_rest',
+          deltaValue: -15,
+          triggerSummary: `${recent.length} sessões com RPE baixo (${avgRpe.toFixed(1)}/10)`,
+          reason: `Recuperação sobrando entre séries em ${exData.name}. Reduzir 15s (piso mínimo 45s) eleva a densidade do treino sem trocar de movimento.`,
+          metric: `RPE médio ${avgRpe.toFixed(1)}/10 • Densidade +15%`,
+          suggestedAt: new Date().toISOString(),
+          accepted: restDecision?.accepted || false,
+          dismissed: restDecision?.dismissed || false,
+        });
+      }
+    }
+
+    // 4. Sugestão de próxima progressão biomecânica do catálogo
+    if (exData.progressoes && exData.progressoes.length > 0) {
       const nextProgId = exData.progressoes[0];
       const nextExData = getExerciseById(nextProgId) || EXERCISES_DATABASE.find(e => e.id === nextProgId);
-      if (!nextExData) return;
-
-      const suggestionId = `prog-${exId}-${nextProgId}`;
-      const decision = storedDecisions[suggestionId];
-
-      // Se já foi dispensada, não re-sugerir
-      if (decision?.dismissed) return;
-
-      const isIso = exData.type === 'isometric';
-      const avgVolume = Math.round(
-        recent.reduce((sum, s) => sum + (isIso ? s.seconds : s.reps), 0) / recent.length
-      );
-
-      suggestions.push({
-        id: suggestionId,
-        fromExerciseId: exData.id,
-        fromExerciseName: exData.name,
-        toExerciseId: nextExData.id,
-        toExerciseName: nextExData.name,
-        reason: `Você completou ${recent.length} sessões consecutivas de ${exData.name} com esforço controlado. A progressão biomecânica recomendada é ${nextExData.name} para manter estímulos de sobrecarga.`,
-        metric: isIso ? `Média de ${avgVolume}s sob tensão (RPE ${avgRpe.toFixed(1)}/10)` : `Média de ${avgVolume} repetições totais (RPE ${avgRpe.toFixed(1)}/10)`,
-        suggestedAt: new Date().toISOString(),
-        accepted: decision?.accepted || false,
-        dismissed: decision?.dismissed || false,
-      });
+      if (nextExData) {
+        const suggestionId = `prog-${exId}-${nextProgId}`;
+        const decision = storedDecisions[suggestionId];
+        if (!decision?.dismissed) {
+          suggestions.push({
+            id: suggestionId,
+            fromExerciseId: exData.id,
+            fromExerciseName: exData.name,
+            toExerciseId: nextExData.id,
+            toExerciseName: nextExData.name,
+            suggestionType: 'next_exercise',
+            triggerSummary: `${recent.length} sessões consecutivas completas (RPE ${avgRpe.toFixed(1)})`,
+            reason: `Você completou ${recent.length} sessões consecutivas de ${exData.name} com esforço controlado. A progressão biomecânica recomendada é ${nextExData.name}.`,
+            metric: isIso
+              ? `Média de ${avgVolume}s sob tensão (RPE ${avgRpe.toFixed(1)}/10)`
+              : `Média de ${avgVolume} repetições totais (RPE ${avgRpe.toFixed(1)}/10)`,
+            suggestedAt: new Date().toISOString(),
+            accepted: decision?.accepted || false,
+            dismissed: decision?.dismissed || false,
+          });
+        }
+      }
     }
   });
 
   return suggestions;
+};
+
+/**
+ * Aplica uma sugestão aceita nas rotinas salvas e no plano semanal quando aprovada pelo usuário (6.3).
+ */
+export const applyAdaptiveProgressionToPlans = (
+  suggestion: AdaptiveProgressionSuggestion
+): { updatedRoutines: number; updatedPlanDays: number } => {
+  const mode = suggestion.suggestionType || 'next_exercise';
+  const targetMeta = getExerciseById(suggestion.toExerciseId);
+  const delta = suggestion.deltaValue || 0;
+
+  let updatedRoutines = 0;
+  let updatedPlanDays = 0;
+
+  const currentRoutines = getStoredRoutines();
+  const nextRoutines = currentRoutines.map(routine => {
+    let touched = false;
+    const nextExercises = routine.exercises.map(re => {
+      if (re.exerciseId !== suggestion.fromExerciseId) return re;
+      touched = true;
+      if (mode === 'next_exercise' && targetMeta) {
+        return {
+          ...re,
+          exerciseId: targetMeta.id,
+          targetReps: targetMeta.type === 'reps' ? (targetMeta.defaultReps || re.targetReps || 8) : undefined,
+          targetHoldSeconds: targetMeta.type === 'isometric' ? (targetMeta.defaultHoldSeconds || re.targetHoldSeconds || 20) : undefined,
+        };
+      }
+      if (mode === 'add_load') {
+        const nextKg = Number(Math.min(300, (re.targetWeightKg || 0) + (delta || 1)).toFixed(1));
+        return { ...re, targetWeightKg: nextKg };
+      }
+      if (mode === 'add_reps') {
+        if (typeof re.targetHoldSeconds === 'number') {
+          return { ...re, targetHoldSeconds: Math.min(300, re.targetHoldSeconds + (delta || 5)) };
+        }
+        return { ...re, targetReps: Math.min(100, (re.targetReps || 10) + (delta || 1)) };
+      }
+      if (mode === 'reduce_rest') {
+        return { ...re, restSeconds: Math.max(45, (re.restSeconds || 60) + (delta || -15)) };
+      }
+      return re;
+    });
+    if (touched) {
+      updatedRoutines++;
+      return { ...routine, exercises: nextExercises, updatedAt: new Date().toISOString() };
+    }
+    return routine;
+  });
+
+  if (updatedRoutines > 0) {
+    saveRoutines(nextRoutines);
+  }
+
+  const currentPlan = getStoredWeeklyPlan();
+  const nextDays = currentPlan.days.map(day => {
+    let dayTouched = false;
+    const nextBlocks = day.blocks.map(block => ({
+      ...block,
+      exercises: block.exercises.map(pe => {
+        if (pe.exerciseId !== suggestion.fromExerciseId) return pe;
+        dayTouched = true;
+        if (mode === 'next_exercise' && targetMeta) {
+          return {
+            ...pe,
+            exerciseId: targetMeta.id,
+            targetReps: targetMeta.type === 'reps' ? (targetMeta.defaultReps || pe.targetReps || 8) : undefined,
+            targetHoldSeconds: targetMeta.type === 'isometric' ? (targetMeta.defaultHoldSeconds || pe.targetHoldSeconds || 20) : undefined,
+          };
+        }
+        if (mode === 'add_load') {
+          return { ...pe, weightKg: Number(Math.min(300, (pe.weightKg || 0) + (delta || 1)).toFixed(1)) };
+        }
+        if (mode === 'add_reps') {
+          if (typeof pe.targetHoldSeconds === 'number') {
+            return { ...pe, targetHoldSeconds: Math.min(300, pe.targetHoldSeconds + (delta || 5)) };
+          }
+          return { ...pe, targetReps: Math.min(100, (pe.targetReps || 10) + (delta || 1)) };
+        }
+        if (mode === 'reduce_rest') {
+          return { ...pe, restSeconds: Math.max(45, (pe.restSeconds || 60) + (delta || -15)) };
+        }
+        return pe;
+      }),
+    }));
+    if (dayTouched) {
+      updatedPlanDays++;
+      return { ...day, blocks: nextBlocks };
+    }
+    return day;
+  });
+
+  if (updatedPlanDays > 0) {
+    saveWeeklyPlan({ ...currentPlan, days: nextDays });
+  }
+
+  if ((updatedRoutines > 0 || updatedPlanDays > 0) && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('calistheflow:plans-changed'));
+  }
+
+  return { updatedRoutines, updatedPlanDays };
 };
 
 // ================= D13: STRENGTH ASSESSMENTS =================
@@ -1052,9 +1278,14 @@ export const getStoredProgressPhotos = (): unknown[] => {
   return Array.isArray(photos) ? photos : [];
 };
 
-export const generateFullBackupBundle = (options?: { includePhotos?: boolean }): FullBackupBundle => {
+export const generateFullBackupBundle = (options?: {
+  includePhotos?: boolean;
+  photosOverride?: unknown[];
+}): FullBackupBundle => {
   const includePhotos = options?.includePhotos !== false;
-  const photos = includePhotos ? getStoredProgressPhotos() : undefined;
+  const photos = includePhotos
+    ? options?.photosOverride ?? getStoredProgressPhotos()
+    : undefined;
 
   return {
     version: '1.3.0',
@@ -1089,7 +1320,10 @@ export const generateFullBackupBundle = (options?: { includePhotos?: boolean }):
   };
 };
 
-export const downloadFullBackupFile = (options?: { includePhotos?: boolean }): boolean => {
+export const downloadFullBackupFile = (options?: {
+  includePhotos?: boolean;
+  photosOverride?: unknown[];
+}): boolean => {
   try {
     const bundle = generateFullBackupBundle(options);
     const jsonPayload = JSON.stringify(bundle, null, 2);
