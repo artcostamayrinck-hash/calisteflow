@@ -223,20 +223,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     () => !initialBackup && getAppSettings().mandatoryWarmupEnabled !== false
   );
 
-  // Item 16: Sugestão automática de regressão se meta foi perdida em 2 sessões seguidas
+  // Item 16: Lista de IDs de regressões descartadas pelo usuário nesta sessão
   const [dismissedRegressionIds, setDismissedRegressionIds] = useState<string[]>([]);
-  const regressionSuggestion: RegressionSuggestion | null = useMemo(() => {
-    if (!currentExerciseData || dismissedRegressionIds.includes(currentExerciseData.id)) {
-      return null;
-    }
-    const history = getWorkoutHistory();
-    return checkAutomaticRegression(
-      currentExerciseData.id,
-      history,
-      currentRoutineExercise?.targetReps,
-      currentRoutineExercise?.targetHoldSeconds
-    );
-  }, [currentExerciseData, currentRoutineExercise, dismissedRegressionIds]);
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
@@ -264,6 +252,20 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const currentExerciseData = getExerciseById(currentRoutineExercise.exerciseId) || EXERCISES_DATABASE.find(e => e.id === currentRoutineExercise.exerciseId);
   const activeExecutionType = overrideExecutionType || (currentExerciseData?.type === 'isometric' ? 'isometric' : 'reps');
   const isIsometric = activeExecutionType === 'isometric';
+
+  // Item 16: Sugestão automática de regressão se a meta foi perdida em 2 sessões seguidas
+  const regressionSuggestion: RegressionSuggestion | null = useMemo(() => {
+    if (!currentExerciseData || dismissedRegressionIds.includes(currentExerciseData.id)) {
+      return null;
+    }
+    const history = getWorkoutHistory();
+    return checkAutomaticRegression(
+      currentExerciseData.id,
+      history,
+      currentRoutineExercise?.targetReps,
+      currentRoutineExercise?.targetHoldSeconds
+    );
+  }, [currentExerciseData, currentRoutineExercise, dismissedRegressionIds]);
 
   // Última carga registrada no histórico para sugerir em 1 toque
   const lastRecordedWeightKg = useMemo(() => {

@@ -21,6 +21,12 @@ const PRECACHE_ASSETS = [
   '/logo.png',
   '/robots.txt',
   '/sitemap.xml',
+  '/fonts/plus-jakarta-sans-v12-latin-400.woff2',
+  '/fonts/plus-jakarta-sans-v12-latin-600.woff2',
+  '/fonts/plus-jakarta-sans-v12-latin-700.woff2',
+  '/fonts/plus-jakarta-sans-v12-latin-800.woff2',
+  '/fonts/jetbrains-mono-v24-latin-400.woff2',
+  '/fonts/jetbrains-mono-v24-latin-700.woff2',
   /* __PRECACHE_BUILD_ASSETS__ */
 ];
 

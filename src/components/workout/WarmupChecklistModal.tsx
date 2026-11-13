@@ -5,7 +5,6 @@ import {
   ShieldAlert,
   Play,
   Pause,
-  SkipForward,
   CheckCircle2,
   ChevronRight,
   Flame,

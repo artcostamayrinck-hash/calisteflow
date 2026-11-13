@@ -1,0 +1,7 @@
+SIL Open Font License (OFL)
+
+Plus Jakarta Sans - Copyright 2020 The Plus Jakarta Sans Authors
+JetBrains Mono - Copyright 2020 The JetBrains Mono Authors
+
+Licensed under the SIL Open Font License, Version 1.1.
+http://scripts.sil.org/OFL
