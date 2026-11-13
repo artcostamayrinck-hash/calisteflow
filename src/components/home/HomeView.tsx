@@ -489,7 +489,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   { key: 'reducedMotion', label: 'Reduzir Animações', desc: 'Desativa microinterações' },
                   { key: 'wakeLockEnabled', label: 'Tela Sempre Ligada (Wake Lock)', desc: 'Evita bloqueio automático de tela no treino' },
                   { key: 'soundEnabled', label: 'Efeitos Sonoros & Beeps', desc: 'Alarmes de descanso e início' },
-                  { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos' },
+                  { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos (no iPhone, utiliza alerta visual e sonoro)' },
                   { key: 'visualFlashEnabled', label: 'Alerta Visual no Cronômetro', desc: 'Destaque pulsante em 3-2-1 (sol direto / modo mudo)' },
                   { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
                   { key: 'autoProgressionEnabled', label: 'Progressão Adaptativa Sugerida', desc: 'Sugere +reps, +carga, menos pausa ou próximo nível na aba Progresso' },
