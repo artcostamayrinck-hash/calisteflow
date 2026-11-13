@@ -390,10 +390,14 @@ export function App() {
     setSummarySession(session);
   };
 
-  const handleExitWorkout = () => {
+  const handleExitWorkout = (keepBackup = false) => {
     setIsPlayerFullscreen(false);
     setActiveWorkoutRoutine(null);
-    setActiveBackup(null);
+    if (!keepBackup) {
+      setActiveBackup(null);
+    } else {
+      setActiveBackup(getActiveWorkoutBackup());
+    }
   };
 
   const handleSaveSummarySession = (finalSession: WorkoutSession) => {

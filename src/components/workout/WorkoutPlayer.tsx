@@ -43,7 +43,7 @@ import {
 interface WorkoutPlayerProps {
   routine: Routine;
   onFinishWorkout: (session: WorkoutSession) => void;
-  onExitWorkout: () => void;
+  onExitWorkout: (keepBackup?: boolean) => void;
   initialBackup?: ActiveWorkoutBackup | null;
 }
 
@@ -731,11 +731,23 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       }
     };
 
-    const handleBeforeUnload = () => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (activeBackupSnapshotRef.current) {
         saveActiveWorkoutBackup({ ...activeBackupSnapshotRef.current, timestamp: Date.now() });
       }
+      e.preventDefault();
+      e.returnValue = '';
     };
+
+    const handlePopState = () => {
+      setShowExitConfirm(true);
+      window.history.pushState({ inWorkout: true }, '');
+    };
+
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ inWorkout: true }, '');
+      window.addEventListener('popstate', handlePopState);
+    }
 
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -743,6 +755,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('popstate', handlePopState);
+      }
     };
   }, [
     isWorkoutPaused,
@@ -2719,43 +2734,69 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         </div>
       )}
 
-      {/* Exit Confirmation Dialog */}
+      {/* Exit Confirmation Dialog (com opção Pausar e Sair para não perder nada) */}
       {showExitConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-workout-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in"
           onClick={() => setShowExitConfirm(false)}
         >
           <div
             className="w-full max-w-sm glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
+            <h3 id="exit-workout-title" className="text-lg font-black text-slate-100 tracking-tight">
+              Sair do Treino em Andamento?
+            </h3>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              Você pode finalizar e salvar todo o progresso realizado até agora ou descartar esta sessão.
+              Suas séries concluídas estão salvas com segurança no aparelho. Escolha como deseja prosseguir:
             </p>
-            <div className="flex flex-col gap-2.5 pt-2">
+            <div className="flex flex-col gap-2 pt-2">
               <button
+                type="button"
+                onClick={() => {
+                  soundManager.triggerHaptic([30]);
+                  setShowExitConfirm(false);
+                  if (activeBackupSnapshotRef.current) {
+                    saveActiveWorkoutBackup({
+                      ...activeBackupSnapshotRef.current,
+                      isWorkoutPaused: true,
+                      timestamp: Date.now(),
+                    });
+                  }
+                  onExitWorkout(true);
+                }}
+                className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition active:scale-98 shadow-md"
+              >
+                Pausar e Sair (Retomar Depois)
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setShowExitConfirm(false);
                   handleTriggerFinish();
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
+                className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
               >
                 Concluir e Salvar no Histórico
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowExitConfirm(false);
                   clearActiveWorkoutBackup();
-                  onExitWorkout();
+                  onExitWorkout(false);
                 }}
-                className="w-full py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
+                className="w-full min-h-[48px] py-2.5 px-4 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
               >
                 Descartar Sessão e Sair
               </button>
               <button
+                type="button"
                 onClick={() => setShowExitConfirm(false)}
-                className="w-full py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
+                className="w-full min-h-[48px] py-2 px-4 rounded-2xl text-slate-400 hover:text-white text-xs font-bold transition"
               >
                 Continuar Treinando
               </button>
