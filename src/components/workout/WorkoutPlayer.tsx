@@ -60,11 +60,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const [setIndex, setSetIndex] = useState<number>(initialBackup?.setIndex || 0);
   const [phase, setPhase] = useState<'exercise' | 'rest'>(initialBackup?.phase || 'exercise');
 
-  // Timers & Pause timestamp tracking
+  // Timers & Pause timestamp tracking (100% resiliente a descarte/suspensão de abas)
   const [totalElapsedSeconds, setTotalElapsedSeconds] = useState<number>(initialBackup?.totalElapsedSeconds || 0);
   const [isWorkoutPaused, setIsWorkoutPaused] = useState<boolean>(initialBackup?.isWorkoutPaused || false);
-  const [pausedAtTimestamp, setPausedAtTimestamp] = useState<number | null>(null);
-  const [totalPausedDurationMs, setTotalPausedDurationMs] = useState<number>(0);
+  const [pausedAtTimestamp, setPausedAtTimestamp] = useState<number | null>(initialBackup?.pausedAtTimestamp || null);
+  const [totalPausedDurationMs, setTotalPausedDurationMs] = useState<number>(initialBackup?.totalPausedDurationMs || 0);
 
   // Rest Timer State
   const [restSecondsLeft, setRestSecondsLeft] = useState<number>(() => {
@@ -590,6 +590,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     restTargetTimestamp,
     isometricSecondsLeft,
     isWorkoutPaused,
+    pausedAtTimestamp,
+    totalPausedDurationMs,
     currentWeightKg,
   };
 
@@ -769,14 +771,25 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setPhase('exercise');
   }, [exerciseIndex, setIndex]);
 
-  // Overall Workout Elapsed Timer (Interval tick + state tracker)
+  // Overall Workout Elapsed Timer (Calculado por timestamp real: Date.now() - sessionStartTime - pausas)
   useEffect(() => {
     if (isWorkoutPaused) return;
-    const interval = setInterval(() => {
-      setTotalElapsedSeconds(prev => prev + 1);
-    }, 1000);
+    const startMs = new Date(sessionStartTime).getTime();
+
+    const updateElapsed = () => {
+      const now = Date.now();
+      const currentPaused = pausedAtTimestamp ? now - pausedAtTimestamp : 0;
+      const actualElapsed = Math.max(
+        0,
+        Math.floor((now - startMs - totalPausedDurationMs - currentPaused) / 1000)
+      );
+      setTotalElapsedSeconds(actualElapsed);
+    };
+
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 500);
     return () => clearInterval(interval);
-  }, [isWorkoutPaused]);
+  }, [isWorkoutPaused, sessionStartTime, totalPausedDurationMs, pausedAtTimestamp]);
 
   // Active workout snapshot for crash/tab-close recovery
   useEffect(() => {
@@ -792,6 +805,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       restTargetTimestamp,
       isometricSecondsLeft,
       isWorkoutPaused,
+      pausedAtTimestamp,
+      totalPausedDurationMs,
       currentWeightKg,
     });
   }, [
@@ -804,6 +819,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     sessionStartTime,
     restTargetTimestamp,
     isometricSecondsLeft,
+    pausedAtTimestamp,
+    totalPausedDurationMs,
     currentWeightKg,
   ]);
 

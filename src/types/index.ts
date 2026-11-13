@@ -267,6 +267,8 @@ export interface ActiveWorkoutBackup {
   restTargetTimestamp?: number | null;
   isometricSecondsLeft?: number;
   isWorkoutPaused?: boolean;
+  pausedAtTimestamp?: number | null;
+  totalPausedDurationMs?: number;
   currentWeightKg?: number;
 }
 
