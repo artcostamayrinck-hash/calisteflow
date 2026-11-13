@@ -94,6 +94,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   // D3: Contagem preparatória de 5 segundos para isometria
   const [countdown5s, setCountdown5s] = useState<number | null>(null);
 
+  // Acessibilidade: Anunciador por marcos para leitores de tela sem sobrecarregar a cada segundo
+  const [a11yAnnounce, setA11yAnnounce] = useState<string>('');
+
   // D5: Modo Foco (distraction-free) e Modo Outdoor (Alto Contraste para Luz Solar Direta)
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
   const [isOutdoorMode, setIsOutdoorMode] = useState<boolean>(() => getAppSettings().outdoorMode);
@@ -860,6 +863,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         soundManager.triggerHaptic([200, 100, 200, 100, 400]);
         triggerVisualFlash('DESCANSO CONCLUÍDO!', 'done');
         speechVoice.speak('Descanso concluído! Prepare-se para a próxima série.');
+        setA11yAnnounce('Descanso concluído! Prepare-se para a próxima série.');
 
         // Item 10: Notificação local best-effort ao término do descanso
         const nextExerciseName = routine.exercises[exerciseIndex]?.exerciseId
@@ -877,8 +881,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         return;
       }
 
-      if (remaining <= 3 && remaining > 0 && lastRestAlertSecondRef.current !== remaining) {
+      if (remaining === 30 && lastRestAlertSecondRef.current !== 30) {
+        lastRestAlertSecondRef.current = 30;
+        setA11yAnnounce('Restam 30 segundos de descanso');
+      } else if (remaining === 10 && lastRestAlertSecondRef.current !== 10) {
+        lastRestAlertSecondRef.current = 10;
+        setA11yAnnounce('Restam 10 segundos de descanso');
+      } else if (remaining <= 3 && remaining > 0 && lastRestAlertSecondRef.current !== remaining) {
         lastRestAlertSecondRef.current = remaining;
+        setA11yAnnounce(`${remaining}`);
         soundManager.playCountdownBeep();
         soundManager.triggerHaptic([70]);
         triggerVisualFlash(`PREPARE-SE: ${remaining}`, 'tick');
@@ -932,6 +943,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         soundManager.triggerHaptic([200, 100, 200, 100, 400]);
         triggerVisualFlash('SÉRIE ISOMÉTRICA CONCLUÍDA!', 'done');
         speechVoice.speak('Série isométrica concluída!');
+        setA11yAnnounce('Série isométrica concluída!');
         setIsometricTimerRunning(false);
         setIsometricTargetTimestamp(null);
         lastIsoAlertSecondRef.current = null;
@@ -949,17 +961,25 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         !hasAnnouncedHalfwayRef.current
       ) {
         hasAnnouncedHalfwayRef.current = true;
+        setA11yAnnounce('Metade da isometria! Troque de lado.');
         speechVoice.speakSwitchSide();
         triggerVisualFlash('TROQUE DE LADO!', 'tick');
       }
 
-      // Item 11: Alertas sonoros a cada 5s de sustentação e contagem nos 3s finais
-      if (remaining > 3 && remaining % 5 === 0 && lastIsoAlertSecondRef.current !== remaining) {
+      // Item 14 & 11: Acessibilidade calibrada e alertas sonoros a cada 5s
+      if (remaining === 30 && lastIsoAlertSecondRef.current !== 30) {
+        lastIsoAlertSecondRef.current = 30;
+        setA11yAnnounce('Restam 30 segundos de sustentação');
+      } else if (remaining === 10 && lastIsoAlertSecondRef.current !== 10) {
+        lastIsoAlertSecondRef.current = 10;
+        setA11yAnnounce('Restam 10 segundos');
+      } else if (remaining > 3 && remaining % 5 === 0 && lastIsoAlertSecondRef.current !== remaining) {
         lastIsoAlertSecondRef.current = remaining;
         soundManager.playIntervalBeep();
         triggerVisualFlash(`${remaining}s`, 'tick');
       } else if (remaining <= 3 && remaining > 0 && lastIsoAlertSecondRef.current !== remaining) {
         lastIsoAlertSecondRef.current = remaining;
+        setA11yAnnounce(`${remaining}`);
         soundManager.playCountdownBeep();
         soundManager.triggerHaptic([70]);
         triggerVisualFlash(`${remaining}s...`, 'tick');
@@ -1168,7 +1188,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       {visualAlertPulse && (
         <div
           role="status"
-          aria-live="assertive"
+          aria-live="polite"
           className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl border-2 font-black text-sm shadow-2xl animate-pulse pointer-events-none ${
             visualAlertPulse.kind === 'done'
               ? 'bg-emerald-400 text-slate-950 border-white'
@@ -1178,6 +1198,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           {visualAlertPulse.label}
         </div>
       )}
+
+      {/* Item 14: Região de acessibilidade para anúncios de marcos do cronômetro sem sobrecarregar a cada segundo */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {a11yAnnounce}
+      </div>
 
       {/* Top HUD Bar (compacta para caber em 360px sem estouro horizontal + >=48px touch) */}
       <header
@@ -1858,7 +1883,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
+                    <span
+                      aria-hidden="true"
+                      className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}
+                    >
                       {isometricSecondsLeft}s
                     </span>
                     <span className="text-xs text-slate-400 font-semibold mt-1 tabular-nums">Meta: {isometricInitialSeconds}s</span>
@@ -2257,6 +2285,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
+                  aria-hidden="true"
                   className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums transition-transform ${
                     restSecondsLeft <= 3
                       ? 'text-rose-500 scale-110 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]'

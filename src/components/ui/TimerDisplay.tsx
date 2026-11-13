@@ -34,15 +34,29 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({
     hero: 'text-6xl sm:text-7xl font-black tracking-tight',
   };
 
+  // Anúncio por marcos para leitores de tela sem metralhar fala a cada segundo
+  const milestoneText = React.useMemo(() => {
+    if (seconds === 0) return 'Tempo esgotado';
+    if (seconds <= showWarningAt && seconds > 0) return `${seconds}`;
+    if (seconds === 10) return 'Restam 10 segundos';
+    if (seconds === 30) return 'Restam 30 segundos';
+    return '';
+  }, [seconds, showWarningAt]);
+
   return (
-    <div
-      className={`font-mono select-none transition-colors duration-150 flex items-center justify-center tabular-nums ${
-        isWarning ? 'text-red-400 scale-105 animate-pulse' : phaseColors[phase]
-      } ${sizeStyles[size]} ${className}`}
-      aria-live="polite"
-    >
-      {formatted}
-    </div>
+    <>
+      <div
+        className={`font-mono select-none transition-colors duration-150 flex items-center justify-center tabular-nums ${
+          isWarning ? 'text-red-400 scale-105 animate-pulse' : phaseColors[phase]
+        } ${sizeStyles[size]} ${className}`}
+        aria-hidden="true"
+      >
+        {formatted}
+      </div>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {milestoneText}
+      </div>
+    </>
   );
 };
 
