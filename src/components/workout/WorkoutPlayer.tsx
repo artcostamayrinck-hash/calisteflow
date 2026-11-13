@@ -1215,7 +1215,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden select-none box-border ${
+      className={`fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden box-border ${
         isOutdoorMode
           ? 'bg-black text-white'
           : 'bg-[#060913] text-slate-100'

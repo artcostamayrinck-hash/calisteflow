@@ -115,13 +115,33 @@
     @apply bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-300;
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    user-select: none;
     background-color: #060913;
     background-image: 
       radial-gradient(at 15% 15%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
       radial-gradient(at 85% 85%, rgba(6, 182, 212, 0.06) 0px, transparent 50%),
       radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.5) 0px, transparent 100%);
     background-attachment: fixed;
+  }
+
+  /* Item 21: Bloqueio seletivo de seleção de texto restrito a controles, botões e cronômetro */
+  button,
+  [role="button"],
+  [role="tab"],
+  .timer-control,
+  .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Garantia de seleção livre em textos informativos, dicas posturais, notas e inputs */
+  p,
+  article,
+  .selectable-text,
+  .exercise-notes,
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   /* Monospace timer digits tabular alignment */
