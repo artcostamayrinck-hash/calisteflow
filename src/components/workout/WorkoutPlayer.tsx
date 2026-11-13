@@ -4,7 +4,7 @@ import { EXERCISES_DATABASE, getExerciseById } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, SETTINGS_CHANGED_EVENT, type AppSettings } from '../../utils/appSettings';
 import { saveActiveWorkoutBackup, clearActiveWorkoutBackup, checkAndRecordPR, getWorkoutHistory } from '../../utils/storage';
-import { speechVoice } from '../../utils/speechVoice';
+import { speechVoice, isUnilateralExercise } from '../../utils/speechVoice';
 import { ExercisePostureVisual } from '../visuals/ExercisePostureVisual';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { MuscleMap } from '../visuals/MuscleMap';
@@ -842,6 +842,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   const lastRestAlertSecondRef = useRef<number | null>(null);
   const lastIsoAlertSecondRef = useRef<number | null>(null);
+  const hasAnnouncedHalfwayRef = useRef<boolean>(false);
 
   // Rest Countdown Timer (Timestamp-based, resilient to background screen lock)
   useEffect(() => {
@@ -918,6 +919,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   useEffect(() => {
     if (phase !== 'exercise' || !isometricTimerRunning || isWorkoutPaused || !isometricTargetTimestamp) {
       lastIsoAlertSecondRef.current = null;
+      hasAnnouncedHalfwayRef.current = false;
       return;
     }
 
@@ -933,8 +935,22 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         setIsometricTimerRunning(false);
         setIsometricTargetTimestamp(null);
         lastIsoAlertSecondRef.current = null;
+        hasAnnouncedHalfwayRef.current = false;
         handleCompleteIsometricSet();
         return;
+      }
+
+      // Item 13: Aviso de troca de lado na metade do tempo para exercícios unilaterais
+      const halfTime = Math.floor(isometricInitialSeconds / 2);
+      if (
+        isUnilateralExercise(currentExerciseData) &&
+        isometricInitialSeconds >= 10 &&
+        remaining === halfTime &&
+        !hasAnnouncedHalfwayRef.current
+      ) {
+        hasAnnouncedHalfwayRef.current = true;
+        speechVoice.speakSwitchSide();
+        triggerVisualFlash('TROQUE DE LADO!', 'tick');
       }
 
       // Item 11: Alertas sonoros a cada 5s de sustentação e contagem nos 3s finais

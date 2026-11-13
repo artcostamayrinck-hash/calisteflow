@@ -143,6 +143,16 @@ class SpeechVoiceService {
     this.speak('Atenção: 3, 2, 1, prepare-se para iniciar a próxima série!');
   }
 
+  /**
+   * Anuncia a troca de lado em exercícios unilaterais (ex: perna/braço esquerdo/direito)
+   */
+  public speakSwitchSide(side?: string): void {
+    const text = side
+      ? `Atenção: Troque de lado! Agora lado ${side}.`
+      : 'Metade da sustentação concluída! Troque de lado agora.';
+    this.speak(text);
+  }
+
   public pause(): void {
     if (!this.isSupported) return;
     try {
@@ -192,3 +202,19 @@ class SpeechVoiceService {
 }
 
 export const speechVoice = new SpeechVoiceService();
+
+/**
+ * Detecta se o exercício atual requer execução unilateral ou troca de lado
+ */
+export function isUnilateralExercise(exercise?: { id?: string; name?: string; executionTips?: string[]; targetMetric?: string }): boolean {
+  if (!exercise) return false;
+  const str = `${exercise.id || ''} ${exercise.name || ''} ${(exercise.executionTips || []).join(' ')} ${exercise.targetMetric || ''}`.toLowerCase();
+  return (
+    str.includes('unilateral') ||
+    str.includes('/lado') ||
+    str.includes('cada lado') ||
+    str.includes('arqueiro') ||
+    str.includes('single leg') ||
+    str.includes('one arm')
+  );
+}
