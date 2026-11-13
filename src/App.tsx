@@ -97,7 +97,8 @@ function parseInitialRoute(): {
 
     const shortcut = search.get('shortcut');
     if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null, openQuickTimer: false, sharedToken: null };
-    if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'today') return { tab: 'home', exerciseId: null, openQuickTimer: false, sharedToken: null };
+    if (shortcut === 'planner') return { tab: 'planner', exerciseId: null, openQuickTimer: false, sharedToken: null };
     if (shortcut === 'routines') return { tab: 'routines', exerciseId: null, openQuickTimer: false, sharedToken: null };
     if (shortcut === 'history') return { tab: 'history', exerciseId: null, openQuickTimer: false, sharedToken: null };
     if (shortcut === 'timer') return { tab: 'home', exerciseId: null, openQuickTimer: true, sharedToken: null };

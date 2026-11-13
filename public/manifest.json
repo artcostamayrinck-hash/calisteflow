@@ -56,7 +56,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Treinar Hoje",
+      "name": "Treinar agora",
       "short_name": "Treinar",
       "description": "Iniciar a rotina agendada para hoje",
       "url": "/?shortcut=today",
@@ -68,7 +68,7 @@
       ]
     },
     {
-      "name": "Cronômetro de Descanso",
+      "name": "Cronômetro",
       "short_name": "Cronômetro",
       "description": "Abrir temporizador inteligente com feedback tátil",
       "url": "/?shortcut=timer",
@@ -80,10 +80,10 @@
       ]
     },
     {
-      "name": "Biblioteca de Exercícios",
-      "short_name": "Exercícios",
-      "description": "Explorar biomecânica, variações e mapa muscular",
-      "url": "/?shortcut=exercises",
+      "name": "Progresso",
+      "short_name": "Progresso",
+      "description": "Visualizar evolução de carga, volume e recordes pessoais",
+      "url": "/?shortcut=history",
       "icons": [
         {
           "src": "/assets/img/icon-192.png?v=4",

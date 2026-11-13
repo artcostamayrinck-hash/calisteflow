@@ -210,6 +210,13 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
           )}
         </div>
 
+        {/* Nota sobre App Shortcuts e Limitação do iOS */}
+        <div className="px-4 sm:px-6 pb-2 shrink-0">
+          <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-[11px] text-slate-400 leading-relaxed">
+            💡 <strong>Atalhos no Ícone (App Shortcuts):</strong> No Android, segure o ícone do CalisteFlow na tela inicial para acessar rapidamente <em>&quot;Treinar agora&quot;</em>, <em>&quot;Cronômetro&quot;</em> ou <em>&quot;Progresso&quot;</em>. No iOS Safari, a Apple ainda não suporta a especificação W3C de atalhos rápidos de ícone.
+          </div>
+        </div>
+
         {/* Footer CTA */}
         <div className="p-4 sm:p-5 border-t border-white/10 shrink-0">
           <button
