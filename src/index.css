@@ -82,6 +82,7 @@
     max-width: 100%;
     box-sizing: border-box;
     touch-action: manipulation;
+    overscroll-behavior-y: contain;
   }
 
   body {
@@ -90,6 +91,7 @@
     max-width: 100%;
     box-sizing: border-box;
     touch-action: manipulation;
+    overscroll-behavior-y: contain;
   }
 
   *,
