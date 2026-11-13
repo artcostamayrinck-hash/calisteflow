@@ -150,3 +150,39 @@ export function getNotificationSupportStatus(): {
   };
 }
 
+/**
+ * Dispatches a local notification (best effort) using Service Worker if available,
+ * or standard Notification API. Works when user has granted permission.
+ */
+export async function dispatchLocalNotification(
+  title: string,
+  options?: NotificationOptions
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && 'showNotification' in reg) {
+        await reg.showNotification(title, {
+          icon: '/assets/icon-192.png',
+          badge: '/assets/icon-192.png',
+          ...options,
+        });
+        return true;
+      }
+    }
+
+    new Notification(title, {
+      icon: '/assets/icon-192.png',
+      ...options,
+    });
+    return true;
+  } catch (error) {
+    console.warn('[Notification] Falha ao disparar notificacao local:', error);
+    return false;
+  }
+}
+
+

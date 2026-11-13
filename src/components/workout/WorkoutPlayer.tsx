@@ -12,6 +12,7 @@ import { CadenceMetronome } from './CadenceMetronome';
 import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { dispatchLocalNotification } from '../../utils/platform';
 import {
   Play,
   Pause,
@@ -858,6 +859,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         soundManager.triggerHaptic([200, 100, 200, 100, 400]);
         triggerVisualFlash('DESCANSO CONCLUÍDO!', 'done');
         speechVoice.speak('Descanso concluído! Prepare-se para a próxima série.');
+
+        // Item 10: Notificação local best-effort ao término do descanso
+        const nextExerciseName = routine.exercises[exerciseIndex]?.exerciseId
+          ? (getExerciseById(routine.exercises[exerciseIndex].exerciseId)?.name || 'Próxima série')
+          : 'Próxima série';
+        dispatchLocalNotification('Descanso Concluído! 💪', {
+          body: `Hora de retomar: ${nextExerciseName}`,
+          tag: 'calisteflow-rest-done',
+        }).catch(() => {});
+
         setRestTargetTimestamp(null);
         setShowRestDoneAlert(true);
         setIsRestTimerRunning(false);
