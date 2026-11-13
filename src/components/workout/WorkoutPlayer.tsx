@@ -2253,12 +2253,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               </div>
             </div>
 
-            {/* Rest Adjusters (-15s / Pause / +15s / Skip) with min 48px touch height */}
+            {/* Rest Adjusters (-15s / Pause / +15s / Skip) with min 56px touch height (Fat-Finger Friendly) */}
             <div className={`flex items-center gap-2 w-full max-w-xs justify-center ${leftHandMode ? 'flex-row-reverse' : ''}`}>
               <button
                 type="button"
                 onClick={() => handleAdjustRest(-15)}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 ${
+                className={`h-14 min-h-[56px] px-4 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 touch-manipulation ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 hover:bg-white/[0.08]'
@@ -2271,7 +2271,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <button
                 type="button"
                 onClick={toggleRestTimer}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 border ${
+                className={`h-14 min-h-[56px] px-4 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 border touch-manipulation ${
                   !isRestTimerRunning
                     ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-md'
                     : isOutdoorMode
@@ -2281,7 +2281,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 title={isRestTimerRunning ? 'Pausar descanso' : 'Retomar descanso'}
                 aria-label={isRestTimerRunning ? 'Pausar descanso' : 'Retomar descanso'}
               >
-                {isRestTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                {isRestTimerRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
               </button>
 
               <button
@@ -2290,7 +2290,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   soundManager.triggerHaptic([40]);
                   handleSkipRest();
                 }}
-                className={`h-12 min-h-[48px] px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 shadow-xl transition active:scale-95 flex-1 truncate ${
+                className={`h-14 min-h-[56px] px-4 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-xl transition active:scale-95 flex-1 truncate touch-manipulation ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-emerald-400 text-black text-sm'
                     : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
@@ -2304,7 +2304,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => handleAdjustRest(15)}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 ${
+                className={`h-14 min-h-[56px] px-4 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 touch-manipulation ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 hover:bg-white/[0.08]'
@@ -2417,7 +2417,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         )}
       </main>
 
-      {/* Bottom Workout Navigation Bar (Equal 48px height, 3-column grid; mirrored in Left-Hand Mode) */}
+      {/* Bottom Workout Navigation Bar (Equal 56px height, 3-column grid; mirrored in Left-Hand Mode) */}
       <footer className="w-full shrink-0 glass-panel border-t border-white/10 backdrop-blur-2xl px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] box-border">
         <div className="grid grid-cols-3 gap-2 w-full max-w-md mx-auto">
           {/* Button 1: Anterior */}
@@ -2425,7 +2425,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             type="button"
             disabled={isFirstSetOfFirstExercise}
             onClick={handlePreviousStep}
-            className={`h-12 min-h-[48px] rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition ${
+            className={`h-14 min-h-[56px] rounded-2xl glass-card text-slate-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition touch-manipulation ${
               leftHandMode ? 'order-3' : 'order-1'
             }`}
             aria-label="Série anterior"
@@ -2441,7 +2441,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               soundManager.triggerHaptic([30]);
               handleTriggerFinish();
             }}
-            className="order-2 h-12 min-h-[48px] rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition glow-emerald"
+            className="order-2 h-14 min-h-[56px] rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition glow-emerald touch-manipulation"
             aria-label="Finalizar Treino"
           >
             <span>Finalizar</span>
@@ -2452,7 +2452,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             type="button"
             disabled={isLastSetOfLastExercise}
             onClick={handleNextStep}
-            className={`h-12 min-h-[48px] rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition ${
+            className={`h-14 min-h-[56px] rounded-2xl glass-card text-slate-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition touch-manipulation ${
               leftHandMode ? 'order-1' : 'order-3'
             }`}
             aria-label="Próxima série"
