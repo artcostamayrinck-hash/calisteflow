@@ -213,6 +213,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Set comfort / effort feedback
   const [lastSetFeedback, setLastSetFeedback] = useState<'facil' | 'ideal' | 'dificil' | 'dor' | null>(null);
+  const [currentRir, setCurrentRir] = useState<number | null>(null);
 
   // Confirm exit dialog
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
@@ -328,6 +329,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setShowRestDoneAlert(false);
     setIsRestTimerRunning(true);
     setOverrideExecutionType(null);
+    setCurrentRir(null);
+    setLastSetFeedback(null);
     if (setIndex < currentRoutineExercise.sets - 1) {
       // Next set in current exercise
       setSetIndex(prev => prev + 1);
@@ -341,6 +344,22 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       // All exercises finished!
       handleTriggerFinish();
     }
+  };
+
+  // Item 17: Registro opcional de RIR (Repetições na Reserva) para calibragem de esforço
+  const handleSelectRir = (rirValue: number) => {
+    soundManager.triggerHaptic([20]);
+    setCurrentRir(rirValue);
+    setCompletedRecords(prev => {
+      const copy = [...prev];
+      if (copy[exerciseIndex] && copy[exerciseIndex].sets[setIndex]) {
+        copy[exerciseIndex].sets[setIndex] = {
+          ...copy[exerciseIndex].sets[setIndex],
+          rir: rirValue,
+        };
+      }
+      return copy;
+    });
   };
 
   // Record set with load
@@ -2447,6 +2466,46 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               >
                 +15s
               </button>
+            </div>
+
+            {/* Item 17: Pergunta Rápida de RIR (Repetições na Reserva) */}
+            <div className="w-full glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-slate-200 block">
+                    Repetições na Reserva (RIR)
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Quantas repetições ainda aguentaria antes da falha total?
+                  </span>
+                </div>
+                {currentRir !== null && (
+                  <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                    RIR {currentRir === 3 ? '3+' : currentRir}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { val: 0, label: '0 (Falha)' },
+                  { val: 1, label: '1 rep' },
+                  { val: 2, label: '2 reps' },
+                  { val: 3, label: '3+ reps' },
+                ].map(({ val, label }) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => handleSelectRir(val)}
+                    className={`min-h-[48px] rounded-xl text-xs font-bold transition active:scale-95 flex items-center justify-center border ${
+                      currentRir === val
+                        ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md font-black'
+                        : 'bg-white/[0.04] text-slate-300 border-white/5 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Quick Intensity / Joint Comfort Feedback during Rest */}

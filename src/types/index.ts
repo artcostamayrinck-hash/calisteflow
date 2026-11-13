@@ -176,6 +176,7 @@ export interface WorkoutSetRecord {
   completedSeconds?: number;
   weightKg?: number;
   completed: boolean;
+  rir?: number; // Repetições na Reserva: 0 (falha), 1, 2, 3+
 }
 
 export interface WorkoutExerciseRecord {
