@@ -937,7 +937,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         return;
       }
 
-      if (remaining <= 3 && remaining > 0 && lastIsoAlertSecondRef.current !== remaining) {
+      // Item 11: Alertas sonoros a cada 5s de sustentação e contagem nos 3s finais
+      if (remaining > 3 && remaining % 5 === 0 && lastIsoAlertSecondRef.current !== remaining) {
+        lastIsoAlertSecondRef.current = remaining;
+        soundManager.playIntervalBeep();
+        triggerVisualFlash(`${remaining}s`, 'tick');
+      } else if (remaining <= 3 && remaining > 0 && lastIsoAlertSecondRef.current !== remaining) {
         lastIsoAlertSecondRef.current = remaining;
         soundManager.playCountdownBeep();
         soundManager.triggerHaptic([70]);

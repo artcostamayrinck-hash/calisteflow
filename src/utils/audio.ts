@@ -138,6 +138,39 @@ class SoundManager {
   }
 
   /**
+   * Periodic subtle beep for isometric hold milestones (every 5 seconds)
+   */
+  playIntervalBeep() {
+    this.triggerHaptic([35]);
+    if (!this.enabled) return;
+
+    try {
+      const vol = this.getVolumeMultiplier();
+      if (vol <= 0) return;
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+
+      gain.gain.setValueAtTime(0.2 * vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } catch {
+      // Audio context failure fallback
+    }
+  }
+
+  /**
    * Distinct starting whistle/beep for isometric hold initiation
    */
   playStartBeep() {
