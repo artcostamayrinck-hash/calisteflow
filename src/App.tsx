@@ -157,13 +157,27 @@ export function App() {
   const [inspectExerciseId, setInspectExerciseId] = useState<string | null>(initialRoute.exerciseId);
 
   const handleAcceptDisclaimer = () => {
+    const acceptanceRecord = JSON.stringify({
+      version: '1.0',
+      acceptedAt: new Date().toISOString(),
+    });
     try {
-      localStorage.setItem('calistheflow_health_disclaimer_accepted_v1', 'true');
-      mirrorRawKeyToIDB('calistheflow_health_disclaimer_accepted_v1', 'true');
+      localStorage.setItem('calistheflow_health_disclaimer_accepted_v1', acceptanceRecord);
+      mirrorRawKeyToIDB('calistheflow_health_disclaimer_accepted_v1', acceptanceRecord);
     } catch {
       // ignore quota
     }
     setIsDisclaimerOpen(false);
+    // Encadeamento de modais: abre o questionário de onboarding somente após o aceite do termo de segurança
+    try {
+      const hasProfile = localStorage.getItem('calistheflow_user_profile_v1');
+      const hasDismissed = localStorage.getItem('calistheflow_onboarding_dismissed');
+      if (!hasProfile && !hasDismissed) {
+        setIsOnboardingOpen(true);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const handleSelectAudienceProgram = (audienceProgramId: string) => {
@@ -676,8 +690,8 @@ export function App() {
         />
       )}
 
-      {/* Onboarding Wizard Modal */}
-      {isOnboardingOpen && (
+      {/* Onboarding Wizard Modal — encadeado estritamente após aceitar o termo de segurança */}
+      {!isDisclaimerOpen && isOnboardingOpen && (
         <OnboardingModal
           onComplete={generated => {
             handleUpdateWeeklyPlan(generated);

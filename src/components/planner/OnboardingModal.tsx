@@ -41,6 +41,7 @@ import {
   Award,
   Info,
   Activity,
+  X,
 } from 'lucide-react';
 
 interface OnboardingModalProps {
@@ -290,16 +291,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
   useBodyScrollLock(true, handleSkip);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboarding-step-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300"
+    >
       <div className="w-full max-w-xl glass-panel border border-white/10 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col space-y-5 max-h-[min(95dvh,calc(100dvh-1.5rem))] overflow-hidden">
         {/* Step Indicator & Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0 gap-2">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glow-emerald">
               <Sparkles className="w-4 h-4" />
             </span>
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 block">
+              <span id="onboarding-step-title" className="text-[11px] font-black uppercase tracking-wider text-emerald-400 block">
                 {step === 9 ? 'Revisão Final' : `Passo ${step} de 8`}
               </span>
               <span className="text-[10px] text-slate-400 font-medium">
@@ -308,19 +314,30 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(s => (
-              <div
-                key={s}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  s === step
-                    ? 'w-5 bg-gradient-to-r from-emerald-400 to-teal-300'
-                    : s < step
-                    ? 'w-2 bg-emerald-500/50'
-                    : 'w-1.5 bg-white/10'
-                }`}
-              />
-            ))}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(s => (
+                <div
+                  key={s}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    s === step
+                      ? 'w-5 bg-gradient-to-r from-emerald-400 to-teal-300'
+                      : s < step
+                      ? 'w-2 bg-emerald-500/50'
+                      : 'w-1.5 bg-white/10'
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleSkip}
+              aria-label="Pular e fechar questionário"
+              title="Pular questionário (Esc)"
+              className="min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition active:scale-95"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
 

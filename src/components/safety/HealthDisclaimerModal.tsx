@@ -30,7 +30,12 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="health-disclaimer-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300"
+    >
       <div className="w-full max-w-lg glass-panel border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden">
         {/* Header with Safety Shield */}
         <div className="flex items-center gap-3 pb-3 border-b border-white/10 shrink-0">
@@ -41,7 +46,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
               Compromisso de Segurança
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
+            <h2 id="health-disclaimer-title" className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
               Aviso Importante de Saúde
             </h2>
           </div>
