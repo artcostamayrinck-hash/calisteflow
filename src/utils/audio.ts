@@ -13,7 +13,24 @@ class SoundManager {
   }
 
   constructor() {
+    this.configureAudioSession();
     this.registerAutoUnlock();
+  }
+
+  /**
+   * Configures W3C AudioSession (if supported by browser/iOS 16.4+)
+   * as 'ambient' so that sound effects do not interrupt or duck external music (Spotify, Deezer, etc.)
+   */
+  public configureAudioSession() {
+    if (typeof navigator === 'undefined') return;
+    try {
+      const nav = navigator as unknown as { audioSession?: { type: string } };
+      if (nav.audioSession && typeof nav.audioSession.type === 'string') {
+        nav.audioSession.type = 'ambient';
+      }
+    } catch {
+      // AudioSession API not available or immutable
+    }
   }
 
   private getVolumeMultiplier(): number {
@@ -87,6 +104,7 @@ class SoundManager {
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.audioCtx = new AudioCtx();
+        this.configureAudioSession();
       }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
