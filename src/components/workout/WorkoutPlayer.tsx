@@ -12,6 +12,7 @@ import { CadenceMetronome } from './CadenceMetronome';
 import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
 import { WarmupChecklistModal } from './WarmupChecklistModal';
+import { checkAutomaticRegression, type RegressionSuggestion } from '../../utils/regressionEngine';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { dispatchLocalNotification } from '../../utils/platform';
 import {
@@ -220,6 +221,21 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const [showWarmupModal, setShowWarmupModal] = useState<boolean>(
     () => !initialBackup && getAppSettings().mandatoryWarmupEnabled !== false
   );
+
+  // Item 16: Sugestão automática de regressão se meta foi perdida em 2 sessões seguidas
+  const [dismissedRegressionIds, setDismissedRegressionIds] = useState<string[]>([]);
+  const regressionSuggestion: RegressionSuggestion | null = useMemo(() => {
+    if (!currentExerciseData || dismissedRegressionIds.includes(currentExerciseData.id)) {
+      return null;
+    }
+    const history = getWorkoutHistory();
+    return checkAutomaticRegression(
+      currentExerciseData.id,
+      history,
+      currentRoutineExercise?.targetReps,
+      currentRoutineExercise?.targetHoldSeconds
+    );
+  }, [currentExerciseData, currentRoutineExercise, dismissedRegressionIds]);
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
@@ -1725,6 +1741,42 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
                     <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
                     <span className="truncate">{currentExerciseData.safetyCautions[0]}</span>
+                  </div>
+                )}
+
+                {/* Item 16: Sugestão Automática de Regressão Biomecânica após 2 sessões consecutivas abaixo da meta */}
+                {regressionSuggestion && (
+                  <div className="w-full glass-card border border-amber-500/40 bg-amber-500/15 rounded-2xl p-3.5 space-y-2 mt-2">
+                    <div className="flex items-start gap-2.5">
+                      <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                          Ajuste Biomecânico Sugerido
+                        </span>
+                        <p className="text-xs text-slate-200 mt-0.5 leading-relaxed">
+                          As últimas 2 sessões deste exercício foram muito exigentes. {regressionSuggestion.reason}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetEx = getExerciseById(regressionSuggestion.suggestedExerciseId);
+                          if (targetEx) handleSwapCurrentExercise(targetEx);
+                        }}
+                        className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95 transition shadow-md"
+                      >
+                        Treinar com {regressionSuggestion.suggestedExerciseName}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDismissedRegressionIds(prev => [...prev, regressionSuggestion.exerciseId])}
+                        className="min-h-[44px] px-3 py-1.5 rounded-xl glass-card text-slate-400 hover:text-white font-bold text-xs active:scale-95 transition"
+                      >
+                        Manter Atual
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
