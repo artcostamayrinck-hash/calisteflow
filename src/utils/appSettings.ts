@@ -24,6 +24,7 @@ export interface AppSettings {
   weightUnit: 'kg' | 'lb';
   weightStep: 0.5 | 1 | 2.5;
   wakeLockEnabled: boolean;
+  mandatoryWarmupEnabled: boolean; // Aquecimento articular guiado pré-treino de 3min
   theme: 'dark' | 'light' | 'auto' | 'high-contrast';
   voiceEnabled: boolean;
   autoProgressionEnabled: boolean;
@@ -49,6 +50,7 @@ const DEFAULTS: AppSettings = {
   weightUnit: 'kg',
   weightStep: 1,
   wakeLockEnabled: true,
+  mandatoryWarmupEnabled: true,
   theme: 'dark',
   voiceEnabled: false,
   autoProgressionEnabled: true,

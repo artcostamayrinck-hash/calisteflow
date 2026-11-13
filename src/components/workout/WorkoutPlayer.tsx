@@ -11,6 +11,7 @@ import { MuscleMap } from '../visuals/MuscleMap';
 import { CadenceMetronome } from './CadenceMetronome';
 import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
+import { WarmupChecklistModal } from './WarmupChecklistModal';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { dispatchLocalNotification } from '../../utils/platform';
 import {
@@ -214,6 +215,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Confirm exit dialog
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
+
+  // Item 15: Aquecimento articular pré-treino 3min (obrigatório por padrão se não restaurando backup)
+  const [showWarmupModal, setShowWarmupModal] = useState<boolean>(
+    () => !initialBackup && getAppSettings().mandatoryWarmupEnabled !== false
+  );
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
@@ -2864,6 +2870,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Item 15: Rotina guiada de aquecimento articular pré-treino de 3min */}
+      {showWarmupModal && (
+        <WarmupChecklistModal
+          routine={routine}
+          onComplete={() => setShowWarmupModal(false)}
+          onSkip={() => setShowWarmupModal(false)}
+        />
       )}
     </div>
   );
