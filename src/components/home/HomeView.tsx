@@ -51,6 +51,8 @@ import {
   Sliders,
   Bell,
   Snowflake,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { GuidedJourneyCard } from '../retention/GuidedJourneyCard';
 import { ThemeSelector } from '../layout/ThemeSelector';
@@ -177,6 +179,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [dismissedReschedule, setDismissedReschedule] = useState(false);
   // D15: Detecção de Semana de Deload
   const [dismissedDeload, setDismissedDeload] = useState(false);
+  // Item 2: Controle de expansão de avisos secundários
+  const [showSecondaryNotices, setShowSecondaryNotices] = useState(false);
 
   const noMotion = prefersReducedMotion();
   const todayDayNum = new Date().getDay();
@@ -759,313 +763,340 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
 
-          {/* Lembrete ao Abrir o App (1.5 — Gentil, sem punição e sem prometer alerta em segundo plano) */}
-          {inAppReminder.active && todayPlan && (
-            <div className="mb-4 p-4 rounded-3xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/10 to-cyan-500/5 border border-cyan-500/30 space-y-3 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
-                    <Bell className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-cyan-300 block">
-                      Lembrete do Plano (No Aparelho)
-                    </span>
-                    <h3 className="text-xs sm:text-sm font-bold text-slate-100">
-                      {inAppReminder.title}
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    dismissTodayReminder();
-                    setReminderDismissed(true);
-                  }}
-                  aria-label="Adiar lembrete de hoje"
-                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-200 leading-relaxed">
-                {inAppReminder.subtitle}
-              </p>
-              {icsDownloadedFeedback && (
-                <p className="text-[11px] text-emerald-300 font-semibold">
-                  ✓ Agenda (.ics) baixada! Abra o arquivo no celular para ativar alertas no Calendário nativo.
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleStartTodayWorkout}
-                  className="min-h-[48px] flex-1 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  Iniciar Hoje
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    const res = downloadWeeklyPlanICS(weeklyPlan, inAppReminder.preferredTime);
-                    if (res.success) setIcsDownloadedFeedback(true);
-                  }}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-bold text-xs active:scale-95 transition flex items-center gap-1.5"
-                >
-                  <CalendarPlus className="w-3.5 h-3.5" />
-                  Agenda (.ics)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    dismissTodayReminder();
-                    setReminderDismissed(true);
-                  }}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-white/5 text-slate-300 hover:text-white font-bold text-xs active:scale-95 transition"
-                >
-                  Depois
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Item 2: Avisos Secundários Recolhidos em Área Expansível */}
+          {(() => {
+            const hasInAppReminder = Boolean(inAppReminder.active && todayPlan);
+            const hasReschedule = Boolean(showRescheduleNotice && yesterdayPlan);
+            const hasDeload = Boolean(isDeloadRecommended && !dismissedDeload);
+            const hasSecondaryResume = Boolean(hasTodayWorkout && activeBackup && dashboardConfig.resumeBanner);
+            const secondaryCount =
+              (hasInAppReminder ? 1 : 0) +
+              (hasReschedule ? 1 : 0) +
+              (hasDeload ? 1 : 0) +
+              (hasSecondaryResume ? 1 : 0);
 
-          {/* D10: Card de Reagendamento de Treino Perdido de Ontem */}
-          {showRescheduleNotice && yesterdayPlan && (
-            <div className="p-4 rounded-3xl bg-amber-500/10 border border-amber-500/30 space-y-3 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
-                    <RotateCcw className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
-                      Treino Pendente de Ontem
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-100">
-                      Você não registrou: {yesterdayPlan.name}
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDismissedReschedule(true)}
-                  aria-label="Dispensar aviso de reagendamento"
-                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
-                Pausas fazem parte da evolução! Você pode encaixar o treino ontem hoje, adaptar para 10 min ou congelar o descanso sem punição no seu streak.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([35]);
-                    onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
-                  }}
-                  className="flex-1 min-h-[48px] py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md glow-amber active:scale-95 transition"
-                >
-                  Fazer Treino de Ontem Hoje
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleToggleFreezeToday();
-                    setDismissedReschedule(true);
-                  }}
-                  className="min-h-[48px] py-2.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-bold text-xs active:scale-95 transition flex items-center gap-1"
-                >
-                  <Snowflake className="w-3.5 h-3.5" /> Congelar Descanso
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDismissedReschedule(true)}
-                  className="min-h-[48px] py-2.5 px-3 rounded-xl bg-white/5 text-slate-300 hover:text-white font-bold text-xs active:scale-95 transition"
-                >
-                  Dispensar
-                </button>
-              </div>
-            </div>
-          )}
+            if (secondaryCount === 0) return null;
 
-          {/* D15: Alerta Inteligente de Semana de Deload */}
-          {isDeloadRecommended && !dismissedDeload && (
-            <div className="p-4 rounded-3xl bg-teal-500/10 border border-teal-500/30 space-y-2.5 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="w-4 h-4 text-teal-300" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-teal-300 block">
-                      Recuperação & Supercompensação
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-100">
-                      Sugestão de Semana de Deload
-                    </h3>
-                  </div>
-                </div>
+            return (
+              <div className="mb-4 rounded-3xl border border-white/10 bg-white/[0.03] overflow-hidden transition-all">
                 <button
                   type="button"
-                  onClick={() => setDismissedDeload(true)}
-                  aria-label="Dispensar sugestão de deload"
-                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
+                  onClick={() => setShowSecondaryNotices(prev => !prev)}
+                  className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left text-xs font-bold text-slate-300 hover:text-white transition"
+                  aria-expanded={showSecondaryNotices}
+                  aria-label={`Avisos e lembretes (${secondaryCount})`}
                 >
-                  <X className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
+                      <Bell className="w-3.5 h-3.5" />
+                    </div>
+                    <span>Avisos & Lembretes ({secondaryCount})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                    <span>{showSecondaryNotices ? 'Recolher' : 'Exibir'}</span>
+                    {showSecondaryNotices ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </div>
                 </button>
-              </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-medium">
-                Você acumulou 4 semanas consecutivas de treinos regulares! Uma <strong>Semana de Deload</strong> (reduzir 30-40% do volume de séries mantendo o plano) previne inflamação nos tendões e acelera ganhos de força.
-              </p>
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[10px] text-teal-400 italic font-semibold">
-                  Pare se houver dor aguda articular.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDismissedDeload(true)}
-                  className="text-xs text-teal-300 hover:underline font-bold"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          )}
 
-          {/* CONTINUAR TREINO EM ANDAMENTO (RESUME BANNER) */}
-          {activeBackup && dashboardConfig.resumeBanner && (
-            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/10 border border-emerald-500/50 shadow-xl shadow-emerald-950/30 space-y-3 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
-                    <Play className="w-5 h-5 fill-current" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
-                      Treino em Andamento
-                    </span>
-                    <h3 className="text-sm sm:text-base font-black text-slate-100">
-                      {activeBackup.routine.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Exercício {activeBackup.exerciseIndex + 1} de {activeBackup.routine.exercises.length} • {Math.floor(activeBackup.totalElapsedSeconds / 60)} min decorridos
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    clearActiveWorkoutBackup();
-                    setActiveBackup(null);
-                  }}
-                  aria-label="Descartar treino salvo"
-                  className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([50]);
-                    onStartRoutine(activeBackup.routine);
-                  }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Continuar Treino
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    clearActiveWorkoutBackup();
-                    setActiveBackup(null);
-                  }}
-                  className="py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
-                >
-                  Descartar
-                </button>
-              </div>
-            </div>
-          )}
+                {showSecondaryNotices && (
+                  <div className="p-3 pt-0 space-y-3 border-t border-white/5 animate-in fade-in duration-150">
+                    {/* Treino Interrompido (quando o treino de hoje já é o hero principal) */}
+                    {hasSecondaryResume && activeBackup && (
+                      <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Play className="w-4 h-4 text-emerald-400 fill-current" />
+                            <h4 className="text-xs font-bold text-slate-100">
+                              Treino em andamento: {activeBackup.routine.title}
+                            </h4>
+                          </div>
+                          <span className="text-[10px] text-emerald-300 font-mono">
+                            {Math.floor(activeBackup.totalElapsedSeconds / 60)} min
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundManager.triggerHaptic([50]);
+                              onStartRoutine(activeBackup.routine);
+                            }}
+                            className="min-h-[48px] flex-1 py-2 px-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs transition active:scale-95"
+                          >
+                            Retomar Treino
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundManager.triggerHaptic([20]);
+                              clearActiveWorkoutBackup();
+                              setActiveBackup(null);
+                            }}
+                            className="min-h-[48px] px-3 py-2 rounded-xl bg-white/5 text-slate-300 hover:text-white text-xs font-bold transition"
+                          >
+                            Descartar
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
-          {/* TODAY's WORKOUT – Primary CTA */}
-          {dashboardConfig.recommendedWorkout && (hasTodayWorkout ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold text-emerald-400 uppercase tracking-wider`}>
-                  Treino de hoje • {todayShortName()}
-                </span>
-              </div>
+                    {/* Lembrete ao abrir o app */}
+                    {hasInAppReminder && (
+                      <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Bell className="w-4 h-4 text-cyan-300" />
+                            <h4 className="text-xs font-bold text-slate-100">{inAppReminder.title}</h4>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              dismissTodayReminder();
+                              setReminderDismissed(true);
+                            }}
+                            aria-label="Dispensar lembrete de hoje"
+                            className="min-w-[48px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-300">{inAppReminder.subtitle}</p>
+                        {icsDownloadedFeedback && (
+                          <p className="text-[11px] text-emerald-300 font-semibold">
+                            ✓ Agenda (.ics) baixada! Abra o arquivo no celular para ativar alertas nativos.
+                          </p>
+                        )}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundManager.triggerHaptic([20]);
+                              const res = downloadWeeklyPlanICS(weeklyPlan, inAppReminder.preferredTime);
+                              if (res.success) setIcsDownloadedFeedback(true);
+                            }}
+                            className="min-h-[48px] px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-200 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <CalendarPlus className="w-3.5 h-3.5" />
+                            Salvar no Calendário (.ics)
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
-              <button
-                onClick={handleStartTodayWorkout}
-                className={`w-full min-h-[64px] flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-2xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition ${noMotion ? '' : 'animate-pulse-ring'
-                  } glow-emerald`}
-                aria-label={`Iniciar treino: ${todayPlan?.name}`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-slate-950/20 flex items-center justify-center shrink-0">
-                    <Play className="w-5 h-5 fill-current" />
-                  </div>
-                  <div className="text-left">
-                    <span className={`${lt ? 'text-base' : 'text-sm'} font-black block leading-tight`}>
-                      Treinar Agora
-                    </span>
-                    <span className="text-xs font-semibold opacity-80 block">
-                      {todayPlan?.name} • {todayPlan?.targetDurationMinutes} min
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-6 h-6 stroke-[3] shrink-0" />
-              </button>
+                    {/* Reagendamento de ontem */}
+                    {hasReschedule && yesterdayPlan && (
+                      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <RotateCcw className="w-4 h-4 text-amber-300" />
+                            <h4 className="text-xs font-bold text-slate-100">
+                              Pendente de ontem: {yesterdayPlan.name}
+                            </h4>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setDismissedReschedule(true)}
+                            aria-label="Dispensar aviso de ontem"
+                            className="min-w-[48px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundManager.triggerHaptic([35]);
+                              onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
+                            }}
+                            className="min-h-[48px] flex-1 py-2 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs"
+                          >
+                            Treinar Ontem Hoje
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleToggleFreezeToday();
+                              setDismissedReschedule(true);
+                            }}
+                            className="min-h-[48px] px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-200 text-xs font-bold"
+                          >
+                            Congelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
-              {/* Quick workout shortcut */}
-              <button
-                onClick={handleStartQuickWorkout}
-                className="w-full min-h-[48px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl glass-card border border-white/10 text-slate-200 hover:border-white/20 transition active:scale-98"
-              >
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold`}>
-                  Treino Curto (10 min)
-                </span>
-              </button>
-            </div>
-          ) : (
-            /* NO workout today */
-            <div className="space-y-3">
-              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/5 text-center space-y-2">
-                <div className="text-2xl">🛌</div>
-                <p className={`${lt ? 'text-sm' : 'text-xs'} text-slate-300 font-semibold`}>
-                  Hoje é dia de descanso ativo.
-                </p>
-                {nextActiveDay && (
-                  <p className={`${lt ? 'text-xs' : 'text-[11px]'} text-slate-400`}>
-                    Próximo treino: <strong className="text-emerald-400">{nextActiveDay.dayName}</strong>{' '}
-                    — {nextActiveDay.name}
-                  </p>
+                    {/* Alerta de Deload */}
+                    {hasDeload && (
+                      <div className="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-500/30 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <ShieldAlert className="w-4 h-4 text-teal-300" />
+                            <h4 className="text-xs font-bold text-slate-100">Semana de Deload Sugerida</h4>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setDismissedDeload(true)}
+                            aria-label="Dispensar sugestão de deload"
+                            className="min-w-[48px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-300">
+                          Você acumulou 4 semanas de consistência! Reduza 30-40% do volume para recuperar articulações.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
+            );
+          })()}
 
-              <button
-                onClick={handleStartQuickWorkout}
-                className="w-full min-h-[56px] flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-2xl bg-white/[0.06] border border-white/10 text-slate-200 hover:border-emerald-500/40 transition active:scale-98"
-              >
-                <Zap className="w-5 h-5 text-amber-400" />
-                <span className={`${lt ? 'text-sm' : 'text-sm'} font-bold`}>
-                  Fazer treino curto mesmo assim
-                </span>
-              </button>
-            </div>
-          ))}
+          {/* Item 2: HERO DE AÇÃO PRIORITÁRIA (Apenas UM card em destaque absoluto) */}
+          {dashboardConfig.recommendedWorkout && (
+            (() => {
+              // Prioridade 1: Treino de Hoje Agendado
+              if (hasTodayWorkout) {
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold text-emerald-400 uppercase tracking-wider`}>
+                        Treino de hoje • {todayShortName()}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={handleStartTodayWorkout}
+                      className={`w-full min-h-[64px] flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-2xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition ${
+                        noMotion ? '' : 'animate-pulse-ring'
+                      } glow-emerald`}
+                      aria-label={`Iniciar treino: ${todayPlan?.name}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-slate-950/20 flex items-center justify-center shrink-0">
+                          <Play className="w-5 h-5 fill-current" />
+                        </div>
+                        <div className="text-left">
+                          <span className={`${lt ? 'text-base' : 'text-sm'} font-black block leading-tight`}>
+                            Treinar Agora
+                          </span>
+                          <span className="text-xs font-semibold opacity-80 block">
+                            {todayPlan?.name} • {todayPlan?.targetDurationMinutes} min
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-6 h-6 stroke-[3] shrink-0" />
+                    </button>
+
+                    {/* Quick workout shortcut */}
+                    <button
+                      onClick={handleStartQuickWorkout}
+                      className="w-full min-h-[48px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl glass-card border border-white/10 text-slate-200 hover:border-white/20 transition active:scale-98"
+                    >
+                      <Zap className="w-4 h-4 text-amber-400" />
+                      <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold`}>
+                        Treino Curto (10 min)
+                      </span>
+                    </button>
+                  </div>
+                );
+              }
+
+              // Prioridade 2: Retomar Treino Interrompido
+              if (activeBackup && dashboardConfig.resumeBanner) {
+                return (
+                  <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/10 border border-emerald-500/50 shadow-xl shadow-emerald-950/30 space-y-3 animate-in fade-in">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
+                          <Play className="w-5 h-5 fill-current" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
+                            Treino em Andamento
+                          </span>
+                          <h3 className="text-sm sm:text-base font-black text-slate-100">
+                            {activeBackup.routine.title}
+                          </h3>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Exercício {activeBackup.exerciseIndex + 1} de {activeBackup.routine.exercises.length} • {Math.floor(activeBackup.totalElapsedSeconds / 60)} min decorridos
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.triggerHaptic([20]);
+                          clearActiveWorkoutBackup();
+                          setActiveBackup(null);
+                        }}
+                        aria-label="Descartar treino salvo"
+                        className="min-w-[48px] min-h-[48px] shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.triggerHaptic([50]);
+                          onStartRoutine(activeBackup.routine);
+                        }}
+                        className="min-h-[56px] flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        Continuar Treino
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.triggerHaptic([20]);
+                          clearActiveWorkoutBackup();
+                          setActiveBackup(null);
+                        }}
+                        className="min-h-[56px] py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
+                      >
+                        Descartar
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
+              // Prioridade 3: Descanso Ativo
+              return (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/5 text-center space-y-2">
+                    <div className="text-2xl">🛌</div>
+                    <p className={`${lt ? 'text-sm' : 'text-xs'} text-slate-300 font-semibold`}>
+                      Hoje é dia de descanso ativo.
+                    </p>
+                    {nextActiveDay && (
+                      <p className={`${lt ? 'text-xs' : 'text-[11px]'} text-slate-400`}>
+                        Próximo treino: <strong className="text-emerald-400">{nextActiveDay.dayName}</strong>{' '}
+                        — {nextActiveDay.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleStartQuickWorkout}
+                    className="w-full min-h-[56px] flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-2xl bg-white/[0.06] border border-white/10 text-slate-200 hover:border-emerald-500/40 transition active:scale-98"
+                  >
+                    <Zap className="w-5 h-5 text-amber-400" />
+                    <span className={`${lt ? 'text-sm' : 'text-sm'} font-bold`}>
+                      Fazer treino curto mesmo assim
+                    </span>
+                  </button>
+                </div>
+              );
+            })()
+          )}
         </div>
       </div>
 
