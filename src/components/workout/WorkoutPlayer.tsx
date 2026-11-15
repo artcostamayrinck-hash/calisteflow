@@ -704,7 +704,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           if (wakeLockSentinelRef.current === sentinel) {
             wakeLockSentinelRef.current = null;
           }
-          if (!cancelled && document.visibilityState === 'visible') {
+          if (!cancelled && !isWorkoutPaused && document.visibilityState === 'visible') {
+            // Re-aquisição ativa do Wake Lock sob split-screen ou economia de bateria
+            requestLock();
+          } else if (!cancelled && document.visibilityState === 'visible') {
             setWakeLockStatus((prev) => (prev === 'paused' || prev === 'disabled' ? prev : 'paused'));
           }
         });
@@ -1870,58 +1873,74 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               </div>
             )}
 
-            {/* Set Progression Pills */}
-            <div className="flex items-center gap-1.5 flex-wrap justify-center w-full">
-              {Array.from({ length: currentRoutineExercise.sets }).map((_, idx) => {
-                const isCompleted = completedRecords[exerciseIndex]?.sets[idx]?.completed;
-                const isCurrent = idx === setIndex;
-                return (
-                  <div
-                    key={idx}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all tabular-nums ${
-                      isCurrent
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 glow-emerald'
-                        : isCompleted
-                        ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
-                        : 'glass-card text-slate-500 border-white/5'
+            {/* Two-column layout in landscape/tablets, stacked on mobile portrait */}
+            <div className="w-full grid grid-cols-1 md:landscape:grid-cols-2 lg:grid-cols-2 gap-4 items-start">
+              {/* Left Column (Landscape): Biomechanical Animation Loop */}
+              <div className="w-full flex flex-col space-y-4 order-2 md:landscape:order-1 lg:order-1">
+                {currentExerciseData && (
+                  <ExerciseVideoPlayer
+                    exercise={currentExerciseData}
+                    isPaused={isWorkoutPaused}
+                    phase={phase}
+                    autoLoop={true}
+                  />
+                )}
+              </div>
+
+              {/* Right Column (Landscape): Progression Pills, Execution HUD & Finish CTA */}
+              <div className="w-full flex flex-col space-y-4 items-center order-1 md:landscape:order-2 lg:order-2">
+                {/* Set Progression Pills */}
+                <div className="flex items-center gap-1.5 flex-wrap justify-center w-full">
+                  {Array.from({ length: currentRoutineExercise.sets }).map((_, idx) => {
+                    const isCompleted = completedRecords[exerciseIndex]?.sets[idx]?.completed;
+                    const isCurrent = idx === setIndex;
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all tabular-nums ${
+                          isCurrent
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 glow-emerald'
+                            : isCompleted
+                            ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
+                            : 'glass-card text-slate-500 border-white/5'
+                        }`}
+                      >
+                        {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" /> : null}
+                        <span>Série {idx + 1}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Seletor Rápido: Modo Repetições vs Isometria (Holds) */}
+                <div className={`flex items-center justify-between w-full max-w-sm px-1 text-xs ${leftHandMode ? 'flex-row-reverse' : ''}`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
+                    Modo de Registro:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([25]);
+                      setOverrideExecutionType(isIsometric ? 'reps' : 'isometric');
+                    }}
+                    className={`px-3.5 min-h-[48px] rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 border ${
+                      isOutdoorMode
+                        ? isIsometric
+                          ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black'
+                          : 'border-2 border-white bg-black text-white font-black'
+                        : isIsometric
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald font-black'
+                        : 'glass-card border-white/10 text-slate-300 hover:text-white font-bold'
                     }`}
+                    title="Alternar entre contagem de repetições e sustentação isométrica em segundos"
                   >
-                    {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" /> : null}
-                    <span>Série {idx + 1}</span>
-                  </div>
-                );
-              })}
-            </div>
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{isIsometric ? '⏱️ Isometria (Segundos)' : '🔄 Repetições'}</span>
+                  </button>
+                </div>
 
-            {/* Seletor Rápido: Modo Repetições vs Isometria (Holds) */}
-            <div className={`flex items-center justify-between w-full max-w-sm px-1 text-xs ${leftHandMode ? 'flex-row-reverse' : ''}`}>
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
-                Modo de Registro:
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  setOverrideExecutionType(isIsometric ? 'reps' : 'isometric');
-                }}
-                className={`px-3.5 min-h-[48px] rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 border ${
-                  isOutdoorMode
-                    ? isIsometric
-                      ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black'
-                      : 'border-2 border-white bg-black text-white font-black'
-                    : isIsometric
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald font-black'
-                    : 'glass-card border-white/10 text-slate-300 hover:text-white font-bold'
-                }`}
-                title="Alternar entre contagem de repetições e sustentação isométrica em segundos"
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>{isIsometric ? '⏱️ Isometria (Segundos)' : '🔄 Repetições'}</span>
-              </button>
-            </div>
-
-            {/* Execution Card: Isometric vs Reps */}
-            {isIsometric ? (
+                {/* Execution Card: Isometric vs Reps */}
+                {isIsometric ? (
               /* ISOMETRIC EXERCISE HUD */
               <div
                 className={`w-full rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center space-y-4 shadow-xl relative ${
@@ -1964,7 +1983,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span
                       aria-hidden="true"
-                      className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}
+                      className={`text-6xl sm:text-7xl font-black font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}
                     >
                       {isometricSecondsLeft}s
                     </span>
@@ -2102,14 +2121,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   </button>
                 </div>
 
-                {/* Complete Isometric Set Button (Jumbo Touch Target: min 56px height) */}
+                {/* Complete Isometric Set Button (Jumbo Touch Target: min 68px height) */}
                 <button
                   type="button"
                   onClick={() => {
                     soundManager.triggerHaptic([40]);
                     handleCompleteIsometricSet();
                   }}
-                  className={`w-full min-h-[56px] py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition active:scale-98 ${
+                  className={`w-full min-h-[68px] py-4 px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition active:scale-98 ${
                     isOutdoorMode
                       ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black text-base shadow-xl'
                       : 'glass-card hover:bg-white/[0.08] text-emerald-300 border border-emerald-500/30'
@@ -2265,14 +2284,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   )}
                 </div>
 
-                {/* Big Finish Set CTA (Jumbo Touch Target: min 60px to 64px height) */}
+                {/* Big Finish Set CTA (Jumbo Touch Target: min 68px height) */}
                 <button
                   type="button"
                   onClick={() => {
                     soundManager.triggerHaptic([50]);
                     handleCompleteRepsSet();
                   }}
-                  className={`w-full min-h-[60px] sm:min-h-[64px] py-4 px-6 rounded-2xl font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
+                  className={`w-full min-h-[68px] py-4 px-6 rounded-2xl font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
                     isOutdoorMode
                       ? 'border-2 border-white bg-emerald-400 text-black shadow-2xl text-lg'
                       : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
@@ -2286,16 +2305,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 <CadenceMetronome />
               </div>
             )}
-
-            {/* Continuous Video / Biomechanical Illustration Loop (Scrolling underneath) */}
-            {currentExerciseData && (
-              <ExerciseVideoPlayer
-                exercise={currentExerciseData}
-                isPaused={isWorkoutPaused}
-                phase={phase}
-                autoLoop={true}
-              />
-            )}
+              </div>
+            </div>
           </div>
         ) : (
           /* ================= PHASE 2: REST TIMER SCREEN ================= */
@@ -2365,7 +2376,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums transition-transform ${
+                  className={`text-6xl sm:text-7xl font-black font-mono tracking-tight tabular-nums transition-transform ${
                     restSecondsLeft <= 3
                       ? 'text-rose-500 scale-110 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]'
                       : restSecondsLeft <= 5

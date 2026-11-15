@@ -38,13 +38,41 @@ export function trackEvent(
       return;
     }
 
-    events.push({
+    // Expire events older than 30 days
+    const now = Date.now();
+    const thirtyDaysAgoMs = now - 30 * 24 * 60 * 60 * 1000;
+    let validEvents = events.filter(e => {
+      const ts = new Date(e.timestamp).getTime();
+      return !isNaN(ts) && ts >= thirtyDaysAgoMs;
+    });
+
+    validEvents.push({
       event,
       timestamp: new Date().toISOString(),
       metadata,
     });
 
-    localStorage.setItem(ANALYTICS_KEY, JSON.stringify(events));
+    // FIFO rotation: limit to maximum 100 events
+    if (validEvents.length > 100) {
+      validEvents = validEvents.slice(validEvents.length - 100);
+    }
+
+    try {
+      localStorage.setItem(ANALYTICS_KEY, JSON.stringify(validEvents));
+    } catch (writeErr: unknown) {
+      // Robust protection against QuotaExceededError
+      if (
+        writeErr &&
+        typeof writeErr === 'object' &&
+        'name' in writeErr &&
+        (writeErr.name === 'QuotaExceededError' || (writeErr as { name: string }).name === 'NS_ERROR_DOM_QUOTA_REACHED')
+      ) {
+        const trimmed = validEvents.slice(-50);
+        localStorage.setItem(ANALYTICS_KEY, JSON.stringify(trimmed));
+      } else {
+        throw writeErr;
+      }
+    }
   } catch (error) {
     console.warn('[Analytics] Failed to record event:', error);
   }

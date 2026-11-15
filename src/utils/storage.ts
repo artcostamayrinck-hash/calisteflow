@@ -332,7 +332,8 @@ export const calculateStats = (
   const today = new Date();
   today.setHours(12, 0, 0, 0);
   const todayStr = toLocalDateKey(today);
-  const yesterday = new Date(today.getTime() - 86400000);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = toLocalDateKey(yesterday);
 
   const hasTrainedOrFrozenRecently =
@@ -370,7 +371,8 @@ export const calculateStats = (
         }
       }
 
-      checkDate = new Date(checkDate.getTime() - 86400000);
+      checkDate = new Date(checkDate);
+      checkDate.setDate(checkDate.getDate() - 1);
     }
   }
 
@@ -392,7 +394,8 @@ export const calculateStats = (
         let gapGraceOk = true;
         let graceRestCount = 0;
         for (let step = 1; step < gapDays; step++) {
-          const midDate = new Date(prevWorkoutDate.getTime() + step * 86400000);
+          const midDate = new Date(prevWorkoutDate);
+          midDate.setDate(midDate.getDate() + step);
           const midStr = toLocalDateKey(midDate);
           if (frozenDatesSet.has(midStr)) {
             graceRestCount = 0;
@@ -416,6 +419,15 @@ export const calculateStats = (
   }
 
   const sortedDates = [...sortedAscDates].reverse();
+
+  // Update PWA App Badge with current streak
+  if (typeof navigator !== 'undefined' && 'setAppBadge' in navigator) {
+    if (streak > 0) {
+      navigator.setAppBadge(streak).catch(() => {});
+    } else if ('clearAppBadge' in navigator) {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  }
 
   return {
     totalWorkouts: history.length,

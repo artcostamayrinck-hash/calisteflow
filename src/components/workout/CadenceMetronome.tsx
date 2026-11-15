@@ -62,7 +62,7 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
       if (elapsedSec !== lastElapsedSecRef.current) {
         lastElapsedSecRef.current = elapsedSec;
         if (elapsedSec > 0) {
-          soundManager.playCountdownBeep();
+          soundManager.playCadencePhaseBeep(phase);
         }
         if (onTempoTick) {
           onTempoTick(phase, second);
@@ -143,10 +143,70 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
         </div>
       </div>
 
-      {/* Active Phase Bar */}
+      {/* Visual Cadence Pacer (3-1-1 Ring & Phase Bar) */}
       {isActive && (
-        <div className={`mt-2.5 p-2 rounded-xl border text-center font-bold text-xs transition-all ${getPhaseColor()}`}>
-          {getPhaseName()}
+        <div className="mt-2.5 flex flex-col items-center justify-center gap-2 p-2.5 rounded-2xl bg-white/[0.02] border border-white/5">
+          <div className="relative w-20 h-20 flex items-center justify-center">
+            <svg className="w-full h-full -rotate-90">
+              <circle
+                cx="50%"
+                cy="50%"
+                r="32"
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="6"
+                fill="none"
+              />
+              <circle
+                cx="50%"
+                cy="50%"
+                r="32"
+                stroke={
+                  currentPhase === 'down'
+                    ? '#38bdf8'
+                    : currentPhase === 'hold-bottom'
+                    ? '#fbbf24'
+                    : currentPhase === 'up'
+                    ? '#34d399'
+                    : '#c084fc'
+                }
+                strokeWidth="6"
+                strokeDasharray={2 * Math.PI * 32}
+                strokeDashoffset={
+                  2 * Math.PI * 32 -
+                  (currentSecond /
+                    (currentPhase === 'down'
+                      ? tempo.down
+                      : currentPhase === 'hold-bottom'
+                      ? Math.max(1, tempo.holdBottom)
+                      : currentPhase === 'up'
+                      ? tempo.up
+                      : Math.max(1, tempo.holdTop))) *
+                    (2 * Math.PI * 32)
+                }
+                strokeLinecap="round"
+                fill="none"
+                className="transition-all duration-300"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-mono text-lg font-black text-white tabular-nums leading-none">
+                {currentSecond}s
+              </span>
+              <span className="text-[9px] uppercase font-bold text-slate-400 mt-0.5">
+                {currentPhase === 'down'
+                  ? 'Descida'
+                  : currentPhase === 'hold-bottom'
+                  ? 'Pausa'
+                  : currentPhase === 'up'
+                  ? 'Subida'
+                  : 'Topo'}
+              </span>
+            </div>
+          </div>
+
+          <div className={`w-full p-2 rounded-xl border text-center font-bold text-xs transition-all ${getPhaseColor()}`}>
+            {getPhaseName()}
+          </div>
         </div>
       )}
 

@@ -338,6 +338,97 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
             </p>
           </div>
 
+          {/* Interactive SVG Connected Talent Tree Graph */}
+          <div className="w-full p-4 rounded-3xl bg-slate-950/80 border border-white/10 overflow-x-auto no-scrollbar shadow-inner">
+            <div className="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-2 flex items-center justify-between">
+              <span>Grafo de Conexões da Habilidade</span>
+              <span className="text-purple-400">{activeTrack.nodes.filter(n => progress[n.id] === 'mastered').length}/{activeTrack.nodes.length} dominados</span>
+            </div>
+            <div className="min-w-[420px] py-2 flex items-center justify-center">
+              <svg viewBox="0 0 460 70" className="w-full h-18 overflow-visible">
+                {/* Connecting lines between nodes */}
+                {activeTrack.nodes.map((node, i) => {
+                  if (i === activeTrack.nodes.length - 1) return null;
+                  const x1 = 40 + i * (380 / (activeTrack.nodes.length - 1));
+                  const x2 = 40 + (i + 1) * (380 / (activeTrack.nodes.length - 1));
+                  const isCurrentMastered = progress[node.id] === 'mastered';
+                  return (
+                    <line
+                      key={`line-${node.id}`}
+                      x1={x1}
+                      y1={35}
+                      x2={x2}
+                      y2={35}
+                      stroke={isCurrentMastered ? '#10b981' : '#334155'}
+                      strokeWidth={isCurrentMastered ? 3 : 2}
+                      strokeDasharray={isCurrentMastered ? undefined : '4 4'}
+                      className={isCurrentMastered ? 'filter drop-shadow-[0_0_6px_rgba(16,185,129,0.8)]' : ''}
+                    />
+                  );
+                })}
+                {/* Nodes */}
+                {activeTrack.nodes.map((node, i) => {
+                  const cx = 40 + i * (380 / (activeTrack.nodes.length - 1));
+                  const cy = 35;
+                  const status = progress[node.id] || 'locked';
+                  const isMastered = status === 'mastered';
+                  const isInProgress = status === 'in_progress';
+                  const fillColor = isMastered ? '#10b981' : isInProgress ? '#f59e0b' : '#1e293b';
+                  const strokeColor = isMastered ? '#34d399' : isInProgress ? '#fbbf24' : '#475569';
+
+                  return (
+                    <g
+                      key={`graph-node-${node.id}`}
+                      onClick={() => handleToggleStatus(node.id)}
+                      className="cursor-pointer transition-transform hover:scale-110 origin-center"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${node.title}: ${status}`}
+                    >
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={16}
+                        fill={fillColor}
+                        stroke={strokeColor}
+                        strokeWidth={2.5}
+                        className={
+                          isMastered
+                            ? 'filter drop-shadow-[0_0_10px_rgba(16,185,129,0.9)] animate-pulse'
+                            : isInProgress
+                            ? 'filter drop-shadow-[0_0_8px_rgba(245,158,11,0.8)]'
+                            : ''
+                        }
+                      />
+                      <text
+                        x={cx}
+                        y={cy + 4}
+                        textAnchor="middle"
+                        fill={isMastered || isInProgress ? '#020617' : '#94a3b8'}
+                        fontSize="11"
+                        fontWeight="900"
+                        fontFamily="monospace"
+                      >
+                        {isMastered ? '✓' : i + 1}
+                      </text>
+                      <text
+                        x={cx}
+                        y={cy + 27}
+                        textAnchor="middle"
+                        fill={isMastered ? '#34d399' : isInProgress ? '#fbbf24' : '#64748b'}
+                        fontSize="8.5"
+                        fontWeight="bold"
+                        className="truncate"
+                      >
+                        {node.level}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+
           {/* Stepper / Progression Nodes */}
           <div className="space-y-3 relative before:absolute before:left-5 before:top-4 before:bottom-4 before:w-0.5 before:bg-white/10">
             {activeTrack.nodes.map((node, index) => {

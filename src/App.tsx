@@ -598,7 +598,7 @@ export function App() {
 
       {/* Main Tab Content View */}
       <ErrorBoundary>
-        <main key={activeProfile.id} className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
+        <main key={activeProfile.id} className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6 pb-32">
           {activeTab === 'home' && (
             <HomeView
               stats={stats}

@@ -142,9 +142,32 @@ export function validateWeeklyPlan(plan: WeeklyPlan): PlanValidationNotice[] {
         affectedMuscles: ['abdomen', 'lombar'],
       });
     }
+
+    // 4. Balanço Biomecânico Agonista/Antagonista (Push:Pull ~1:1)
+    const pushVolume = volumeMap.peito + volumeMap.triceps + Math.round(volumeMap.ombros * 0.7);
+    const pullVolume = volumeMap.costas + volumeMap.biceps;
+
+    if (pushVolume > 0 && pullVolume > 0) {
+      const ratio = pushVolume / pullVolume;
+      if (ratio > 1.6) {
+        notices.push({
+          id: 'push-pull-imbalance-push',
+          type: 'warning',
+          message: `Desequilíbrio Agonista/Antagonista: Proporção Empurrar:Puxar (${pushVolume}:${pullVolume} séries) está desbalanceada a favor de Empurrar. Recomendada proporção ~1:1 para proteger ombros e coluna.`,
+          affectedMuscles: ['peito', 'costas', 'ombros'],
+        });
+      } else if (ratio < 0.6) {
+        notices.push({
+          id: 'push-pull-imbalance-pull',
+          type: 'warning',
+          message: `Desequilíbrio Agonista/Antagonista: Proporção Empurrar:Puxar (${pushVolume}:${pullVolume} séries) está desbalanceada a favor de Puxar. Recomendada proporção equilibrada ~1:1.`,
+          affectedMuscles: ['peito', 'costas'],
+        });
+      }
+    }
   }
 
-  // 4. Extreme Volume Alerts
+  // 5. Extreme Volume Alerts
   Object.entries(volumeMap).forEach(([muscle, sets]) => {
     if (sets > 26) {
       notices.push({
@@ -211,5 +234,45 @@ export function calculateWeeklyMuscleVolume(plan: WeeklyPlan): WeeklyMuscleVolum
       };
     })
     .sort((a, b) => b.totalSets - a.totalSets);
+}
+
+/**
+ * Validação pontual de rotina para proporção Push:Pull (~1:1)
+ */
+export function calculatePushPullBalance(exercises: { exerciseId: string; sets: number }[]): {
+  pushSets: number;
+  pullSets: number;
+  ratio: number;
+  isBalanced: boolean;
+  statusMessage: string;
+} {
+  let pushSets = 0;
+  let pullSets = 0;
+
+  exercises.forEach(pe => {
+    const ex = getExerciseById(pe.exerciseId);
+    if (!ex || !isStructuralVolumeExercise(undefined, ex.fase)) return;
+    if (
+      ex.primaryMuscles.includes('peito') ||
+      ex.primaryMuscles.includes('triceps') ||
+      ex.primaryMuscles.includes('ombros')
+    ) {
+      pushSets += pe.sets;
+    }
+    if (ex.primaryMuscles.includes('costas') || ex.primaryMuscles.includes('biceps')) {
+      pullSets += pe.sets;
+    }
+  });
+
+  const total = pushSets + pullSets;
+  const ratio = pullSets > 0 ? Number((pushSets / pullSets).toFixed(2)) : pushSets > 0 ? 999 : 1;
+  const isBalanced = total === 0 || (ratio >= 0.65 && ratio <= 1.55);
+  const statusMessage = isBalanced
+    ? 'Equilíbrio Push:Pull seguro (~1:1)'
+    : ratio > 1.55
+    ? `Excesso de Empurrar (${pushSets}p : ${pullSets}p) — Adicione remadas ou puxadas`
+    : `Excesso de Puxar (${pushSets}p : ${pullSets}p) — Adicione flexões ou mergulhos`;
+
+  return { pushSets, pullSets, ratio, isBalanced, statusMessage };
 }
 

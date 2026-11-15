@@ -190,13 +190,12 @@ export const WarmupChecklistModal: React.FC<WarmupChecklistModalProps> = ({
             {drills.map((drill, idx) => (
               <div
                 key={drill.id}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  idx < currentStep
+                className={`h-2 rounded-full transition-all duration-300 ${idx < currentStep
                     ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
                     : idx === currentStep
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 animate-pulse'
-                    : 'bg-white/10'
-                }`}
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-400 animate-pulse'
+                      : 'bg-white/10'
+                  }`}
               />
             ))}
           </div>

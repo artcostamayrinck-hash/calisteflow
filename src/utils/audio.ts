@@ -231,6 +231,58 @@ class SoundManager {
   }
 
   /**
+   * Low-latency synthesized beep for cadence phases (880 Hz eccentric, 1760 Hz concentric)
+   */
+  playCadencePhaseBeep(phase: 'down' | 'hold-bottom' | 'up' | 'hold-top') {
+    if (!this.enabled) return;
+
+    try {
+      const vol = this.getVolumeMultiplier();
+      if (vol <= 0) return;
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      // Distinct frequencies by movement phase:
+      // 880 Hz for eccentric/downward descent
+      // 1760 Hz for concentric/upward ascent
+      // 440 Hz for pauses/isometrics
+      let freq = 880;
+      let hapticDuration = 35;
+
+      if (phase === 'up') {
+        freq = 1760;
+        hapticDuration = 45;
+      } else if (phase === 'down') {
+        freq = 880;
+        hapticDuration = 30;
+      } else {
+        freq = 440;
+        hapticDuration = 20;
+      }
+
+      this.triggerHaptic([hapticDuration]);
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.25 * vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } catch {
+      // Audio autoplay policy fallback
+    }
+  }
+
+  /**
    * Celebratory ascending triad chime when rest timer or set finishes
    */
   playSuccessChime() {

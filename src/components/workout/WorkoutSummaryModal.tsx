@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import type { WorkoutSession, MuscleGroup } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
-import { Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert, TrendingUp } from 'lucide-react';
+import { Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert, TrendingUp, Share2 } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { StoriesShareModal } from './StoriesShareModal';
 
 interface WorkoutSummaryModalProps {
   session: WorkoutSession;
@@ -18,6 +19,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   const [jointDiscomfort, setJointDiscomfort] = useState<string[]>(
     (session.jointPainFeedback as string[]) || []
   );
+  const [showStoriesModal, setShowStoriesModal] = useState<boolean>(false);
 
   useBodyScrollLock(true);
 
@@ -42,6 +44,21 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   };
 
   const handleFinish = () => {
+    if (perceivedEffort >= 9 || jointDiscomfort.length > 0) {
+      try {
+        localStorage.setItem(
+          'calisteflow_active_deload_v1',
+          JSON.stringify({
+            active: true,
+            rpe: perceivedEffort,
+            joints: jointDiscomfort,
+            prescribedAt: new Date().toISOString(),
+            volumeReduction: 0.25,
+          })
+        );
+      } catch {}
+    }
+
     onSaveAndClose({
       ...session,
       perceivedEffort,
@@ -218,6 +235,23 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               </p>
             </div>
           )}
+
+          {/* Prescrição Automática de Deload (-25% de volume ou regressão) */}
+          {(perceivedEffort >= 9 || jointDiscomfort.length > 0) && (
+            <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5 animate-in fade-in">
+              <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="text-xs font-black text-rose-300 block uppercase tracking-wider">
+                  ⚠️ Autorregulação: Protocolo de Deload Prescrito (-25%)
+                </span>
+                <p className="text-[11px] text-rose-200/90 leading-relaxed font-medium">
+                  {perceivedEffort >= 9
+                    ? `Seu RPE médio atingiu ${perceivedEffort}/10 (exaustão alta). Para garantir adaptação supercompensatória e proteger tendões, prescrevemos automaticamente um Deload de -25% de volume para a próxima sessão.`
+                    : `Relato de desconforto articular em [${jointDiscomfort.join(', ')}]. Prescrição preventiva: Deload de -25% de volume e regressão temporária de alavancas até remissão completa.`}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Workout Notes */}
@@ -235,8 +269,17 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         </div>
         </div>
 
-        {/* Save & Finish CTA com Safe Area */}
-        <div className="pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] shrink-0">
+        {/* Save & Finish CTA com Safe Area e Botão Stories */}
+        <div className="pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] shrink-0 space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowStoriesModal(true)}
+            className="w-full min-h-[44px] py-2.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 active:scale-98 transition"
+          >
+            <Share2 className="w-4 h-4 text-emerald-400" />
+            <span>Gerar Card para Stories (9:16)</span>
+          </button>
+
           <button
             onClick={handleFinish}
             className="w-full min-h-[48px] py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition glow-emerald"
@@ -245,6 +288,13 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           </button>
         </div>
       </div>
+
+      {showStoriesModal && (
+        <StoriesShareModal
+          session={session}
+          onClose={() => setShowStoriesModal(false)}
+        />
+      )}
     </div>
   );
 };

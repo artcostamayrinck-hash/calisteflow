@@ -185,3 +185,51 @@ export function analyzeWeeklyVolumeLoad(history: WorkoutSession[]): VolumeLoadAn
   };
 }
 
+/**
+ * Estimativa de 1RM Calistênico ponderando massa corporal, alavanca e lastro adicional
+ * Baseado na fórmula de Epley adaptada para calistenia com sobrecarga:
+ * Massa Efetiva = (Peso Corporal * Alavanca) + Lastro Adicional
+ * 1RM Estimado = Massa Efetiva * (1 + Reps / 30)
+ */
+export function calculateCalisthenic1RM(
+  exerciseId: string,
+  repsOrSeconds: number,
+  extraWeightKg: number = 0,
+  customBodyWeightKg?: number,
+  isHold: boolean = false
+): {
+  effectiveMassKg: number;
+  estimated1RMKg: number;
+  bodyWeightKg: number;
+  leverageFactor: number;
+  canProgress: boolean;
+} {
+  const profile = getStoredUserProfile();
+  const bodyWeightKg =
+    customBodyWeightKg && customBodyWeightKg >= 25
+      ? customBodyWeightKg
+      : profile?.bodyWeightKg && profile.bodyWeightKg >= 25
+      ? profile.bodyWeightKg
+      : 70;
+
+  const leverageFactor = getRelativeBodyWeightLeverage(exerciseId);
+  const effectiveMassKg = Number((bodyWeightKg * leverageFactor + Math.max(0, extraWeightKg)).toFixed(1));
+
+  // Converte holds em equivalente de reps (1 rep ~ 3s de contração isométrica sob carga)
+  const effectiveReps = isHold ? Math.max(1, repsOrSeconds / 3) : Math.max(1, repsOrSeconds);
+
+  // Epley formula: 1RM = Weight * (1 + Reps/30)
+  const estimated1RMKg = Number((effectiveMassKg * (1 + effectiveReps / 30)).toFixed(1));
+
+  // Liberação objetiva de progressão: se 1RM supera 1.35x a massa corporal ou 12 reps limpas
+  const canProgress = effectiveReps >= 12 || estimated1RMKg / bodyWeightKg >= 1.35;
+
+  return {
+    effectiveMassKg,
+    estimated1RMKg,
+    bodyWeightKg,
+    leverageFactor,
+    canProgress,
+  };
+}
+

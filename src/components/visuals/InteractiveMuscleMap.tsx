@@ -18,6 +18,21 @@ interface InteractiveMuscleMapProps {
   defaultSelectedGroup?: MuscleGroup | null;
 }
 
+const MUSCLE_SYNERGISTS: Record<MuscleGroup, MuscleGroup[]> = {
+  peito: ['triceps', 'ombros'],
+  costas: ['biceps', 'antebraco'],
+  ombros: ['triceps', 'peito'],
+  triceps: ['peito', 'ombros'],
+  biceps: ['costas', 'antebraco'],
+  quadriceps: ['gluteos', 'panturrilhas'],
+  posteriores: ['gluteos', 'lombar'],
+  gluteos: ['quadriceps', 'posteriores'],
+  abdomen: ['lombar'],
+  lombar: ['abdomen', 'gluteos'],
+  antebraco: ['biceps'],
+  panturrilhas: ['quadriceps'],
+};
+
 export const InteractiveMuscleMap: React.FC<InteractiveMuscleMapProps> = ({
   onSelectMuscleGroup,
   onNavigateToExercisesWithMuscle,
@@ -54,8 +69,14 @@ export const InteractiveMuscleMap: React.FC<InteractiveMuscleMapProps> = ({
   });
 
   const getMuscleHighlightClass = (group: MuscleGroup) => {
+    // Agonista primário: Verde Neon (#00FF88)
     if (selectedMuscle.group === group) {
-      return 'fill-amber-400 stroke-amber-200 stroke-2 filter drop-shadow-[0_0_8px_rgba(245,158,11,0.8)]';
+      return 'fill-[#00FF88] stroke-[#80FFAA] stroke-2 filter drop-shadow-[0_0_12px_rgba(0,255,136,0.9)] cursor-pointer';
+    }
+    // Sinergistas anatômicos: Azul-Ciano (#00E5FF)
+    const synergists = MUSCLE_SYNERGISTS[selectedMuscle.group] || [];
+    if (synergists.includes(group)) {
+      return 'fill-[#00E5FF]/75 stroke-[#80F0FF] stroke-1.5 filter drop-shadow-[0_0_8px_rgba(0,229,255,0.7)] cursor-pointer hover:fill-[#00E5FF]';
     }
     return 'fill-slate-700/80 hover:fill-teal-500/70 cursor-pointer transition-all duration-200 stroke-slate-600/50 stroke-1';
   };

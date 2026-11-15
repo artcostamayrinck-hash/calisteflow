@@ -245,7 +245,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
             {/* 1. Flexões (Push) */}
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-200">1. Flexões de Braço (Push)</span>
+                <span id="push-slider-label" className="text-slate-200">1. Flexões de Braço (Push)</span>
                 <span className="text-emerald-400 font-mono font-black">{pushups} reps</span>
               </div>
               <input
@@ -254,6 +254,8 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
                 max="60"
                 step="1"
                 value={pushups}
+                aria-labelledby="push-slider-label"
+                aria-label="Repetições máximas de flexões de braço"
                 onChange={e => setPushups(parseInt(e.target.value) || 0)}
                 className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
               />
@@ -262,7 +264,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
             {/* 2. Barra Fixa (Pull) */}
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-200">2. Barra Fixa Pronada (Pull)</span>
+                <span id="pull-slider-label" className="text-slate-200">2. Barra Fixa Pronada (Pull)</span>
                 <span className="text-emerald-400 font-mono font-black">{pullups} reps</span>
               </div>
               <input
@@ -271,6 +273,8 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
                 max="30"
                 step="1"
                 value={pullups}
+                aria-labelledby="pull-slider-label"
+                aria-label="Repetições máximas de barra fixa pronada"
                 onChange={e => setPullups(parseInt(e.target.value) || 0)}
                 className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
               />
@@ -279,7 +283,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
             {/* 3. Prancha (Core) */}
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-200">3. Prancha no Solo (Core Isométrico)</span>
+                <span id="core-slider-label" className="text-slate-200">3. Prancha no Solo (Core Isométrico)</span>
                 <span className="text-emerald-400 font-mono font-black">{plankSeconds}s</span>
               </div>
               <input
@@ -288,6 +292,8 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
                 max="180"
                 step="5"
                 value={plankSeconds}
+                aria-labelledby="core-slider-label"
+                aria-label="Segundos de sustentação de prancha no solo"
                 onChange={e => setPlankSeconds(parseInt(e.target.value) || 0)}
                 className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
               />
@@ -296,7 +302,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
             {/* 4. Agachamento (Legs) */}
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-200">4. Agachamento Livre (Pernas)</span>
+                <span id="legs-slider-label" className="text-slate-200">4. Agachamento Livre (Pernas)</span>
                 <span className="text-emerald-400 font-mono font-black">{squats} reps</span>
               </div>
               <input
@@ -305,6 +311,8 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
                 max="80"
                 step="1"
                 value={squats}
+                aria-labelledby="legs-slider-label"
+                aria-label="Repetições máximas de agachamento livre"
                 onChange={e => setSquats(parseInt(e.target.value) || 0)}
                 className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
               />
@@ -313,7 +321,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
             {/* 5. Mergulho (Dip) */}
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-200">5. Mergulho em Paralelas / Banco (Dip)</span>
+                <span id="dip-slider-label" className="text-slate-200">5. Mergulho em Paralelas / Banco (Dip)</span>
                 <span className="text-emerald-400 font-mono font-black">{dips} reps</span>
               </div>
               <input
@@ -322,6 +330,8 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
                 max="40"
                 step="1"
                 value={dips}
+                aria-labelledby="dip-slider-label"
+                aria-label="Repetições máximas de mergulho em paralelas"
                 onChange={e => setDips(parseInt(e.target.value) || 0)}
                 className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
               />

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { soundManager } from '../../utils/audio';
-import { pwaManager } from '../../utils/pwaManager';
+import { usePwaUpdate } from '../../hooks/usePwaUpdate';
 import { RefreshCw, Sparkles, X } from 'lucide-react';
 
 interface UpdatePromptBannerProps {
@@ -8,26 +8,15 @@ interface UpdatePromptBannerProps {
 }
 
 export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkoutActive = false }) => {
-  const [hasUpdate, setHasUpdate] = useState(false);
-
-  useEffect(() => {
-    // Inscreve no gerenciador oficial do PWA para detectar worker em espera (waiting)
-    const unsubscribe = pwaManager.onUpdateAvailable(() => {
-      setHasUpdate(true);
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, []);
+  const { isUpdateAvailable, updateApp, dismissUpdate } = usePwaUpdate();
 
   // REGRA DE OURO: Nunca exibir ou aplicar atualização enquanto o usuário está em um treino ativo
-  if (!hasUpdate || isWorkoutActive) return null;
+  if (!isUpdateAvailable || isWorkoutActive) return null;
 
   const handleApplyUpdate = () => {
     soundManager.triggerHaptic([30, 50]);
     // Instruímos o worker via postMessage (skipWaiting) e ele recarrega no controllerchange
-    pwaManager.applyUpdate();
+    updateApp();
   };
 
   return (
@@ -56,9 +45,10 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
             <span>Atualizar</span>
           </button>
           <button
-            onClick={() => setHasUpdate(false)}
+            onClick={dismissUpdate}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white"
             title="Ignorar por enquanto"
+            aria-label="Dispensar aviso de atualização"
           >
             <X className="w-4 h-4" />
           </button>

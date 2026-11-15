@@ -147,6 +147,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [icsDownloadedFeedback, setIcsDownloadedFeedback] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(getAppSettings);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'visual' | 'ergonomics' | 'audio' | 'system'>('visual');
   const [showStyleComparison, setShowStyleComparison] = useState(false);
   const [showBackupRestoreModal, setShowBackupRestoreModal] = useState(false);
   const [recordPulse, setRecordPulse] = useState(false);
@@ -420,321 +421,464 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </p>
               </div>
 
-              {/* Acesso Rápido: Avatar e Estilos de Figura */}
-              <button
-                type="button"
-                onClick={() => setShowStyleComparison(true)}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/15 to-blue-500/10 hover:from-cyan-500/20 hover:to-blue-500/15 text-cyan-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Avatar & Estilos de Figura</span>
-                    <span className="text-[10px] text-cyan-300/90">
-                      Esqueleto Geométrico, Silhueta Ativa, Análise Mocap, Anatômico e padrão por tela
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
-              </button>
-
-              {/* Acesso Rápido: Perfil do Praticante */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([20]);
-                  setShowProfileModal(true);
-                }}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/15 text-emerald-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Meu Perfil de Treino</span>
-                    <span className="text-[10px] text-emerald-300/80">
-                      Nível, metas, equipamentos, tempo e preferências
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
-              </button>
-
-              {/* Acesso Rápido: Gerador de Treinos */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([20]);
-                  setShowGeneratorModal(true);
-                }}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-blue-500/30 bg-gradient-to-r from-blue-500/15 to-cyan-500/10 hover:from-blue-500/20 hover:to-cyan-500/15 text-blue-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Gerador Sob Demanda</span>
-                    <span className="text-[10px] text-blue-300/80">
-                      Sessões personalizadas considerando histórico recente
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
-              </button>
-
-              {(
-                [
-                  { key: 'playAnimations', label: 'Reproduzir Animações', desc: 'Loop de movimento biomecânico nos exercícios' },
-                  { key: 'outdoorMode', label: 'Modo Outdoor (Alto Contraste)', desc: 'Preto puro e elementos ampliados para sol direto' },
-                  { key: 'leftHandMode', label: 'Modo Mão Esquerda', desc: 'Inverte controles para a esquerda' },
-                  { key: 'largeText', label: 'Texto Grande', desc: 'Aumenta legibilidade em treino' },
-                  { key: 'reducedMotion', label: 'Reduzir Animações', desc: 'Desativa microinterações' },
-                  { key: 'wakeLockEnabled', label: 'Tela Sempre Ligada (Wake Lock)', desc: 'Evita bloqueio automático de tela no treino' },
-                  { key: 'mandatoryWarmupEnabled', label: 'Aquecimento Articular (3min)', desc: 'Rotina guiada de mobilidade pré-treino para proteção de punhos e ombros' },
-                  { key: 'soundEnabled', label: 'Efeitos Sonoros & Beeps', desc: 'Alarmes de descanso e início' },
-                  { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos (no iPhone, utiliza alerta visual e sonoro)' },
-                  { key: 'visualFlashEnabled', label: 'Alerta Visual no Cronômetro', desc: 'Destaque pulsante em 3-2-1 (sol direto / modo mudo)' },
-                  { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
-                  { key: 'autoProgressionEnabled', label: 'Progressão Adaptativa Sugerida', desc: 'Sugere +reps, +carga, menos pausa ou próximo nível na aba Progresso' },
-                ] as { key: keyof AppSettings; label: string; desc: string }[]
-              ).map(({ key, label, desc }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => updateSetting(key, !settings[key])}
-                  className={`w-full min-h-[48px] flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${settings[key]
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                      : 'border-white/5 text-slate-400'
+              {/* Reorganização Categórica em 4 Abas Estruturadas */}
+              <div className="flex items-center gap-1 p-1 bg-black/40 rounded-xl border border-white/5 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'visual', label: 'Aparência & Visual' },
+                  { id: 'ergonomics', label: 'Ergonomia & A11y' },
+                  { id: 'audio', label: 'Áudio & Treino' },
+                  { id: 'system', label: 'Dados & Sistema' },
+                ].map(cat => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([15]);
+                      setSettingsTab(cat.id as 'visual' | 'ergonomics' | 'audio' | 'system');
+                    }}
+                    className={`flex-1 min-h-[38px] px-2 rounded-lg text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
+                      settingsTab === cat.id
+                        ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
+                        : 'text-slate-400 hover:text-white'
                     }`}
-                >
-                  <div className="text-left pr-2">
-                    <span className="text-xs font-bold block">{label}</span>
-                    <span className="text-[10px] text-slate-400">{desc}</span>
-                  </div>
-                  <div
-                    className={`w-8 h-4.5 rounded-full transition-colors relative shrink-0 ${settings[key] ? 'bg-emerald-500' : 'bg-white/15'
-                      }`}
                   >
-                    <span
-                      className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${settings[key] ? 'translate-x-3.5' : 'translate-x-0'
-                        }`}
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* ABA 1: APARÊNCIA & VISUAL */}
+              {settingsTab === 'visual' && (
+                <div className="space-y-2.5">
+                  {/* Tema Visual (Escuro / Claro Sol / Auto / Alto Contraste) */}
+                  <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
+                    <div>
+                      <span className="text-xs font-bold text-slate-200 block">Tema da Interface</span>
+                      <span className="text-[10px] text-slate-400">Escuro padrão, Claro ao sol ou Alto Contraste (WCAG AAA)</span>
+                    </div>
+                    <ThemeSelector
+                      currentTheme={settings.theme}
+                      onThemeChange={newTheme => updateSetting('theme', newTheme)}
                     />
                   </div>
-                </button>
-              ))}
 
-              {/* Seletor de Voz TTS */}
-              {settings.voiceEnabled && (
-                <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-200">Voz da Narração (TTS)</span>
+                  {(
+                    [
+                      { key: 'outdoorMode', label: 'Modo Outdoor (Alto Contraste)', desc: 'Preto puro e elementos ampliados para sol direto' },
+                      { key: 'playAnimations', label: 'Reproduzir Animações', desc: 'Loop de movimento biomecânico nos exercícios' },
+                      { key: 'reducedMotion', label: 'Reduzir Animações', desc: 'Desativa microinterações e transições contínuas' },
+                      { key: 'visualFlashEnabled', label: 'Alerta Visual no Cronômetro', desc: 'Destaque pulsante em 3-2-1 (sol direto / modo mudo)' },
+                    ] as { key: keyof AppSettings; label: string; desc: string }[]
+                  ).map(({ key, label, desc }) => (
                     <button
+                      key={key}
                       type="button"
-                      onClick={() => speechVoice.speak('Preparado para a próxima série!', true)}
-                      className="px-3 min-h-[40px] rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold active:scale-95"
+                      role="switch"
+                      aria-checked={!!settings[key]}
+                      aria-label={label}
+                      onClick={() => updateSetting(key, !settings[key])}
+                      className={`w-full min-h-[48px] flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${
+                        settings[key]
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'border-white/5 text-slate-400'
+                      }`}
                     >
-                      Testar Voz
+                      <div className="text-left pr-2">
+                        <span className="text-xs font-bold block">{label}</span>
+                        <span className="text-[10px] text-slate-400">{desc}</span>
+                      </div>
+                      <div
+                        className={`w-8 h-4.5 rounded-full transition-colors relative shrink-0 ${
+                          settings[key] ? 'bg-emerald-500' : 'bg-white/15'
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+                            settings[key] ? 'translate-x-3.5' : 'translate-x-0'
+                          }`}
+                        />
+                      </div>
                     </button>
-                  </div>
-                  <select
-                    value={settings.ttsVoiceURI || ''}
-                    onChange={e => updateSetting('ttsVoiceURI', e.target.value)}
-                    aria-label="Selecionar voz da narração"
-                    className="w-full min-h-[44px] px-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-200"
+                  ))}
+
+                  {/* Avatar & Estilos de Figura */}
+                  <button
+                    type="button"
+                    onClick={() => setShowStyleComparison(true)}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/15 to-blue-500/10 hover:from-cyan-500/20 hover:to-blue-500/15 text-cyan-300 transition active:scale-98 shadow-sm"
                   >
-                    <option value="">Padrão automático (PT-BR)</option>
-                    {speechVoice.getAvailableVoices().map(v => (
-                      <option key={v.voiceURI} value={v.voiceURI}>
-                        {v.name} ({v.lang})
-                      </option>
-                    ))}
-                  </select>
+                    <div className="flex items-center gap-2.5 text-left">
+                      <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <div>
+                        <span className="text-xs font-bold block text-slate-100">Avatar & Estilos de Figura</span>
+                        <span className="text-[10px] text-cyan-300/90">
+                          Esqueleto Geométrico, Silhueta Ativa, Análise Mocap, Anatômico
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
+                  </button>
+
+                  {/* Personalizar Módulos da Tela Inicial */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([25]);
+                      setShowCustomizerModal(true);
+                    }}
+                    className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 flex items-center justify-between text-left transition active:scale-98"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <LayoutGrid className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <span className="text-xs font-bold text-slate-100 block">Personalizar Tela Inicial</span>
+                        <span className="text-[10px] text-slate-400">Escolha quais módulos deseja exibir na tela principal</span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
                 </div>
               )}
 
-              {/* Unidade e Passo de Carga */}
-              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                <span className="text-xs font-bold text-slate-200 block">Unidade & Passo de Carga Extra</span>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    {(['kg', 'lb'] as const).map(unit => (
-                      <button
-                        key={unit}
-                        type="button"
-                        onClick={() => updateSetting('weightUnit', unit)}
-                        className={`px-3 min-h-[44px] rounded-xl text-xs font-bold uppercase transition ${
-                          settings.weightUnit === unit
-                            ? 'bg-emerald-500 text-slate-950 font-black'
-                            : 'bg-white/5 text-slate-300'
+              {/* ABA 2: ERGONOMIA & ACESSIBILIDADE */}
+              {settingsTab === 'ergonomics' && (
+                <div className="space-y-2.5">
+                  {(
+                    [
+                      { key: 'leftHandMode', label: 'Modo Mão Esquerda', desc: 'Inverte controles para a esquerda na tela de treino' },
+                      { key: 'largeText', label: 'Texto Grande', desc: 'Aumenta legibilidade e escala tipográfica em treino' },
+                      { key: 'wakeLockEnabled', label: 'Tela Sempre Ligada (Wake Lock)', desc: 'Evita bloqueio automático de tela no treino' },
+                      { key: 'mandatoryWarmupEnabled', label: 'Aquecimento Articular (3min)', desc: 'Rotina guiada de mobilidade pré-treino para punhos e ombros' },
+                    ] as { key: keyof AppSettings; label: string; desc: string }[]
+                  ).map(({ key, label, desc }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="switch"
+                      aria-checked={!!settings[key]}
+                      aria-label={label}
+                      onClick={() => updateSetting(key, !settings[key])}
+                      className={`w-full min-h-[48px] flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${
+                        settings[key]
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'border-white/5 text-slate-400'
+                      }`}
+                    >
+                      <div className="text-left pr-2">
+                        <span className="text-xs font-bold block">{label}</span>
+                        <span className="text-[10px] text-slate-400">{desc}</span>
+                      </div>
+                      <div
+                        className={`w-8 h-4.5 rounded-full transition-colors relative shrink-0 ${
+                          settings[key] ? 'bg-emerald-500' : 'bg-white/15'
                         }`}
                       >
-                        {unit}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {([0.5, 1, 2.5] as const).map(step => (
-                      <button
-                        key={step}
-                        type="button"
-                        onClick={() => updateSetting('weightStep', step)}
-                        className={`px-2.5 min-h-[44px] rounded-xl text-xs font-mono font-bold transition ${
-                          settings.weightStep === step
-                            ? 'bg-cyan-500 text-slate-950 font-black'
-                            : 'bg-white/5 text-slate-300'
-                        }`}
-                      >
-                        ±{step}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+                            settings[key] ? 'translate-x-3.5' : 'translate-x-0'
+                          }`}
+                        />
+                      </div>
+                    </button>
+                  ))}
 
-              {/* Ajuste de Volume e Timbre */}
-              {settings.soundEnabled && (
-                <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                    <span>Volume do Cronômetro</span>
-                    <span className="text-emerald-400 font-mono">{Math.round(settings.soundVolume * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={settings.soundVolume}
-                    onChange={e => updateSetting('soundVolume', parseFloat(e.target.value))}
-                    className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
-                  />
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] text-slate-400 font-semibold">Timbre do Alarme</span>
-                    <div className="flex gap-1.5">
-                      {(['padrao', 'suave', 'apito'] as const).map(t => (
+                  {/* Tempo Padrão de Descanso entre Séries */}
+                  <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                        Tempo Padrão de Descanso
+                      </span>
+                      <span className="font-mono text-cyan-400 font-bold">{settings.defaultRestSeconds || 60}s</span>
+                    </div>
+                    <div className="flex gap-1 justify-between pt-1">
+                      {[30, 45, 60, 90, 120].map(s => (
                         <button
-                          key={t}
+                          key={s}
                           type="button"
-                          onClick={() => {
-                            updateSetting('soundTimbre', t);
-                            soundManager.playStartBeep();
-                          }}
-                          className={`px-3 min-h-[40px] rounded-xl text-xs font-bold capitalize transition ${settings.soundTimbre === t
-                              ? 'bg-emerald-500 text-slate-950 font-black'
-                              : 'bg-white/5 text-slate-300 hover:text-white'
-                            }`}
+                          onClick={() => updateSetting('defaultRestSeconds', s)}
+                          className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition ${
+                            (settings.defaultRestSeconds || 60) === s
+                              ? 'bg-cyan-500 text-slate-950 font-black shadow'
+                              : 'bg-white/5 text-slate-400 hover:text-white'
+                          }`}
                         >
-                          {t}
+                          {s}s
                         </button>
                       ))}
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-400 pt-0.5 leading-snug">
-                    💡 No iPhone/Safari, a chave física lateral de silencioso silencia bipes e com a tela bloqueada o navegador pode pausar o áudio — o cronômetro segue exato pelo relógio do aparelho e o alerta visual continua ativo.
-                  </p>
+
+                  {/* Meu Perfil de Treino */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([20]);
+                      setShowProfileModal(true);
+                    }}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/15 text-emerald-300 transition active:scale-98 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2.5 text-left">
+                      <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <span className="text-xs font-bold block text-slate-100">Meu Perfil de Treino</span>
+                        <span className="text-[10px] text-emerald-300/80">
+                          Nível, metas, equipamentos, tempo e preferências
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
+                  </button>
                 </div>
               )}
 
-              {/* Tema Visual (Escuro / Claro Sol / Auto / Alto Contraste) */}
-              <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
-                <div>
-                  <span className="text-xs font-bold text-slate-200 block">Tema da Interface</span>
-                  <span className="text-[10px] text-slate-400">Escuro padrão, Claro de alta legibilidade ao sol, Automático ou Alto Contraste (WCAG AAA)</span>
-                </div>
-                <ThemeSelector
-                  currentTheme={settings.theme}
-                  onThemeChange={newTheme => updateSetting('theme', newTheme)}
-                />
-              </div>
-
-              {/* Personalizar Módulos da Tela Inicial */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  setShowCustomizerModal(true);
-                }}
-                className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 flex items-center justify-between text-left transition active:scale-98"
-              >
-                <div className="flex items-center gap-2.5">
-                  <LayoutGrid className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold text-slate-100 block">Personalizar Tela Inicial</span>
-                    <span className="text-[10px] text-slate-400">Escolha quais módulos deseja exibir na tela principal</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </button>
-
-              {/* Tempo Padrão de Descanso entre Séries */}
-              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                    Tempo Padrão de Descanso
-                  </span>
-                  <span className="font-mono text-cyan-400 font-bold">{settings.defaultRestSeconds || 60}s</span>
-                </div>
-                <div className="flex gap-1 justify-between pt-1">
-                  {[30, 45, 60, 90, 120].map(s => (
+              {/* ABA 3: ÁUDIO & TREINO */}
+              {settingsTab === 'audio' && (
+                <div className="space-y-2.5">
+                  {(
+                    [
+                      { key: 'soundEnabled', label: 'Efeitos Sonoros & Beeps', desc: 'Alarmes de descanso e início via Web Audio' },
+                      { key: 'vibrateEnabled', label: 'Vibração / Haptics', desc: 'Pulso tátil ao concluir séries e descansos' },
+                      { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
+                      { key: 'autoProgressionEnabled', label: 'Progressão Adaptativa Sugerida', desc: 'Sugere +reps, +carga, menos pausa ou próximo nível' },
+                    ] as { key: keyof AppSettings; label: string; desc: string }[]
+                  ).map(({ key, label, desc }) => (
                     <button
-                      key={s}
+                      key={key}
                       type="button"
-                      onClick={() => updateSetting('defaultRestSeconds', s)}
-                      className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition ${
-                        (settings.defaultRestSeconds || 60) === s
-                          ? 'bg-cyan-500 text-slate-950 font-black shadow'
-                          : 'bg-white/5 text-slate-400 hover:text-white'
+                      role="switch"
+                      aria-checked={!!settings[key]}
+                      aria-label={label}
+                      onClick={() => updateSetting(key, !settings[key])}
+                      className={`w-full min-h-[48px] flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${
+                        settings[key]
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'border-white/5 text-slate-400'
                       }`}
                     >
-                      {s}s
+                      <div className="text-left pr-2">
+                        <span className="text-xs font-bold block">{label}</span>
+                        <span className="text-[10px] text-slate-400">{desc}</span>
+                      </div>
+                      <div
+                        className={`w-8 h-4.5 rounded-full transition-colors relative shrink-0 ${
+                          settings[key] ? 'bg-emerald-500' : 'bg-white/15'
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+                            settings[key] ? 'translate-x-3.5' : 'translate-x-0'
+                          }`}
+                        />
+                      </div>
                     </button>
                   ))}
-                </div>
-              </div>
 
-              {/* Múltiplos Perfis & Modo Consultoria (1.7) */}
-              {onOpenProfilesModal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([25]);
-                    onOpenProfilesModal('perfis');
-                  }}
-                  className="w-full min-h-[48px] p-3 rounded-xl bg-gradient-to-r from-purple-500/15 via-cyan-500/10 to-purple-500/5 border border-purple-500/30 hover:border-purple-400/50 flex items-center justify-between text-left transition active:scale-98 shadow-sm"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-purple-300 shrink-0" />
-                    <div>
-                      <span className="text-xs font-bold text-slate-100 block">
-                        Perfis Locais & Consultoria ({activeProfileMeta.avatarEmoji} {activeProfileMeta.name})
-                      </span>
-                      <span className="text-[10px] text-purple-200/90">
-                        Trocar aluno/perfil com PIN, importar ficha ou exportar relatório
-                      </span>
+                  {/* Volume e Timbre */}
+                  {settings.soundEnabled && (
+                    <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                        <span>Volume do Cronômetro</span>
+                        <span className="text-emerald-400 font-mono">{Math.round(settings.soundVolume * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={settings.soundVolume}
+                        aria-label="Volume do cronômetro"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(settings.soundVolume * 100)}
+                        onChange={e => updateSetting('soundVolume', parseFloat(e.target.value))}
+                        className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
+                      />
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[11px] text-slate-400 font-semibold">Timbre do Alarme</span>
+                        <div className="flex gap-1.5">
+                          {(['padrao', 'suave', 'apito'] as const).map(t => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => {
+                                updateSetting('soundTimbre', t);
+                                soundManager.playStartBeep();
+                              }}
+                              className={`px-3 min-h-[40px] rounded-xl text-xs font-bold capitalize transition ${
+                                settings.soundTimbre === t
+                                  ? 'bg-emerald-500 text-slate-950 font-black'
+                                  : 'bg-white/5 text-slate-300 hover:text-white'
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-purple-300 shrink-0" />
-                </button>
+                  )}
+
+                  {/* Seletor de Voz TTS */}
+                  {settings.voiceEnabled && (
+                    <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-200">Voz da Narração (TTS)</span>
+                        <button
+                          type="button"
+                          onClick={() => speechVoice.speak('Preparado para a próxima série!', true)}
+                          className="px-3 min-h-[40px] rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold active:scale-95"
+                        >
+                          Testar Voz
+                        </button>
+                      </div>
+                      <select
+                        value={settings.ttsVoiceURI || ''}
+                        onChange={e => updateSetting('ttsVoiceURI', e.target.value)}
+                        aria-label="Selecionar voz da narração"
+                        className="w-full min-h-[44px] px-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-200"
+                      >
+                        <option value="">Padrão automático (PT-BR)</option>
+                        {speechVoice.getAvailableVoices().map(v => (
+                          <option key={v.voiceURI} value={v.voiceURI}>
+                            {v.name} ({v.lang})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
               )}
 
-              {/* Backup & Restauração de Dados */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  setShowBackupRestoreModal(true);
-                }}
-                className="w-full p-2.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-emerald-500/5 border border-emerald-500/30 hover:border-emerald-500/50 flex items-center justify-between text-left transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Database className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold text-slate-100 block">Backup & Restauração (JSON)</span>
-                    <span className="text-[10px] text-emerald-300/80">
-                      Exportar ou importar treinos, rotinas e recordes offline
-                    </span>
+              {/* ABA 4: DADOS & SISTEMA */}
+              {settingsTab === 'system' && (
+                <div className="space-y-2.5">
+                  {/* Unidade e Passo de Carga */}
+                  <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                    <span className="text-xs font-bold text-slate-200 block">Unidade & Passo de Carga Extra</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {(['kg', 'lb'] as const).map(unit => (
+                          <button
+                            key={unit}
+                            type="button"
+                            onClick={() => updateSetting('weightUnit', unit)}
+                            className={`px-3 min-h-[44px] rounded-xl text-xs font-bold uppercase transition ${
+                              settings.weightUnit === unit
+                                ? 'bg-emerald-500 text-slate-950 font-black'
+                                : 'bg-white/5 text-slate-300'
+                            }`}
+                          >
+                            {unit}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {([0.5, 1, 2.5] as const).map(step => (
+                          <button
+                            key={step}
+                            type="button"
+                            onClick={() => updateSetting('weightStep', step)}
+                            className={`px-2.5 min-h-[44px] rounded-xl text-xs font-mono font-bold transition ${
+                              settings.weightStep === step
+                                ? 'bg-cyan-500 text-slate-950 font-black'
+                                : 'bg-white/5 text-slate-300'
+                            }`}
+                          >
+                            ±{step}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Gerador de Treinos */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([20]);
+                      setShowGeneratorModal(true);
+                    }}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-blue-500/30 bg-gradient-to-r from-blue-500/15 to-cyan-500/10 hover:from-blue-500/20 hover:to-cyan-500/15 text-blue-300 transition active:scale-98 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2.5 text-left">
+                      <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <div>
+                        <span className="text-xs font-bold block text-slate-100">Gerador Sob Demanda</span>
+                        <span className="text-[10px] text-blue-300/80">
+                          Sessões personalizadas considerando histórico recente
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
+                  </button>
+
+                  {/* Múltiplos Perfis & Modo Consultoria */}
+                  {onOpenProfilesModal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundManager.triggerHaptic([25]);
+                        onOpenProfilesModal('perfis');
+                      }}
+                      className="w-full min-h-[48px] p-3 rounded-xl bg-gradient-to-r from-purple-500/15 via-cyan-500/10 to-purple-500/5 border border-purple-500/30 hover:border-purple-400/50 flex items-center justify-between text-left transition active:scale-98 shadow-sm"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Users className="w-4 h-4 text-purple-300 shrink-0" />
+                        <div>
+                          <span className="text-xs font-bold text-slate-100 block">
+                            Perfis Locais & Consultoria ({activeProfileMeta.avatarEmoji} {activeProfileMeta.name})
+                          </span>
+                          <span className="text-[10px] text-purple-200/90">
+                            Trocar aluno/perfil com PIN, importar ficha ou exportar relatório
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-purple-300 shrink-0" />
+                    </button>
+                  )}
+
+                  {/* Backup & Restauração de Dados */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([25]);
+                      setShowBackupRestoreModal(true);
+                    }}
+                    className="w-full p-2.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-emerald-500/5 border border-emerald-500/30 hover:border-emerald-500/50 flex items-center justify-between text-left transition active:scale-98 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Database className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <span className="text-xs font-bold text-slate-100 block">Backup & Restauração (JSON)</span>
+                        <span className="text-[10px] text-emerald-300/80">
+                          Exportar ou importar treinos, rotinas e recordes offline
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
+                  </button>
+
+                  {/* Guia de Instalação PWA */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.triggerHaptic([25]);
+                      setShowInstallGuide(true);
+                    }}
+                    className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-emerald-500/30 flex items-center justify-between text-left transition"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download className="w-4 h-4 text-emerald-400" />
+                      <div>
+                        <span className="text-xs font-bold text-slate-200 block">Como Instalar no Celular</span>
+                        <span className="text-[10px] text-slate-400">Guia passo a passo para iPhone e Android</span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
                 </div>
-                <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
-              </button>
+              )}
 
               {/* D18: Guia de Instalação PWA */}
               <button

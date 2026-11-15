@@ -20,13 +20,13 @@ export interface AppSettings {
   soundTimbre: 'padrao' | 'suave' | 'apito';
   vibrateEnabled: boolean;
   visualFlashEnabled: boolean;
-  ttsVoiceURI: string;
-  weightUnit: 'kg' | 'lb';
-  weightStep: 0.5 | 1 | 2.5;
   wakeLockEnabled: boolean;
   mandatoryWarmupEnabled: boolean; // Aquecimento articular guiado pré-treino de 3min
   theme: 'dark' | 'light' | 'auto' | 'high-contrast';
   voiceEnabled: boolean;
+  ttsVoiceURI?: string;
+  weightUnit: 'kg' | 'lb';
+  weightStep: number;
   autoProgressionEnabled: boolean;
   avatar: AvatarSettings;
 }
@@ -46,13 +46,13 @@ const DEFAULTS: AppSettings = {
   soundTimbre: 'padrao',
   vibrateEnabled: true,
   visualFlashEnabled: true,
-  ttsVoiceURI: '',
-  weightUnit: 'kg',
-  weightStep: 1,
   wakeLockEnabled: true,
   mandatoryWarmupEnabled: true,
   theme: 'dark',
   voiceEnabled: false,
+  ttsVoiceURI: '',
+  weightUnit: 'kg',
+  weightStep: 1,
   autoProgressionEnabled: true,
   avatar: { ...DEFAULT_AVATAR_SETTINGS },
 };
