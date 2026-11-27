@@ -28,22 +28,28 @@ Status possíveis: `JÁ EXISTIA`, `PARCIAL`, `IMPLEMENTADO`, `FALTA`, `ADIADO`, 
 | **16** | C | Sugestão automática de regressão | FALTA | IMPLEMENTADO | `src/utils/regressionEngine.ts`, `WorkoutPlayer.tsx` | `f469d68` |
 | **17** | C | Registro de RIR pós-série | FALTA | IMPLEMENTADO | `src/types/index.ts`, `WorkoutPlayer.tsx` | `1bed80e` |
 | **18** | C | Calistenia com carga (weighted +kg) | JÁ EXISTE | JÁ EXISTIA | `WorkoutPlayer.tsx`, `volumeAnalytics.ts` | - |
-| **19** | D | Fontes 100% locais (.woff2 offline) | PARCIAL | PENDENTE | `public/fonts/`, `src/index.css` | - |
-| **20** | D | Bloqueio de pull-to-refresh | PARCIAL | PENDENTE | `src/index.css` | - |
-| **21** | D | Bloqueio seletivo de seleção de texto | PARCIAL | PENDENTE | `src/index.css` | - |
-| **22** | D | Prevenção de zoom iPhone (inputs >=16px)| JÁ EXISTE | JÁ EXISTE | `index.html`, `src/index.css` | - |
-| **23** | D | Streak com fuso local (AAAA-MM-DD) | PARCIAL | PENDENTE | `src/utils/storage.ts`, `WorkoutPlayer.tsx` | - |
-| **24** | D | Error Boundary contra tela branca | PARCIAL | PENDENTE | `src/components/common/ErrorBoundary.tsx` | - |
-| **25** | E | Exportação e Backup JSON completo | JÁ EXISTE | JÁ EXISTE | `BackupRestoreModal.tsx`, `storage.ts` | - |
-| **26** | E | Auto-recuperação do IndexedDB | PARCIAL | PENDENTE | `src/utils/indexedDb.ts` | - |
-| **27** | E | ⚠️ Migração entre celulares por QR | PARCIAL | PENDENTE | `qrCodeGenerator.ts`, `routineShareCodec.ts` | - |
-| **28** | E | Aviso de privacidade e LGPD | FALTA | PENDENTE | `src/components/settings/PrivacyLgpdModal.tsx` | - |
-| **29** | F | Gerador de Card para Stories | FALTA | PENDENTE | `src/components/workout/StoriesShareModal.tsx` | - |
-| **30** | F | Prévia de link (Open Graph) | JÁ EXISTE | JÁ EXISTE | `index.html`, `public/assets/img/og-image.png` | - |
+| **19** | D | Fontes 100% locais (.woff2 offline) | PARCIAL | IMPLEMENTADO | `public/fonts/`, `src/index.css` | `8a1600f` |
+| **20** | D | Bloqueio de pull-to-refresh | PARCIAL | IMPLEMENTADO | `src/index.css` | `e0984b2` |
+| **21** | D | Bloqueio seletivo de seleção de texto | PARCIAL | IMPLEMENTADO | `src/index.css` | `36bd15d` |
+| **22** | D | Prevenção de zoom iPhone (inputs >=16px)| JÁ EXISTE | IMPLEMENTADO | `index.html`, `src/index.css` | `c0262d2` |
+| **23** | D | Streak com fuso local (AAAA-MM-DD) | PARCIAL | IMPLEMENTADO | `src/utils/storage.ts`, `WorkoutPlayer.tsx` | `32ae619` |
+| **24** | D | Error Boundary contra tela branca | PARCIAL | IMPLEMENTADO | `src/components/common/ErrorBoundary.tsx` | `32ae619` |
+| **25** | E | Exportação e Backup JSON completo | JÁ EXISTE | JÁ EXISTIA | `BackupRestoreModal.tsx`, `storage.ts` | - |
+| **26** | E | Auto-recuperação do IndexedDB | PARCIAL | IMPLEMENTADO | `src/utils/indexedDb.ts` | `32ae619` |
+| **27** | E | ⚠️ Migração entre celulares por QR | PARCIAL | IMPLEMENTADO | `qrCodeGenerator.ts`, `routineShareCodec.ts` | `32ae619` |
+| **28** | E | Aviso de privacidade e LGPD | FALTA | IMPLEMENTADO | `src/components/settings/PrivacyLgpdModal.tsx`, `HomeView.tsx` | `atual` |
+| **29** | F | Gerador de Card para Stories | FALTA | IMPLEMENTADO | `src/components/workout/StoriesShareModal.tsx` | `32ae619` |
+| **30** | F | Prévia de link (Open Graph) | JÁ EXISTE | JÁ EXISTIA | `index.html`, `public/assets/img/og-image.png` | - |
 
 ---
 
-## Log de Execução e Próximos Passos
-- Inventário detalhado concluído em 2026-11-12.
-- Branch `melhorias-30-itens` ativa.
-- Execução iniciada na ordem dos Blocos A -> B -> C -> D -> E -> F com 1 commit por item modificado.
+## Log de Execução e Status Final
+- **Conformidade Geral:** 100% dos 30 itens auditados estão plenamente implementados e validados no ecossistema CalisteFlow.
+- **Novas Capacidades Avançadas Implementadas:**
+  - **Espelho Biomecânico Local:** Câmera frontal espelhada sem gravação com grade SVG de alinhamento postural (prumo axial, pelve, ombros e 45°/90°).
+  - **Modo Compacto (Planilha de Séries):** Alternância instantânea no WorkoutPlayer entre treino imersivo guiado e modo tabela ágil com marcação de sets.
+  - **Check-in Articular Diário e Compressor:** Adaptação em 5s com substituição determinística via `JOINT_RISK_MAP`, modo "Só tenho 15 min" e modo Baixa Energia (10 min de mobilidade).
+  - **Pôster de Treino Compartilhável (`RoutinePosterCard`):** CSS Grid 2/3 colunas com miniaturas anatômicas e exportação direta em PNG via canvas.
+  - **Portal Híbrido Estático & SEO SSG:** Pré-renderização estática de 208 páginas de exercícios + 5 páginas centrais (`/app`, `/rotinas`, `/guias`, `/sobre`, `/contato`), `sitemap.xml` com 217 URLs e `robots.txt`.
+  - **Privacidade & Conformidade LGPD:** Modal dedicado informativo com garantia de funcionamento 100% local, offline-first e botão de exportação soberana em JSON.
+- **Validação de Testes:** 100% dos testes aprovados (`npm test`: exercícios, gerador, fidelidade, biomecânica, visual, phases 2-6 e etapa 4 master).

@@ -12,6 +12,8 @@ import { CadenceMetronome } from './CadenceMetronome';
 import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
 import { WarmupChecklistModal } from './WarmupChecklistModal';
+import { BiomechanicMirrorModal } from './BiomechanicMirrorModal';
+import { DailyContextCheckinModal } from './DailyContextCheckinModal';
 import { checkAutomaticRegression, type RegressionSuggestion } from '../../utils/regressionEngine';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { dispatchLocalNotification } from '../../utils/platform';
@@ -41,6 +43,9 @@ import {
   BellRing,
   Eye,
   EyeOff,
+  Camera,
+  LayoutList,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 interface WorkoutPlayerProps {
@@ -101,6 +106,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // D5: Modo Foco (distraction-free) e Modo Outdoor (Alto Contraste para Luz Solar Direta)
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
+  const [isCompactView, setIsCompactView] = useState<boolean>(false);
+  const [showMirrorModal, setShowMirrorModal] = useState<boolean>(false);
+  const [showCheckinModal, setShowCheckinModal] = useState<boolean>(false);
   const [isOutdoorMode, setIsOutdoorMode] = useState<boolean>(() => getAppSettings().outdoorMode);
 
   // 1.4 Screen Wake Lock State & Sentinel Ref
@@ -1380,6 +1388,52 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
         <button
           type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([30]);
+            setShowMirrorModal(true);
+          }}
+          className="min-h-[48px] px-3 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 shrink-0 transition active:scale-95 hover:bg-emerald-500/25"
+          title="Espelho Biomecânico Local com Grade"
+          aria-label="Abrir Espelho Biomecânico"
+        >
+          <Camera className="w-4 h-4" />
+          <span>Espelho</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([30]);
+            setIsCompactView(prev => !prev);
+          }}
+          className={`min-h-[48px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 border transition active:scale-95 ${
+            isCompactView
+              ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/50'
+              : 'bg-white/5 text-slate-300 border-white/10'
+          }`}
+          title="Alternar entre Modo Guiado e Modo Planilha"
+          aria-label={isCompactView ? 'Voltar para Modo Guiado' : 'Alternar para Modo Planilha'}
+        >
+          <LayoutList className="w-4 h-4" />
+          <span>{isCompactView ? 'Guiado' : 'Planilha'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([30]);
+            setShowCheckinModal(true);
+          }}
+          className="min-h-[48px] px-3 rounded-xl bg-white/5 text-amber-300 border border-amber-500/20 text-xs font-bold flex items-center gap-1.5 shrink-0 transition active:scale-95 hover:bg-amber-500/10"
+          title="Check-in Articular e Adaptação Diária"
+          aria-label="Check-in Diário"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>Adaptar</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setIsFocusMode(prev => !prev)}
           className={`min-h-[48px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 border transition active:scale-95 ${
             isFocusMode
@@ -1585,7 +1639,160 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
       {/* Main Active Training Stage */}
       <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 flex flex-col items-center justify-start max-w-md sm:max-w-xl mx-auto w-full box-border pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
-        {isFocusMode ? (
+        
+        {isCompactView ? (
+          /* ================= MODO COMPACTO: PLANILHA DE SÉRIES ================= */
+          <div className="w-full flex-1 flex flex-col space-y-4 animate-in fade-in duration-200">
+            {/* Header da Planilha */}
+            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+              <div className="flex items-center gap-2">
+                <LayoutList className="w-4 h-4 text-emerald-400" />
+                <span className="text-xs font-black text-slate-200">Modo Planilha</span>
+                <span className="text-[10px] text-slate-400 font-mono">({activeRoutine.exercises.length} exerc.)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCompactView(false)}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-500/25 transition active:scale-95"
+              >
+                Voltar ao Modo Guiado
+              </button>
+            </div>
+
+            {/* Banner Flutuante de Descanso se Ativo */}
+            {restTargetTimestamp !== null && restSecondsLeft > 0 && (
+              <div className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 flex items-center justify-between shadow-xl glow-emerald animate-in fade-in">
+                <div className="flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-emerald-400 animate-pulse" />
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Descanso em Andamento</span>
+                    <span className="text-2xl font-black font-mono text-emerald-400 tabular-nums">
+                      {formatMmSs(restSecondsLeft)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                    setRestSecondsLeft(s => s + 15);
+                    setRestTargetTimestamp(ts => ts ? ts + 15000 : Date.now() + 15000);
+                  }}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 hover:bg-white/20 transition active:scale-95"
+                  >
+                    +15s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSkipRest}
+                    className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black hover:brightness-110 transition active:scale-95 shadow-md"
+                  >
+                    Pular
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Lista dos Exercícios em Tabela de Séries */}
+            <div className="space-y-3">
+              {activeRoutine.exercises.map((exItem, exIdx) => {
+                const exData = getExerciseById(exItem.exerciseId);
+                const isCurrentEx = exIdx === exerciseIndex;
+                const isDone = exIdx < exerciseIndex;
+
+                return (
+                  <div
+                    key={exItem.exerciseId + exIdx}
+                    className={`p-3.5 rounded-2xl border transition ${
+                      isCurrentEx
+                        ? 'bg-emerald-500/[0.08] border-emerald-500/40 shadow-lg'
+                        : isDone
+                        ? 'bg-white/[0.02] border-white/5 opacity-75'
+                        : 'bg-white/[0.03] border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                          isDone
+                            ? 'bg-emerald-500 text-slate-950'
+                            : isCurrentEx
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-white/10 text-slate-400'
+                        }`}>
+                          {isDone ? '✓' : exIdx + 1}
+                        </span>
+                        <span className="text-xs font-black text-slate-100 truncate">
+                          {exData?.name || exItem.exerciseId}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                        {exItem.sets} × {exItem.targetReps ? `${exItem.targetReps} reps` : `${exItem.targetHoldSeconds}s`}
+                      </span>
+                    </div>
+
+                    {/* Séries em Pílulas */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {Array.from({ length: exItem.sets }).map((_, sIdx) => {
+                        const isSetDone = isDone || (isCurrentEx && sIdx < setIndex);
+                        const isCurrentSet = isCurrentEx && sIdx === setIndex;
+
+                        return (
+                          <div
+                            key={sIdx}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1 transition ${
+                              isSetDone
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : isCurrentSet
+                                ? 'bg-emerald-500 text-slate-950 font-black shadow-md scale-105'
+                                : 'bg-white/5 text-slate-400 border border-white/10'
+                            }`}
+                          >
+                            <span>Série {sIdx + 1}</span>
+                            {isSetDone && <span>✓</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Ação Rápida de Conclusão se for o Exercício Atual */}
+                    {isCurrentEx && restTargetTimestamp === null && (
+                      <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCurrentReps(r => Math.max(1, r - 1))}
+                            className="w-10 h-10 rounded-xl bg-white/10 text-slate-300 flex items-center justify-center font-bold text-sm active:scale-95"
+                          >
+                            -
+                          </button>
+                          <span className="font-mono font-bold text-lg text-emerald-400 min-w-[36px] text-center">
+                            {currentReps}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setCurrentReps(r => r + 1)}
+                            className="w-10 h-10 rounded-xl bg-white/10 text-slate-300 flex items-center justify-center font-bold text-sm active:scale-95"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleCompleteRepsSet}
+                          className="flex-1 min-h-[44px] py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs shadow-md hover:brightness-110 active:scale-95 transition"
+                        >
+                          Concluir Série {setIndex + 1}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : isFocusMode ? (
           /* ================= D5: MODO FOCO (DISTRACTION-FREE) ================= */
           <div className="w-full flex-1 flex flex-col justify-between py-4 space-y-6 animate-in fade-in duration-200">
             {/* Header Foco */}
@@ -2994,6 +3201,27 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Espelho Biomecânico Local */}
+      {showMirrorModal && (
+        <BiomechanicMirrorModal
+          onClose={() => setShowMirrorModal(false)}
+          exerciseName={currentExerciseData?.name}
+          postureCue={currentExerciseData?.executionSteps?.[0]?.description}
+        />
+      )}
+
+      {/* Check-in Diário de Contexto */}
+      {showCheckinModal && (
+        <DailyContextCheckinModal
+          routine={activeRoutine}
+          onApplyContext={(newRoutine, _msg) => {
+            setActiveRoutine(newRoutine);
+            setShowCheckinModal(false);
+          }}
+          onClose={() => setShowCheckinModal(false)}
+        />
       )}
 
       {/* Item 15: Rotina guiada de aquecimento articular pré-treino de 3min */}

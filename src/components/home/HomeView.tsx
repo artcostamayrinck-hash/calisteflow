@@ -74,6 +74,9 @@ const BiomechanicsHubModal = lazy(() =>
 const FeatureFlagsModal = lazy(() =>
   import('../settings/FeatureFlagsModal').then(m => ({ default: m.FeatureFlagsModal }))
 );
+const PrivacyLgpdModal = lazy(() =>
+  import('../settings/PrivacyLgpdModal').then(m => ({ default: m.PrivacyLgpdModal }))
+);
 const WorkoutGeneratorModal = lazy(() =>
   import('../workout/WorkoutGeneratorModal').then(m => ({ default: m.WorkoutGeneratorModal }))
 );
@@ -164,6 +167,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showFeatureFlagsModal, setShowFeatureFlagsModal] = useState(false);
+  const [showPrivacyLgpdModal, setShowPrivacyLgpdModal] = useState(false);
 
   // Fase 3: Anatomia, Biomecânica e Mobilidade
   const [showBiomechanicsHub, setShowBiomechanicsHub] = useState<boolean>(false);
@@ -894,6 +898,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div>
                     <span className="text-xs font-bold text-slate-200 block">Como Instalar no Celular</span>
                     <span className="text-[10px] text-slate-400">Guia passo a passo para iPhone e Android</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.triggerHaptic([20]);
+                  setShowPrivacyLgpdModal(true);
+                }}
+                className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-emerald-500/30 flex items-center justify-between text-left transition"
+              >
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <div>
+                    <span className="text-xs font-bold text-slate-200 block">Privacidade &amp; LGPD</span>
+                    <span className="text-[10px] text-slate-400">100% local, offline e sem cookies</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -1721,6 +1743,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <Sliders className="w-3.5 h-3.5" />
           <span>Flags</span>
         </button>
+
+        <span className="text-white/10">•</span>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([20]);
+            setShowPrivacyLgpdModal(true);
+          }}
+          className="text-slate-400 hover:text-emerald-400 font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+          title="Privacidade & LGPD"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>Privacidade</span>
+        </button>
       </div>
 
       <div className="text-center pt-2 pb-6 text-[11px] text-slate-500 font-mono tracking-tight">
@@ -1761,6 +1798,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <FeatureFlagsModal
             isOpen={showFeatureFlagsModal}
             onClose={() => setShowFeatureFlagsModal(false)}
+          />
+        )}
+        {showPrivacyLgpdModal && (
+          <PrivacyLgpdModal
+            isOpen={showPrivacyLgpdModal}
+            onClose={() => setShowPrivacyLgpdModal(false)}
           />
         )}
         {showCustomizerModal && (

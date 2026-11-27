@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
 Allow: /exercicios/
+Allow: /rotinas/
+Allow: /guias/
+Allow: /sobre/
+Allow: /contato/
+Allow: /app/
 
 Sitemap: https://calistenflow.vercel.app/sitemap.xml

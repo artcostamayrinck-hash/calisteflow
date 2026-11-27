@@ -449,6 +449,137 @@ for (const [aliasSlug, targetId] of Object.entries(URL_ALIASES)) {
 
 console.log(`✅ [SSG Pre-Renderer] ${generatedCount} páginas públicas HTML geradas com sucesso em dist/exercicios/!`);
 
+// 3.1. Gera páginas públicas do portal híbrido (/app, /rotinas, /guias, /sobre, /contato)
+const HUB_PAGES = [
+  {
+    slug: 'app',
+    title: 'CalisteFlow App • Treino de Calistenia 100% Offline',
+    desc: 'Acesse o ambiente interativo de treino do CalisteFlow. Execução guiada, cronômetro de descanso, áudio-guia e operação offline-first.',
+    priority: '1.0',
+    content: `
+      <article style="max-width: 800px; margin: 40px auto; padding: 24px; color: #f8fafc; font-family: system-ui, sans-serif;">
+        <h1 style="font-size: 28px; font-weight: 900; color: #10b981;">CalisteFlow App • Treino Guiado Offline</h1>
+        <p style="color: #94a3b8; line-height: 1.6; margin-top: 12px;">Carregando seu ambiente local-first de calistenia... Se o JavaScript estiver desativado, ative-o para acessar o player interativo.</p>
+        <div style="margin-top: 24px;">
+          <a href="/?shortcut=workout" style="display: inline-block; padding: 12px 24px; background: #10b981; color: #022c22; font-weight: 800; border-radius: 12px; text-decoration: none;">Acessar Treino no Navegador</a>
+        </div>
+      </article>
+    `
+  },
+  {
+    slug: 'rotinas',
+    title: 'Programas & Rotinas de Calistenia • CalisteFlow',
+    desc: 'Catálogo de rotinas de calistenia para todos os níveis: Iniciante, Intermediário, Avançado, Treinos em Casa e Correção Postural.',
+    priority: '0.9',
+    content: `
+      <article style="max-width: 880px; margin: 40px auto; padding: 24px; color: #f8fafc; font-family: system-ui, sans-serif;">
+        <h1 style="font-size: 32px; font-weight: 900; color: #10b981;">Hub de Programas e Rotinas de Calistenia</h1>
+        <p style="color: #94a3b8; font-size: 16px; line-height: 1.6; margin-top: 12px;">Selecione uma trilha de treino com base no seu nível, disponibilidade e inventário de equipamentos.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 32px;">
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #34d399; font-size: 18px; font-weight: 800; margin-bottom: 8px;">Iniciante Absoluto</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Construção de base de força com flexões inclinadas, remadas baixas e agachamentos.</p>
+            <a href="/?shortcut=workout" style="display: inline-block; margin-top: 12px; color: #10b981; font-weight: 700; font-size: 13px;">Iniciar no App →</a>
+          </div>
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #38bdf8; font-size: 18px; font-weight: 800; margin-bottom: 8px;">Intermediário: Força & Volume</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Barras fixas pronadas, mergulhos em paralelas e flexões diamante com sobrecarga adaptativa.</p>
+            <a href="/?shortcut=workout" style="display: inline-block; margin-top: 12px; color: #38bdf8; font-weight: 700; font-size: 13px;">Iniciar no App →</a>
+          </div>
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #f59e0b; font-size: 18px; font-weight: 800; margin-bottom: 8px;">Sem Equipamento (Casa)</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Treinos de corpo inteiro utilizando apenas o solo e móveis estáveis, com zero atrito de início.</p>
+            <a href="/?shortcut=workout" style="display: inline-block; margin-top: 12px; color: #f59e0b; font-weight: 700; font-size: 13px;">Iniciar no App →</a>
+          </div>
+        </div>
+      </article>
+    `
+  },
+  {
+    slug: 'guias',
+    title: 'Guias Perenes de Biomecânica & Calistenia • CalisteFlow',
+    desc: 'Artigos fundamentais sobre biomecânica articular, saúde dos tendões, nutrição básica e equipamentos para calistenia.',
+    priority: '0.9',
+    content: `
+      <article style="max-width: 880px; margin: 40px auto; padding: 24px; color: #f8fafc; font-family: system-ui, sans-serif;">
+        <h1 style="font-size: 32px; font-weight: 900; color: #10b981;">Biblioteca de Guias e Biomecânica</h1>
+        <p style="color: #94a3b8; font-size: 16px; line-height: 1.6; margin-top: 12px;">Educação biomecânica sólida para evoluir com segurança e longevidade articular.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 32px;">
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #34d399; font-size: 18px; font-weight: 800;">Proteção e Saúde dos Punhos</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5; margin-top: 8px;">Exercícios diários de mobilidade e como usar paraletes e pegada neutra para evitar sobrecarga.</p>
+          </div>
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #38bdf8; font-size: 18px; font-weight: 800;">Escápulas e Ombro na Tração</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5; margin-top: 8px;">Depressão e retração escapular na barra fixa para evitar impacto subacromial.</p>
+          </div>
+          <div style="padding: 20px; background: #1e293b; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <h3 style="color: #a855f7; font-size: 18px; font-weight: 800;">Periodização & Deload Tendíneo</h3>
+            <p style="color: #94a3b8; font-size: 13px; line-height: 1.5; margin-top: 8px;">Por que tendões demoram mais que músculos para se adaptar e quando reduzir volume.</p>
+          </div>
+        </div>
+      </article>
+    `
+  },
+  {
+    slug: 'sobre',
+    title: 'Sobre o CalisteFlow • Metodologia & Autoria Biomecânica',
+    desc: 'Metodologia científica de calistenia, responsabilidade técnica sob CREF, privacidade local-first e princípios de treino.',
+    priority: '0.7',
+    content: `
+      <article style="max-width: 800px; margin: 40px auto; padding: 24px; color: #f8fafc; font-family: system-ui, sans-serif; line-height: 1.7;">
+        <h1 style="font-size: 32px; font-weight: 900; color: #10b981;">Sobre o CalisteFlow</h1>
+        <p style="color: #94a3b8; font-size: 15px; margin-top: 14px;">O <strong>CalisteFlow</strong> nasceu com a missão de transformar a calistenia e o treinamento com peso corporal em uma prática segura, estruturada e acessível a qualquer pessoa, em qualquer lugar.</p>
+        <h2 style="font-size: 20px; font-weight: 800; color: #e2e8f0; margin-top: 28px;">Diretrizes de Segurança & Auditoria Biomecânica</h2>
+        <p style="color: #94a3b8; font-size: 14px; margin-top: 8px;">Todas as rotinas, prescrições de volume e cadeias cinéticas foram desenvolvidas com base em evidências científicas de biomecânica e cinesiologia, em conformidade com as diretrizes do Conselho Regional de Educação Física (CREF).</p>
+        <h2 style="font-size: 20px; font-weight: 800; color: #e2e8f0; margin-top: 28px;">Privacidade 100% Local-First</h2>
+        <p style="color: #94a3b8; font-size: 14px; margin-top: 8px;">Seus dados de treino, histórico e preferências nunca saem do seu dispositivo. Operamos sem rastreadores intrusivos e sem servidores externos armazenando seus registros pessoais.</p>
+      </article>
+    `
+  },
+  {
+    slug: 'contato',
+    title: 'Contato & Isenção Médica • CalisteFlow',
+    desc: 'Orientações médicas, termos de responsabilidade e canal direto para sugestões e dúvidas sobre o CalisteFlow.',
+    priority: '0.6',
+    content: `
+      <article style="max-width: 800px; margin: 40px auto; padding: 24px; color: #f8fafc; font-family: system-ui, sans-serif; line-height: 1.7;">
+        <h1 style="font-size: 32px; font-weight: 900; color: #10b981;">Contato & Diretrizes de Saúde</h1>
+        <div style="margin-top: 20px; padding: 16px; background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; border-radius: 8px;">
+          <h2 style="font-size: 16px; font-weight: 800; color: #fbbf24; margin: 0;">Isenção Médica Obrigatória</h2>
+          <p style="color: #fde68a; font-size: 13px; margin-top: 8px; line-height: 1.5;">O CalisteFlow é uma plataforma de orientação e planejamento de treinos e não substitui diagnósticos, tratamentos ou prescrições médicas. Consulte sempre um médico e um profissional de Educação Física antes de iniciar qualquer programa de exercícios, especialmente se possuir histórico de lesões articulares ou cardiopatias.</p>
+        </div>
+        <h2 style="font-size: 20px; font-weight: 800; color: #e2e8f0; margin-top: 32px;">Envie seu Feedback</h2>
+        <p style="color: #94a3b8; font-size: 14px; margin-top: 8px;">Para sugestões, melhorias e relatórios de conformidade técnica, utilize o canal oficial de desenvolvimento no GitHub ou as configurações internas do aplicativo.</p>
+      </article>
+    `
+  }
+];
+
+for (const hub of HUB_PAGES) {
+  const hubDir = path.join(DIST_DIR, hub.slug);
+  fs.mkdirSync(hubDir, { recursive: true });
+
+  const pageUrl = `${BASE_DOMAIN}/${hub.slug}/`;
+  sitemapUrls.push({
+    loc: pageUrl,
+    priority: hub.priority,
+    changefreq: 'weekly',
+  });
+
+  let pageHtml = baseHtml;
+  pageHtml = pageHtml.replace(/<title>.*?<\/title>/, `<title>${hub.title}<\/title>`);
+  pageHtml = pageHtml.replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${hub.desc}" />`);
+  pageHtml = pageHtml.replace(/<link rel="canonical" href=".*?" \/>/, `<link rel="canonical" href="${pageUrl}" />`);
+  pageHtml = pageHtml.replace(/(href|src)="\.\/assets\//g, '$1="../assets/');
+  pageHtml = pageHtml.replace(/(href|src)="\.\//g, '$1="../');
+  pageHtml = pageHtml.replace(/<div id="root">.*?<\/div>/s, `<div id="root">\n${hub.content}\n</div>`);
+
+  fs.writeFileSync(path.join(hubDir, 'index.html'), pageHtml, 'utf8');
+}
+console.log('✅ [SSG Pre-Renderer] Páginas do portal híbrido (/app, /rotinas, /guias, /sobre, /contato) geradas com sucesso!');
+
+
 // 4. Gera sitemap.xml dinâmico atualizado
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -472,6 +603,11 @@ console.log(`🗺️ [Sitemap] sitemap.xml gerado com ${sitemapUrls.length} URLs
 const robotsTxt = `User-agent: *
 Allow: /
 Allow: /exercicios/
+Allow: /rotinas/
+Allow: /guias/
+Allow: /sobre/
+Allow: /contato/
+Allow: /app/
 
 Sitemap: ${BASE_DOMAIN}/sitemap.xml
 `;
