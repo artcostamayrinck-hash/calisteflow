@@ -11,7 +11,7 @@ import { MUSCLE_LABELS } from '../../../data/exercisesData';
 import { getAnimationDefForExercise } from './poseDatabase';
 import { ExerciseFigure } from './ExerciseFigure';
 import { ReferenceFigure } from './ReferenceFigure';
-import { Play, Pause, Maximize2, X } from 'lucide-react';
+import { Play, Pause, Maximize2, RotateCcw, X } from 'lucide-react';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { getAvatarSettings } from '../../../utils/appSettings';
 
@@ -37,6 +37,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
 }) => {
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [userPaused, setUserPaused] = useState<boolean>(!autoPlay || isPaused);
+  const [loopVersion, setLoopVersion] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [selectedStyle, setSelectedStyle] = useState<FigureStyle | null>(null);
 
@@ -64,6 +65,11 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
 
   const togglePlay = () => {
     setUserPaused(prev => !prev);
+  };
+
+  const handleRestart = () => {
+    setLoopVersion(prev => prev + 1);
+    setUserPaused(false);
   };
 
   // Nomes amigáveis dos músculos para não depender apenas de cores
@@ -108,17 +114,23 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
         <div className="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950">
           {activeStyle === 'anatomical' ? (
             <ReferenceFigure
+              key={`${exercise.id}-${activeStyle}-${loopVersion}`}
               exerciseId={exercise.id}
               isPaused={userPaused}
               playbackRate={playbackRate}
+              showGuides={true}
+              showMotionArrows={true}
               className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
             />
           ) : (
             <ExerciseFigure
+              key={`${exercise.id}-${activeStyle}-${loopVersion}`}
               animationDef={animDef}
               isPaused={userPaused}
               playbackRate={playbackRate}
               showControls={false}
+              showGuides={true}
+              showMotionArrows={true}
               className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
               style={activeStyle}
               avatarSettings={avatarSettings}
@@ -146,6 +158,17 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
                 }`}
               >
                 {playbackRate === 0.5 ? '0.5x' : '1.0x'}
+              </button>
+
+              {/* Botão Repetir */}
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="w-9 h-9 sm:w-10 sm:h-10 min-w-[36px] flex items-center justify-center rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-white/10 text-cyan-300 backdrop-blur-md active:scale-95 transition"
+                aria-label="Repetir animação do início"
+                title="Repetir animação do início"
+              >
+                <RotateCcw className="w-4 h-4" />
               </button>
 
               {/* Botão Play/Pausa de 48px de área de toque */}
@@ -292,17 +315,23 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
               <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
                 {activeStyle === 'anatomical' ? (
                   <ReferenceFigure
+                    key={`fs-${exercise.id}-${activeStyle}-${loopVersion}`}
                     exerciseId={exercise.id}
                     isPaused={userPaused}
                     playbackRate={playbackRate}
+                    showGuides={true}
+                    showMotionArrows={true}
                     className="w-full h-auto"
                   />
                 ) : (
                   <ExerciseFigure
+                    key={`fs-${exercise.id}-${activeStyle}-${loopVersion}`}
                     animationDef={animDef}
                     isPaused={userPaused}
                     playbackRate={playbackRate}
                     showControls={true}
+                    showGuides={true}
+                    showMotionArrows={true}
                     className="w-full h-auto"
                     style={activeStyle}
                     avatarSettings={avatarSettings}

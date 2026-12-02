@@ -16,6 +16,8 @@ import {
 import { calculateActiveMuscles } from './muscles';
 import { renderPropElement } from './props';
 import { renderFigureStyle } from './renderers';
+import { FigureGuidesOverlay } from './figureGuides';
+import { fromSkeletonJoints } from './figureGuideUtils';
 import {
   getAvatarSettings,
   prefersReducedMotion as checkReducedMotionSetting,
@@ -142,6 +144,8 @@ export interface ExerciseFigureProps {
   className?: string;
   onTogglePlay?: () => void;
   showControls?: boolean;
+  showGuides?: boolean;
+  showMotionArrows?: boolean;
   style?: FigureStyle;
   avatarSettings?: Partial<AvatarSettings>;
 }
@@ -154,6 +158,8 @@ export const ExerciseFigure: React.FC<ExerciseFigureProps> = ({
   className = '',
   onTogglePlay,
   showControls = true,
+  showGuides = false,
+  showMotionArrows = false,
   style,
   avatarSettings,
 }) => {
@@ -246,6 +252,15 @@ export const ExerciseFigure: React.FC<ExerciseFigureProps> = ({
   const pose: PoseState = useMemo(() => {
     return animationDef.generatePose(activeNormTime);
   }, [animationDef, activeNormTime]);
+
+  const guidePoses = useMemo(() => {
+    if (!showGuides && !showMotionArrows) return null;
+    return {
+      current: fromSkeletonJoints(pose.joints),
+      start: showMotionArrows ? fromSkeletonJoints(animationDef.generatePose(0).joints) : undefined,
+      peak: showMotionArrows ? fromSkeletonJoints(animationDef.generatePose(0.5).joints) : undefined,
+    };
+  }, [animationDef, pose.joints, showGuides, showMotionArrows]);
 
   // Configurações do Avatar e Estilo
   const activeAvatar: AvatarSettings = useMemo(() => {
@@ -388,6 +403,17 @@ export const ExerciseFigure: React.FC<ExerciseFigureProps> = ({
 
         {/* 8. Props da Frente (barra frontal, pegadas, apoios) */}
         {renderPropElement(pose.prop, false)}
+
+        {/* 9. Guias articulares, alinhamento e setas sutis */}
+        {guidePoses && (
+          <FigureGuidesOverlay
+            current={guidePoses.current}
+            start={guidePoses.start}
+            peak={guidePoses.peak}
+            showJoints={showGuides}
+            showMotionArrows={showMotionArrows}
+          />
+        )}
       </svg>
 
       {/* Alvo de toque acessível para Pausa/Play com 48px de área de acionamento */}
@@ -412,17 +438,19 @@ export const ExerciseFigure: React.FC<ExerciseFigureProps> = ({
         </button>
       )}
 
-      {/* Indicador de Esforço / Fase no Canto Inferior */}
-      <div className="absolute bottom-2 left-2.5 flex items-center gap-2 pointer-events-none">
-        <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-950/80 border border-white/10 text-slate-300 backdrop-blur-sm">
-          {animationDef.familyName}
-        </span>
-        {playbackRate === 0.5 && (
-          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            0.5x
+      {/* Indicador de Esforço / Fase no Canto Inferior (apenas com controles internos ativos) */}
+      {showControls && (
+        <div className="absolute bottom-2 left-2.5 flex items-center gap-2 pointer-events-none">
+          <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-950/80 border border-white/10 text-slate-300 backdrop-blur-sm">
+            {animationDef.familyName}
           </span>
-        )}
-      </div>
+          {playbackRate === 0.5 && (
+            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              0.5x
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

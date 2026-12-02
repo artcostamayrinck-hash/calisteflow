@@ -15,6 +15,8 @@ import {
   type ReferenceExerciseDef,
 } from './referenceEngine';
 import { prefersReducedMotion as checkReducedMotion, getAppSettings } from '../../../utils/appSettings';
+import { FigureGuidesOverlay } from './figureGuides';
+import { fromReferenceJoints } from './figureGuideUtils';
 
 export interface ReferenceFigureProps {
   exerciseId: string;
@@ -23,6 +25,8 @@ export interface ReferenceFigureProps {
   staticFrame?: number;  // 0 a 1 para travar em um frame específico (ex: u=0.5)
   className?: string;
   onTogglePlay?: () => void;
+  showGuides?: boolean;
+  showMotionArrows?: boolean;
 }
 
 export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
@@ -32,6 +36,8 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
   staticFrame,
   className = '',
   onTogglePlay,
+  showGuides = false,
+  showMotionArrows = false,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState<boolean>(true);
@@ -123,6 +129,15 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
     return drawReferenceSvg(exDef, u);
   }, [exDef, u]);
 
+  const guidePoses = useMemo(() => {
+    if (!showGuides && !showMotionArrows) return null;
+    return {
+      current: fromReferenceJoints(exDef.pose(u)),
+      start: showMotionArrows ? fromReferenceJoints(exDef.pose(0)) : undefined,
+      peak: showMotionArrows ? fromReferenceJoints(exDef.pose(1)) : undefined,
+    };
+  }, [exDef, u, showGuides, showMotionArrows]);
+
   return (
     <div
       ref={containerRef}
@@ -135,8 +150,20 @@ export const ReferenceFigure: React.FC<ReferenceFigureProps> = ({
         viewBox="0 0 400 300"
         className="w-full h-full block"
         preserveAspectRatio="xMidYMid meet"
-        dangerouslySetInnerHTML={{ __html: innerSvgContent }}
-      />
+        role="img"
+        aria-label={`Ilustração anatômica de ${exDef.name}`}
+      >
+        <g dangerouslySetInnerHTML={{ __html: innerSvgContent }} />
+        {guidePoses && (
+          <FigureGuidesOverlay
+            current={guidePoses.current}
+            start={guidePoses.start}
+            peak={guidePoses.peak}
+            showJoints={showGuides}
+            showMotionArrows={showMotionArrows}
+          />
+        )}
+      </svg>
     </div>
   );
 };
