@@ -955,9 +955,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           </button>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span className="tracking-wider tabular-nums inline-block min-w-[42px]">{formatMmSs(totalElapsedSeconds)}</span>
+            <div className="flex items-center gap-1 sm:gap-1.5 text-xs font-mono font-bold text-emerald-400">
+              <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="tracking-wider tabular-nums inline-block min-w-[38px] sm:min-w-[42px]">{formatMmSs(totalElapsedSeconds)}</span>
               {getAppSettings().wakeLockEnabled && (
                 <span className="hidden sm:inline-flex items-center gap-1 text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0" title="Tela ativa (Wake Lock ligado)">
                   <Sun className="w-2.5 h-2.5 text-emerald-400" />
@@ -2081,19 +2081,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 secondaryMuscles={currentExerciseData.secondaryMuscles}
                 size="sm"
               />
-              {currentExerciseData.reviewedBy && (
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1 text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
-                    ✓ Revisão Técnica Biomecânica
-                  </span>
-                  <p className="text-slate-200 font-bold">
-                    {currentExerciseData.reviewedBy.name} • {currentExerciseData.reviewedBy.cref}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    {currentExerciseData.reviewedBy.specialty}
-                  </p>
-                </div>
-              )}
               {currentExerciseData.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
                 <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-1 text-xs">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">

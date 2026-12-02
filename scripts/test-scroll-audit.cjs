@@ -46,8 +46,6 @@ const modalFiles = [
   'src/components/routines/RoutineEditorModal.tsx',
   'src/components/safety/SafeExecutionModal.tsx',
   'src/components/safety/HealthDisclaimerModal.tsx',
-  'src/components/retention/FeedbackModal.tsx',
-  'src/components/retention/ChangelogFaqModal.tsx',
   'src/components/planner/DayEditorModal.tsx',
   'src/components/planner/OnboardingModal.tsx',
   'src/components/workout/WorkoutSummaryModal.tsx',

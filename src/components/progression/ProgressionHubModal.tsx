@@ -559,6 +559,9 @@ export const ProgressionHubModal: React.FC<ProgressionHubModalProps> = ({
                     <p className="text-xs text-slate-400 mt-0.5">
                       {gamificationProfile.totalXp} XP acumulados
                     </p>
+                    <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                      XP soma treinos, séries, recordes e conquistas; pode existir mesmo sem sessões no histórico.
+                    </p>
                   </div>
                 </div>
 

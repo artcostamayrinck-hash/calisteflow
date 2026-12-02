@@ -141,6 +141,36 @@ class CalisteFlowIDB {
     });
   }
 
+  public async clearAll(): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    if (!window.indexedDB) return true;
+
+    const db = await this.getDB();
+    if (!db) return false;
+
+    const storeNames = Array.from(db.objectStoreNames);
+    if (storeNames.length === 0) return true;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeNames, 'readwrite');
+        storeNames.forEach(storeName => tx.objectStore(storeName).clear());
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => {
+          console.error('[IDB] Falha ao limpar os dados:', tx.error);
+          resolve(false);
+        };
+        tx.onabort = () => {
+          console.error('[IDB] Limpeza de dados cancelada:', tx.error);
+          resolve(false);
+        };
+      } catch (error) {
+        console.error('[IDB] Falha ao iniciar a limpeza dos dados:', error);
+        resolve(false);
+      }
+    });
+  }
+
   /**
    * Migração segura do localStorage com backup prévio e rollback automático
    */

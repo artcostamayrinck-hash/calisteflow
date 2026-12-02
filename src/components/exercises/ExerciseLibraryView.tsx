@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import type { Exercise, MuscleGroup, MovementPattern, ExerciseDifficulty, EquipmentType, ExercisePhase } from '../../types';
-import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById, CREF_REVIEWER_SPECIALIST } from '../../data/exercisesData';
+import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseVideoPlayer } from '../workout/ExerciseVideoPlayer';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
@@ -251,6 +251,7 @@ export const ExerciseLibraryView = ({
 
   const listTopRef = useRef<HTMLDivElement>(null);
   const prevFilterKeyRef = useRef<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(() => {
     if (initialExerciseId) {
@@ -742,15 +743,22 @@ export const ExerciseLibraryView = ({
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
           <input
+            ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
+            aria-label="Buscar exercícios"
             placeholder="Buscar por nome, sinônimo ou músculo (ex: barra fixa, chin-up, flexão diamante, psoas)..."
             className="w-full pl-11 pr-10 py-3.5 rounded-2xl glass-card text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-emerald-500/60 placeholder:text-slate-500 shadow-md transition"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
+              type="button"
+              onClick={event => {
+                event.preventDefault();
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              }}
               className="absolute right-3.5 top-3.5 text-slate-400 hover:text-white"
               aria-label="Limpar busca"
             >
@@ -1370,7 +1378,7 @@ export const ExerciseLibraryView = ({
                   activeTab === 'revisao' ? 'bg-indigo-400 text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" /> Auditoria CREF
+                <ShieldCheck className="w-3.5 h-3.5" /> Status da Revisão
               </button>
               <button
                 type="button"
@@ -1658,26 +1666,16 @@ export const ExerciseLibraryView = ({
                 </div>
               )}
 
-              {/* ABA 7: AUDITORIA CREF & SEGURANÇA */}
+              {/* ABA 7: STATUS DE REVISÃO */}
               {activeTab === 'revisao' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
-                  {/* Selo CREF */}
-                  <div className="glass-card p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                      <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                      <span>Revisão Biomecânica Profissional</span>
+                  <div className="glass-card p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-2">
+                    <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
+                      <AlertTriangle className="w-5 h-5 text-amber-400" />
+                      <span>Status da revisão profissional</span>
                     </div>
-                    <div className="text-xs text-slate-200">
-                      <strong>Especialista Responsável:</strong> {selectedExercise.reviewedBy?.name || CREF_REVIEWER_SPECIALIST.name}
-                    </div>
-                    <div className="text-xs text-slate-300">
-                      <strong>Registro CREF:</strong> {selectedExercise.reviewedBy?.cref || CREF_REVIEWER_SPECIALIST.cref}
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      <strong>Especialidade:</strong> {selectedExercise.reviewedBy?.specialty || CREF_REVIEWER_SPECIALIST.specialty}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Data da Revisão: {selectedExercise.reviewedBy?.reviewDate || CREF_REVIEWER_SPECIALIST.reviewDate}
+                    <div className="text-xs text-slate-300 leading-relaxed">
+                      Não há revisão profissional ou fontes verificáveis confirmadas para este exercício. O conteúdo é informativo e não substitui orientação individual.
                     </div>
                   </div>
 
@@ -1687,9 +1685,9 @@ export const ExerciseLibraryView = ({
                       <AlertTriangle className="w-4 h-4 text-amber-400" /> Diretrizes de Proteção:
                     </span>
                     <ul className="list-disc pl-4 space-y-1 text-slate-300">
-                      <li>Interrompa imediatamente se sentir dor aguda, estalo ou pinçamento articular.</li>
-                      <li>Nunca sacrifique a amplitude limpa por número de repetições.</li>
-                      <li>Consulte um profissional de Educação Física ou Fisioterapia antes de treinar skills de alta compressão.</li>
+                      <li>Interrompa o exercício se sentir dor aguda ou sintomas incomuns.</li>
+                      <li>Escolha uma variação compatível com sua condição atual.</li>
+                      <li>Procure orientação profissional se tiver dúvidas ou limitações de saúde.</li>
                     </ul>
                   </div>
                 </div>

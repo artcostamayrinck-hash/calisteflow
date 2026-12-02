@@ -37,11 +37,16 @@ assert(fs.existsSync(genModalPath), 'WorkoutGeneratorModal.tsx deve existir');
 const genModalCode = fs.readFileSync(genModalPath, 'utf8');
 assert(genModalCode.includes('generateSmartCustomWorkout'), 'Gerador deve chamar generateSmartCustomWorkout');
 assert(genModalCode.includes('Músculos em descanso') || genModalCode.includes('últimas 48h'), 'Gerador deve alertar sobre grupos fadigados nas últimas 48h');
-assert(genModalCode.includes('Educação Física'), 'Gerador deve exibir disclaimer ético CREF');
+assert(genModalCode.includes('profissional qualificado'), 'Gerador deve orientar busca de profissional sem alegar endosso');
 assert(genModalCode.includes('onStartRoutine'), 'Gerador deve permitir iniciar o treino gerado imediatamente');
 assert(genModalCode.includes('saveRoutines') || genModalCode.includes('handleSaveToRoutines'), 'Gerador deve permitir salvar o treino nas rotinas do usuário');
 
-console.log('  ✓ TrainingProfileModal e WorkoutGeneratorModal auditados e conformes.\n');
+const onboardingCode = fs.readFileSync(path.join(root, 'src', 'components', 'planner', 'OnboardingModal.tsx'), 'utf8');
+assert(onboardingCode.includes('step === 8'), 'Onboarding deve terminar na revisão final após remover o passo de lembrete');
+assert(!onboardingCode.includes('Notification.requestPermission'), 'Onboarding não deve solicitar permissões de notificação');
+assert(!onboardingCode.includes('preferredTime'), 'Onboarding não deve coletar horário de lembrete');
+
+console.log('  ✓ Perfil, gerador e onboarding simplificado auditados.\n');
 
 // 3. Motor do Gerador de Treinos Personalizados
 console.log('3. Auditando Motor do Gerador Inteligente (src/utils/workoutGenerator.ts)...');
@@ -80,10 +85,9 @@ console.log('  ✓ HistoryView com filtros de período/exercício, PRs e Progres
 // 6. Integração nos Pontos de Entrada (HomeView, RoutineListView, App)
 console.log('6. Auditando Integração na HomeView, RoutineListView e App.tsx...');
 const homeCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'HomeView.tsx'), 'utf8');
-assert(homeCode.includes('TrainingProfileModal'), 'HomeView deve renderizar TrainingProfileModal');
-assert(homeCode.includes('WorkoutGeneratorModal'), 'HomeView deve renderizar WorkoutGeneratorModal');
-assert(homeCode.includes('Gerador Inteligente'), 'HomeView deve ter card e acesso rápido para o Gerador');
-assert(homeCode.includes('Perfil do Praticante'), 'HomeView deve ter card e acesso rápido para o Perfil');
+assert(!homeCode.includes('TrainingProfileModal'), 'HomeView não deve exibir ferramentas opcionais de perfil');
+assert(!homeCode.includes('WorkoutGeneratorModal'), 'HomeView não deve duplicar o gerador de treinos');
+assert(!homeCode.includes('Gerador Inteligente'), 'HomeView deve manter o foco nas rotinas e no plano semanal');
 
 const routinesCode = fs.readFileSync(path.join(root, 'src', 'components', 'routines', 'RoutineListView.tsx'), 'utf8');
 assert(routinesCode.includes('WorkoutGeneratorModal'), 'RoutineListView deve renderizar WorkoutGeneratorModal');
@@ -92,7 +96,7 @@ assert(routinesCode.includes('Gerador Inteligente'), 'RoutineListView deve ter b
 const appCode = fs.readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8');
 assert(appCode.includes('RoutineListView'), 'App deve manter integração do RoutineListView');
 assert(appCode.includes('history={history}'), 'App deve fornecer histórico ao RoutineListView para análise inteligente');
-console.log('  ✓ Integrações de ponta a ponta validadas com sucesso.\n');
+console.log('  ✓ Gerador mantido em Rotinas; HomeView simplificada.\n');
 
 // 7. Simulação Funcional do Algoritmo de Progressão Adaptativa
 console.log('7. Testando algoritmo de detecção de Progressão Adaptativa...');

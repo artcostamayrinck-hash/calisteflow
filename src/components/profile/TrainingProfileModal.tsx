@@ -495,7 +495,7 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
             </div>
           </div>
 
-          {/* 6. Limitações Articulares (Segurança CREF) */}
+          {/* 6. Limitações articulares para adaptar sugestões de treino */}
           <div className="space-y-2.5">
             <label className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-rose-400" />

@@ -47,30 +47,28 @@ export function isFuzzyMatch(targetText: string, query: string): boolean {
   // 1. Casamento direto por inclusão (mais rápido e comum)
   if (normTarget.includes(normQuery)) return true;
 
-  const targetWords = normTarget.split(/[\s\-_/()+,]+/);
-  const queryWords = normQuery.split(/[\s\-_/()+,]+/);
+  const targetWords = normTarget.split(/[^a-z0-9]+/).filter(Boolean);
+  const queryWords = normQuery.split(/[^a-z0-9]+/).filter(Boolean);
+  if (queryWords.length === 0) return false;
 
   // Cada palavra digitada pelo usuário precisa dar match em pelo menos uma palavra do texto alvo
   return queryWords.every(qWord => {
-    if (!qWord) return true;
     if (qWord.length <= 2) {
-      return targetWords.some(tWord => tWord.includes(qWord));
+      return targetWords.some(tWord => tWord === qWord);
     }
 
-    // Match se qualquer palavra começar com a query ou contiver a query
-    if (targetWords.some(tWord => tWord.includes(qWord) || qWord.includes(tWord))) {
+    // Prefixos são úteis durante a digitação; substrings curtas geram falsos positivos.
+    if (targetWords.some(tWord => tWord.startsWith(qWord))) {
       return true;
     }
 
-    // Tolerância de Levenshtein proporcional ao tamanho
-    const maxDist = qWord.length <= 4 ? 1 : 2;
+    const maxDist = qWord.length >= 8 ? 2 : 1;
     return targetWords.some(tWord => {
-      // Se os tamanhos forem muito discrepantes, testa prefixo
-      if (tWord.length > qWord.length) {
-        const prefix = tWord.slice(0, qWord.length);
-        if (levenshtein(prefix, qWord) <= 1) return true;
-      }
-      return levenshtein(tWord, qWord) <= maxDist;
+      if (Math.abs(tWord.length - qWord.length) > maxDist) return false;
+      const comparableWord = tWord.length > qWord.length
+        ? tWord.slice(0, qWord.length)
+        : tWord;
+      return levenshtein(comparableWord, qWord) <= maxDist;
     });
   });
 }

@@ -7,11 +7,11 @@ const fs = require('fs');
 const path = require('path');
 
 const CREF_REVIEWER = {
-  name: 'Prof. Ricardo Santos',
-  cref: '084129-G/SP',
-  specialty: 'Cinesiologia, Fisiologia do Exercício & Calistenia',
-  reviewDate: '2026-03-15',
-  notes: 'Padrão biomecânico auditado e aprovado com foco em proteção articular, depressão escapular e cadência segura.',
+  name: 'Revisão profissional pendente',
+  cref: 'Não verificado',
+  specialty: 'Fontes e credenciais não verificadas',
+  reviewDate: 'Pendente de revisão',
+  notes: 'Não apresentar este conteúdo como revisado ou aprovado por profissional.',
 };
 
 // 1. EMPURRAR HORIZONTAL (14 exercícios)

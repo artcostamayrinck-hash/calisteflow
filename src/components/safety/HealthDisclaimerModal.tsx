@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { soundManager } from '../../utils/audio';
 import {
   ShieldAlert,
@@ -9,6 +9,7 @@ import {
   Flame,
 } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { useFocusTrap } from '../../utils/useFocusTrap';
 
 interface HealthDisclaimerModalProps {
   isOpen: boolean;
@@ -20,7 +21,9 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
   onAccept,
 }) => {
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(isOpen);
+  useFocusTrap(dialogRef, isOpen);
 
   if (!isOpen) return null;
 
@@ -31,7 +34,15 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="w-full max-w-lg glass-panel border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="health-disclaimer-title"
+        aria-describedby="health-disclaimer-description"
+        tabIndex={-1}
+        className="w-full max-w-lg glass-panel border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden"
+      >
         {/* Header with Safety Shield */}
         <div className="flex items-center gap-3 pb-3 border-b border-white/10 shrink-0">
           <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 glow-amber">
@@ -41,7 +52,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
               Compromisso de Segurança
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
+            <h2 id="health-disclaimer-title" className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
               Aviso Importante de Saúde
             </h2>
           </div>
@@ -50,11 +61,11 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
           {/* Core Disclaimer Message without Medical Promises */}
-          <div className="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div id="health-disclaimer-description" className="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200/90 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              <strong>Sem Promessas Médicas:</strong> O CalisteFlow é uma ferramenta de auxílio ao treinamento físico com peso corporal e <strong>NÃO</strong> substitui consulta médica prévia nem a orientação presencial de um Profissional de Educação Física habilitado (CREF).
+              <strong>Sem promessas médicas:</strong> o CalisteFlow é uma ferramenta de apoio ao treinamento com peso corporal e <strong>não</strong> substitui avaliação médica ou orientação individual de profissional qualificado.
             </span>
           </div>
 
@@ -66,7 +77,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             <ul className="space-y-1.5 pl-2 text-xs text-slate-300">
               <li className="flex items-start gap-2">
                 <span className="text-emerald-400 font-bold">✓</span>
-                <span><strong>Queimação muscular gradual:</strong> Normal e esperada devido ao acúmulo de metabólitos no treino de força.</span>
+                <span>                <strong>Esforço muscular:</strong> uma sensação de esforço não confirma, por si só, que o exercício seja seguro.</span>
               </li>
               <li className="flex items-start gap-2 text-rose-300">
                 <span className="text-rose-400 font-bold">✕</span>
@@ -81,7 +92,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
               Para a sua proteção:
             </p>
             <p className="text-slate-400 text-[11px] leading-relaxed">
-              Consulte seu médico antes de iniciar se você possui histórico de problemas cardíacos, lesões ortopédicas crônicas, hipertensão ou estiver em período gestacional.
+              Se você tem uma condição de saúde, lesão ou está gestante, converse com um profissional de saúde antes de iniciar.
             </p>
           </div>
         </div>
@@ -93,6 +104,8 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             soundManager.triggerHaptic([15]);
             setHasAcknowledged(!hasAcknowledged);
           }}
+          role="checkbox"
+          aria-checked={hasAcknowledged}
           className={`w-full p-3.5 rounded-2xl border text-left transition flex items-center gap-3 active:scale-98 ${
             hasAcknowledged
               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
@@ -109,7 +122,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             {hasAcknowledged && <CheckCircle2 className="w-4 h-4 stroke-[3]" />}
           </div>
           <span className="text-xs font-semibold leading-tight">
-            Li e compreendi que devo parar imediatamente em caso de dor articular aguda e que sou responsável por respeitar meus limites fisiológicos.
+            Li e compreendi que devo interromper o exercício se sentir dor aguda ou sintomas incomuns.
           </span>
         </button>
         </div>
@@ -127,7 +140,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             }`}
           >
             <Flame className="w-4 h-4 fill-current" />
-            <span>Concordar e Começar com Segurança</span>
+            <span>Li e concordo</span>
           </button>
         </div>
       </div>

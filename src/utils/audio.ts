@@ -13,6 +13,7 @@ class SoundManager {
   }
 
   constructor() {
+    this.hapticsEnabled = getAppSettings().hapticsEnabled;
     this.registerAutoUnlock();
   }
 

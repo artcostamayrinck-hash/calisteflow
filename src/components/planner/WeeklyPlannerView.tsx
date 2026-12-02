@@ -27,7 +27,8 @@ import {
   Zap,
   BarChart2,
 } from 'lucide-react';
-import { MUSCLE_LABELS } from '../../data/exercisesData';
+import { getExerciseById, MUSCLE_LABELS } from '../../data/exercisesData';
+import { getAppSettings } from '../../utils/appSettings';
 
 interface WeeklyPlannerViewProps {
   plan: WeeklyPlan;
@@ -47,6 +48,10 @@ export const WeeklyPlannerView = ({
   const [selectedDayOfWeek, setSelectedDayOfWeek] = useState<number>(todayDayNum);
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
   const [showVolumeHeatmap, setShowVolumeHeatmap] = useState<boolean>(false);
+  const firstDayOfWeek = getAppSettings().weekStartsOn === 'sunday' ? 0 : 1;
+  const orderedPlanDays = [...plan.days].sort((a, b) =>
+    (a.dayOfWeek - firstDayOfWeek + 7) % 7 - (b.dayOfWeek - firstDayOfWeek + 7) % 7
+  );
 
   // Validation notices
   const validationNotices = validateWeeklyPlan(plan);
@@ -227,7 +232,7 @@ export const WeeklyPlannerView = ({
         </div>
 
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-          {plan.days.map(day => {
+          {orderedPlanDays.map(day => {
             const isSelected = day.dayOfWeek === selectedDayOfWeek;
             const isToday = day.dayOfWeek === todayDayNum;
 
@@ -376,7 +381,7 @@ export const WeeklyPlannerView = ({
                     {block.exercises.map((pe, idx) => (
                       <div key={idx} className="flex items-center justify-between text-xs text-slate-300">
                         <span className="font-bold text-slate-200">
-                          {pe.exerciseId.replace('_', ' ')}
+                          {getExerciseById(pe.exerciseId)?.name || pe.exerciseId.replace(/[_-]+/g, ' ')}
                         </span>
                         <span className="font-mono text-emerald-400 text-[11px]">
                           {pe.sets} séries × {pe.targetReps ? `${pe.targetReps} reps` : `${pe.targetHoldSeconds}s`}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#020617">
+    <title>Política de Privacidade — CalisteFlow</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #020617; color: #e2e8f0; }
+      body { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 28px 20px 56px; line-height: 1.65; }
+      h1, h2 { color: #6ee7b7; line-height: 1.25; }
+      h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
+      h2 { margin-top: 2rem; font-size: 1.15rem; }
+      p, li { color: #cbd5e1; }
+      a { color: #67e8f9; }
+      .note { padding: 14px 16px; border: 1px solid #334155; border-radius: 12px; background: #0f172a; }
+      footer { margin-top: 36px; border-top: 1px solid #334155; padding-top: 20px; }
+      :focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="./">Voltar ao CalisteFlow</a>
+      <h1>Política de Privacidade</h1>
+      <p class="note">Este texto descreve o comportamento atual do aplicativo. Não houve revisão jurídica profissional; não é uma declaração de conformidade legal.</p>
+
+      <h2>Dados guardados no dispositivo</h2>
+      <p>Histórico de treinos, rotinas, perfil e preferências são armazenados no navegador deste dispositivo usando localStorage e IndexedDB. O CalisteFlow não oferece conta nem sincronização em nuvem. O próprio navegador pode remover esses dados, por exemplo, ao limpar os dados do site.</p>
+      <p>O aplicativo não envia dados de treino a um serviço de analytics. O cache offline guarda arquivos do aplicativo, não o histórico de treino.</p>
+
+      <h2>Conexões de rede</h2>
+      <p>Quando há conexão, o navegador solicita arquivos do site. Se você abrir conteúdo externo, como um vídeo de exercício, o respectivo provedor poderá receber os dados técnicos habituais da requisição e aplicar sua própria política de privacidade.</p>
+
+      <h2>Backup, importação e exclusão</h2>
+      <p>Exportar cria um arquivo de backup no dispositivo; importar lê um arquivo escolhido por você. Backups já exportados ficam fora do controle do aplicativo. A opção “Excluir dados deste dispositivo” apaga o histórico e os dados personalizados nas chaves locais do CalisteFlow e no IndexedDB. Rotinas padrão podem ser recriadas na próxima abertura. A opção não apaga arquivos de backup baixados, a instalação PWA nem os arquivos de cache offline.</p>
+    </main>
+    <footer>
+      <p>CalisteFlow · Para ver a versão instalada, abra Configurações → Sobre no aplicativo.</p>
+    </footer>
+  </body>
+</html>

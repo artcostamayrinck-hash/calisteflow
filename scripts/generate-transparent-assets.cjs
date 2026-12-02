@@ -197,28 +197,6 @@ async function main() {
   writeToAllDestinations('apple-touch-icon.png', appleTouch);
   console.log('✓ apple-touch-icon.png');
 
-  // 11. og-image.png & og-image.jpg (1200x630 on #020617)
-  const ogLogoResized = await sharp(rawTrans)
-    .resize(600, 420, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .toBuffer();
-
-  const ogPng = await sharp({
-    create: {
-      width: 1200,
-      height: 630,
-      channels: 4,
-      background: { r: 2, g: 6, b: 23, alpha: 1 } // #020617
-    }
-  })
-  .composite([{ input: ogLogoResized, gravity: 'center' }])
-  .png({ quality: 95 })
-  .toBuffer();
-  writeToAllDestinations('og-image.png', ogPng);
-
-  const ogJpg = await sharp(ogPng).jpeg({ quality: 92 }).toBuffer();
-  writeToAllDestinations('og-image.jpg', ogJpg);
-  console.log('✓ og-image.png & og-image.jpg');
-
   console.log('\nAll brand assets successfully synchronized across public/, public/assets/img/ and src/assets/img/!');
 }
 

@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Allow: /exercicios/
-
-Sitemap: https://calistenflow.vercel.app/sitemap.xml

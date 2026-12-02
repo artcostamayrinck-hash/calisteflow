@@ -51,7 +51,7 @@ export const WEEK_DAYS_NAMES = [
 
 /**
  * Mapeamento exaustivo de contraindicações por articulação sensível
- * Baseado em diretrizes biomecânicas auditadas por profissional CREF
+ * Não representa avaliação clínica nem substitui revisão profissional.
  */
 export const JOINT_RISK_MAP: Record<JointLimitation, string[]> = {
   punho: [
@@ -473,7 +473,6 @@ export function createCustomWeeklyPlanFromProfile(
     focuses: [],
     targetDurationMinutes: profile.durationMinutes,
     goal: profile.goal,
-    timeReminder: profile.preferredTime,
     blocks: [],
   }));
 
@@ -531,7 +530,6 @@ export function createCustomWeeklyPlanFromProfile(
     day.isActive = true;
     day.targetDurationMinutes = profile.durationMinutes;
     day.goal = profile.goal;
-    day.timeReminder = profile.preferredTime;
 
     let dayFocuses: BodyFocus[] = [];
     let dayName = '';

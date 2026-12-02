@@ -6,7 +6,7 @@
  * Estratégia de Cache:
  * - HTML / Navegação: Network-First com fallback para cache offline (/calisteflow/index.html)
  * - Assets estáticos (/calisteflow/assets/*): Cache-First com fallback para rede
- * - Recursos estáticos raiz e ícones (manifest, ícones transparentes com ?v=4, favicons, og-image): Stale-While-Revalidate
+ * - Recursos estáticos raiz e ícones (manifest, ícones transparentes com ?v=4 e favicons): Stale-While-Revalidate
  * - Não recarrega o app no meio de um treino ativo (skipWaiting só sob comando do usuário)
  */
 
@@ -27,7 +27,6 @@ const PRECACHE_ASSETS = [
   '/calisteflow/assets/img/logo-512.png?v=4',
   '/calisteflow/assets/img/logo-256.png?v=4',
   '/calisteflow/assets/img/logo.png',
-  '/calisteflow/assets/img/og-image.png?v=4',
   '/calisteflow/favicon.ico?v=4',
   '/calisteflow/favicon-32x32.png?v=4',
   '/calisteflow/favicon-16x16.png?v=4',
@@ -37,9 +36,7 @@ const PRECACHE_ASSETS = [
   '/calisteflow/icon-maskable-512.png?v=4',
   '/calisteflow/logo-512.png?v=4',
   '/calisteflow/logo.png',
-  '/calisteflow/og-image.png?v=4',
-  '/calisteflow/robots.txt',
-  '/calisteflow/sitemap.xml',
+  '/calisteflow/privacy.html',
 ];
 
 // Instalação do Service Worker

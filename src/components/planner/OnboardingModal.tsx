@@ -21,7 +21,6 @@ import {
   clearOnboardingDraft,
 } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
-import { isIOS, isStandalone } from '../../utils/platform';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import {
   Sparkles,
@@ -33,12 +32,9 @@ import {
   Shield,
   Zap,
   Target,
-  Clock,
-  Bell,
   AlertTriangle,
   RotateCcw,
   Award,
-  Info,
   Activity,
 } from 'lucide-react';
 
@@ -51,7 +47,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
   // Try loading draft
   const draft = getStoredOnboardingDraft();
 
-  const [step, setStep] = useState<number>(draft?.step || 1);
+  const [step, setStep] = useState<number>(Math.min(draft?.step || 1, 8));
 
   // Form State
   const [goal, setGoal] = useState<FitnessGoal>(draft?.profile?.goal || 'forca');
@@ -82,14 +78,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
   const [limitations, setLimitations] = useState<JointLimitation[]>(
     draft?.profile?.limitations || []
   );
-  const [preferredTime, setPreferredTime] = useState<string>(
-    draft?.profile?.preferredTime || '07:30'
-  );
-  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(
-    draft?.profile?.notificationsEnabled || false
-  );
-  const [notifRequested, setNotifRequested] = useState<boolean>(false);
-
   // Auto-save draft on any change
   useEffect(() => {
     const currentProfile: Partial<UserOnboardingProfile> = {
@@ -103,8 +91,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
       focusMode,
       dayFocusMap,
       limitations,
-      preferredTime,
-      notificationsEnabled,
     };
     saveOnboardingDraft({ step, profile: currentProfile });
   }, [
@@ -119,8 +105,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
     focusMode,
     dayFocusMap,
     limitations,
-    preferredTime,
-    notificationsEnabled,
   ]);
 
   const toggleEquipment = (eq: EquipmentType) => {
@@ -161,26 +145,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
     });
   };
 
-  const handleRequestNotification = async () => {
-    soundManager.triggerHaptic([30]);
-    setNotifRequested(true);
-    if ('Notification' in window) {
-      try {
-        const permission = await Notification.requestPermission();
-        if (permission === 'granted') {
-          setNotificationsEnabled(true);
-        } else {
-          setNotificationsEnabled(false);
-        }
-      } catch (e) {
-        console.warn('Notification permission error:', e);
-      }
-    }
-  };
-
   const handleNextStep = () => {
     soundManager.triggerHaptic([30]);
-    if (step < 9) {
+    if (step < 8) {
       setStep(prev => prev + 1);
     } else {
       finalizeOnboarding();
@@ -216,8 +183,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
       focusMode,
       dayFocusMap,
       limitations,
-      preferredTime,
-      notificationsEnabled,
       completedAt: new Date().toISOString(),
     };
 
@@ -299,16 +264,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
             </span>
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 block">
-                {step === 9 ? 'Revisão Final' : `Passo ${step} de 8`}
+                {step === 8 ? 'Revisão Final' : `Passo ${step} de 7`}
               </span>
               <span className="text-[10px] text-slate-400 font-medium">
-                {step === 9 ? 'Tudo pronto para começar' : 'Configuração do seu perfil'}
+                {step === 8 ? 'Tudo pronto para começar' : 'Configuração do seu perfil'}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(s => (
+            {[1, 2, 3, 4, 5, 6, 7, 8].map(s => (
               <div
                 key={s}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -803,95 +768,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
           </div>
         )}
 
-        {/* STEP 8: LEMBRETE E NOTIFICAÇÃO */}
+        {/* STEP 8: RESUMO EDITÁVEL ANTES DE CONFIRMAR */}
         {step === 8 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right duration-200">
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
-                Qual seu horário preferido de treino?
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Um lembrete diário pontual ajuda a manter sua sequência de treinos (streaks).
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl glass-card border border-white/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-emerald-400" />
-                  Horário do Lembrete:
-                </span>
-                <input
-                  type="time"
-                  value={preferredTime}
-                  onChange={e => setPreferredTime(e.target.value)}
-                  className="bg-slate-900 border border-white/20 text-emerald-400 font-mono font-bold px-3 py-1.5 rounded-xl text-sm outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Nós apenas enviamos um aviso no seu horário agendado nos dias em que há treino planejado.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl glass-card border border-white/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-emerald-400" />
-                  <span className="text-xs font-bold text-slate-200">Lembrete no Celular / PWA</span>
-                </div>
-                {notificationsEnabled ? (
-                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                    Ativado
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-medium text-slate-400">
-                    Opcional
-                  </span>
-                )}
-              </div>
-
-              {/* iOS Safari requirement notice */}
-              {isIOS() && !isStandalone() ? (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-2">
-                  <div className="flex items-center gap-2 text-amber-300 font-bold">
-                    <Info className="w-3.5 h-3.5 shrink-0" />
-                    <span>Disponível no iPhone via Tela de Início</span>
-                  </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    No iOS, a Apple exige que o aplicativo seja adicionado à <strong>Tela de Início</strong> para habilitar notificações sonoras e push:
-                  </p>
-                  <ol className="text-[11px] text-slate-400 list-decimal list-inside space-y-1 pl-1">
-                    <li>Toque no ícone <strong className="text-slate-200">Compartilhar</strong> (abaixo no Safari)</li>
-                    <li>Role e selecione <strong className="text-slate-200">Adicionar à Tela de Início</strong></li>
-                    <li>Abra o CalisteFlow por lá para ativar os lembretes diários</li>
-                  </ol>
-                </div>
-              ) : (
-                <>
-                  {!notificationsEnabled ? (
-                    <button
-                      type="button"
-                      onClick={handleRequestNotification}
-                      className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98"
-                    >
-                      <Bell className="w-4 h-4 text-emerald-400" />
-                      <span>{notifRequested ? 'Permissão Solicitada' : 'Permitir Notificações de Treino'}</span>
-                    </button>
-                  ) : (
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-emerald-400 text-xs">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Notificações ativadas! Você receberá o alerta diário.</span>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* STEP 9: RESUMO EDITÁVEL ANTES DE CONFIRMAR */}
-        {step === 9 && (
           <div className="space-y-4 animate-in fade-in slide-in-from-right duration-200">
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight flex items-center gap-2">
@@ -994,27 +872,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
                 </button>
               </div>
 
-              {/* Card 5: Lembrete */}
-              <div className="p-3 rounded-2xl glass-card border border-white/5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Lembrete Diário</span>
-                    <span className="text-xs font-bold text-slate-200">
-                      Às {preferredTime} {notificationsEnabled ? '(Notificação ativada)' : '(Sem notificação)'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStep(8)}
-                  className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 px-2 py-1"
-                >
-                  Editar
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -1047,7 +904,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onComplete, on
             onClick={handleNextStep}
             className="min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition flex items-center gap-2 shadow-xl shadow-emerald-500/25 glow-emerald"
           >
-            <span>{step === 9 ? 'Confirmar e Montar Minha Semana' : 'Continuar'}</span>
+            <span>{step === 8 ? 'Confirmar e Montar Minha Semana' : 'Continuar'}</span>
             <ChevronRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>

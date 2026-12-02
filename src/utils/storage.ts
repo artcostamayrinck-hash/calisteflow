@@ -19,6 +19,7 @@ import { DEFAULT_ROUTINES } from '../data/routinesData';
 import { EXERCISES_DATABASE, getExerciseById } from '../data/exercisesData';
 import { createPresetWeeklyPlan } from './workoutGenerator';
 import { idbStorage } from './indexedDb';
+import { clearCalisteFlowLocalStorage } from './localStorageKeys';
 
 const STORAGE_KEYS = {
   ROUTINES: 'calistheflow_routines_v1',
@@ -38,6 +39,33 @@ const STORAGE_KEYS = {
   STRENGTH_ASSESSMENTS: 'calistheflow_strength_assessments_v1',
   SKILL_TREE_PROGRESS: 'calistheflow_skill_tree_progress_v1',
   ADAPTIVE_PROGRESSIONS: 'calistheflow_adaptive_progressions_v1',
+};
+
+export const clearAllLocalAppData = async (): Promise<{ success: boolean; error?: string }> => {
+  if (typeof window === 'undefined') {
+    return { success: false, error: 'A exclusão só está disponível no navegador.' };
+  }
+
+  let indexedDbCleared = false;
+  try {
+    if (!(await idbStorage.clearAll())) {
+      return {
+        success: false,
+        error: 'Não foi possível limpar o armazenamento de treinos. Nenhum dado foi removido.',
+      };
+    }
+    indexedDbCleared = true;
+    clearCalisteFlowLocalStorage(window.localStorage);
+    return { success: true };
+  } catch (error) {
+    console.error('[Storage] Falha ao excluir os dados locais:', error);
+    return {
+      success: false,
+      error: indexedDbCleared
+        ? 'A exclusão ficou parcial. Alguns dados podem ter sido removidos; tente limpar os dados do site nas configurações do navegador.'
+        : 'Não foi possível excluir os dados locais. Tente limpar os dados do site nas configurações do navegador.',
+    };
+  }
 };
 
 export const getStoredRoutines = (): Routine[] => {

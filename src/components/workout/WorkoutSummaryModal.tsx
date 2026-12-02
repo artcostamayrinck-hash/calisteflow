@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import confetti from 'canvas-confetti';
+import React, { useState } from 'react';
 import type { WorkoutSession, MuscleGroup } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
 import { Trophy, Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
@@ -35,37 +34,6 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
       return next;
     });
   };
-
-  useEffect(() => {
-    // Launch celebratory confetti burst
-    try {
-      confetti({
-        particleCount: 90,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#10b981', '#06b6d4', '#f59e0b', '#3b82f6'],
-      });
-      const timeout = setTimeout(() => {
-        confetti({
-          particleCount: 50,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors: ['#10b981', '#38bdf8'],
-        });
-        confetti({
-          particleCount: 50,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors: ['#f59e0b', '#10b981'],
-        });
-      }, 400);
-      return () => clearTimeout(timeout);
-    } catch {
-      // Confetti fallback
-    }
-  }, []);
 
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -178,23 +146,10 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           </div>
         )}
 
-        {/* Unlocked Progression Celebratory Card */}
-        {session.userNotes && session.userNotes.includes('🏆') && (
-          <div className="glass-card p-4 rounded-2xl border border-purple-500/30 bg-purple-500/10 space-y-1.5 shadow-lg animate-in fade-in">
-            <div className="flex items-center gap-2 text-purple-300 font-bold text-xs uppercase tracking-wider">
-              <Trophy className="w-4 h-4 text-purple-400" />
-              <span>Conquista de Progressão Desbloqueada!</span>
-            </div>
-            <p className="text-xs text-slate-200 leading-relaxed font-medium">
-              {session.userNotes}
-            </p>
-          </div>
-        )}
-
         {/* Perceived Effort Rating (RPE 1-10) */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center justify-between">
-            <span>Percepção de Esforço (RPE):</span>
+            <span>Esforço percebido ao concluir (RPE):</span>
             <span className="text-emerald-400 font-black">{perceivedEffort} / 10</span>
           </label>
           <div className="flex items-center justify-between gap-1">

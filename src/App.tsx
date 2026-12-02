@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
 import {
   getStoredRoutines,
@@ -17,7 +17,6 @@ import {
 } from './utils/storage';
 import { completeProgramSession } from './utils/gamificationStorage';
 import { idbStorage } from './utils/indexedDb';
-import { trackEvent } from './utils/analytics';
 import { HomeView } from './components/home/HomeView';
 import { RoutineListView } from './components/routines/RoutineListView';
 import { RoutineDetailModal } from './components/routines/RoutineDetailModal';
@@ -30,15 +29,13 @@ import { WeeklyPlannerView } from './components/planner/WeeklyPlannerView';
 import { OnboardingModal } from './components/planner/OnboardingModal';
 import { HealthDisclaimerModal } from './components/safety/HealthDisclaimerModal';
 import { SafeExecutionModal } from './components/safety/SafeExecutionModal';
-import { FeedbackModal } from './components/retention/FeedbackModal';
-import { ChangelogFaqModal } from './components/retention/ChangelogFaqModal';
 import { UpdatePromptBanner } from './components/pwa/UpdatePromptBanner';
 import { StorageRobustnessBanner } from './components/pwa/StorageRobustnessBanner';
 import { BottomNav, type NavTab } from './components/layout/BottomNav';
 import { soundManager } from './utils/audio';
 import { requestPersistentStorage } from './utils/platform';
 import { pwaManager } from './utils/pwaManager';
-import { Flame, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import logoImg from './assets/img/logo.png';
 
 function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
@@ -103,7 +100,7 @@ export function App() {
     }
   });
 
-  // Safe Execution & CREF Biomechanics Modal
+  // General safety guidance
   const [isSafeExecutionOpen, setIsSafeExecutionOpen] = useState<boolean>(false);
 
   const handleAcceptDisclaimer = () => {
@@ -124,25 +121,12 @@ export function App() {
     }
   };
 
-  // Record-beat micro-interaction state (used in handleSaveSummarySession)
-  const triggerRecordVibrate = useCallback(() => {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate([80, 40, 80]);
-    }
-    soundManager.playSuccessChime();
-  }, []);
-
   // Active Workout Player State & Crash Recovery
   const [activeWorkoutRoutine, setActiveWorkoutRoutine] = useState<Routine | null>(null);
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState<boolean>(false);
   const [activeBackup, setActiveBackup] = useState<ActiveWorkoutBackup | null>(() => getActiveWorkoutBackup());
 
-  // Additional modals (Feedback & FAQ)
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
-  const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
-
   useEffect(() => {
-    trackEvent('app_opened');
     requestPersistentStorage();
     pwaManager.checkForUpdate();
 
@@ -283,7 +267,6 @@ export function App() {
     }
 
     // Vibrate + chime to celebrate
-    triggerRecordVibrate();
     setActiveTab('home');
   };
 
@@ -351,17 +334,6 @@ export function App() {
               <span className="hidden sm:inline font-bold">Segurança</span>
             </button>
 
-            {stats.currentStreakDays > 0 && (
-              <div
-                onClick={() => setActiveTab('history')}
-                className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-2xl text-amber-300 text-xs font-bold cursor-pointer hover:bg-amber-500/20 transition active:scale-95 glow-amber"
-                title={`${stats.currentStreakDays} dias de streak`}
-              >
-                <Flame className="w-4 h-4 fill-current text-amber-400 animate-bounce" />
-                <span>{stats.currentStreakDays} {stats.currentStreakDays === 1 ? 'dia' : 'dias'}</span>
-              </div>
-            )}
-
             <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 glow-emerald animate-pulse" />
               <span>Offline & Local</span>
@@ -417,8 +389,6 @@ export function App() {
             onNavigateTo={tab => setActiveTab(tab)}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
             onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
-            onOpenFeedback={() => setIsFeedbackOpen(true)}
-            onOpenFaq={() => setIsFaqOpen(true)}
           />
         )}
 
@@ -516,23 +486,11 @@ export function App() {
         onAccept={handleAcceptDisclaimer}
       />
 
-      {/* Safe Execution & CREF Biomechanics Guide Modal */}
+      {/* General safety guidance modal */}
       <SafeExecutionModal
         isOpen={isSafeExecutionOpen}
         onClose={() => setIsSafeExecutionOpen(false)}
         onSelectAudienceProgram={handleSelectAudienceProgram}
-      />
-
-      {/* Anonymous Feedback & Error Reporter Modal */}
-      <FeedbackModal
-        isOpen={isFeedbackOpen}
-        onClose={() => setIsFeedbackOpen(false)}
-      />
-
-      {/* Changelog & Interactive FAQ Modal */}
-      <ChangelogFaqModal
-        isOpen={isFaqOpen}
-        onClose={() => setIsFaqOpen(false)}
       />
 
       {/* Mobile-First Bottom Dock Navigation */}

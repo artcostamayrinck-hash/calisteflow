@@ -313,8 +313,6 @@ export interface UserOnboardingProfile {
   dayFocusMap?: Record<number, BodyFocus[]>;
   limitations: JointLimitation[];
   preferences?: UserTrainingPreferences;
-  preferredTime?: string;
-  notificationsEnabled?: boolean;
   completedAt?: string;
   updatedAt?: string;
 }
@@ -364,7 +362,6 @@ export interface WeeklyDayPlan {
   focuses: BodyFocus[];
   targetDurationMinutes: 15 | 20 | 30 | 45 | 60;
   goal: FitnessGoal;
-  timeReminder?: string; // Ex: "07:30"
   blocks: WorkoutBlock[];
   isCustomized?: boolean;
 }

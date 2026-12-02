@@ -1,14 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan } from '../../types';
-import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, getPersonalRecords } from '../../utils/storage';
-import { calculateUserGamificationProfile } from '../../utils/gamificationStorage';
+import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBackup, clearAllLocalAppData } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, prefersReducedMotion } from '../../utils/appSettings';
 import type { AppSettings } from '../../utils/appSettings';
 import {
   Play,
   Zap,
-  Flame,
   Calendar,
   Clock,
   ChevronRight,
@@ -19,32 +17,17 @@ import {
   CheckCircle2,
   ArrowRight,
   ShieldCheck,
-  MessageSquare,
-  HelpCircle,
   Activity,
   Download,
   RotateCcw,
   ShieldAlert,
   X,
   Database,
-  LayoutGrid,
-  UserCheck,
-  Wand2,
+  Trash2,
 } from 'lucide-react';
-import { GuidedJourneyCard } from '../retention/GuidedJourneyCard';
-import { StrengthRadarModal } from '../assessment/StrengthRadarModal';
-import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
-import { ProgressionHubModal } from '../progression/ProgressionHubModal';
 import { InstallGuideModal } from '../pwa/InstallGuideModal';
 import { BackupRestoreModal } from '../pwa/BackupRestoreModal';
 import { ThemeSelector } from '../layout/ThemeSelector';
-import {
-  DashboardCustomizerModal,
-  getDashboardConfig,
-  type DashboardModuleConfig,
-} from './DashboardCustomizerModal';
-import { TrainingProfileModal } from '../profile/TrainingProfileModal';
-import { WorkoutGeneratorModal } from '../workout/WorkoutGeneratorModal';
 import type { WorkoutSession, ActiveWorkoutBackup } from '../../types';
 
 interface HomeViewProps {
@@ -56,8 +39,6 @@ interface HomeViewProps {
   onNavigateTo: (tab: 'routines' | 'planner' | 'exercises' | 'history') => void;
   onOpenOnboarding: () => void;
   onOpenSafeExecution?: () => void;
-  onOpenFeedback?: () => void;
-  onOpenFaq?: () => void;
 }
 
 /** Greeting based on the hour of the day */
@@ -89,32 +70,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTo,
   onOpenOnboarding,
   onOpenSafeExecution,
-  onOpenFeedback,
-  onOpenFaq,
 }) => {
   const [settings, setSettings] = useState<AppSettings>(getAppSettings);
+  const [showDeleteDataConfirmation, setShowDeleteDataConfirmation] = useState(false);
+  const [deleteDataError, setDeleteDataError] = useState<string | null>(null);
+  const [isDeletingData, setIsDeletingData] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showStyleComparison, setShowStyleComparison] = useState(false);
   const [showBackupRestoreModal, setShowBackupRestoreModal] = useState(false);
-  const [recordPulse, setRecordPulse] = useState(false);
-  const [dashboardConfig, setDashboardConfig] = useState<DashboardModuleConfig>(getDashboardConfig);
-  const [showCustomizerModal, setShowCustomizerModal] = useState(false);
   const [activeBackup, setActiveBackup] = useState<ActiveWorkoutBackup | null>(() => getActiveWorkoutBackup());
 
-  // Fase 2: Perfil do Praticante & Gerador Inteligente
-  const [showProfileModal, setShowProfileModal] = useState(false);
-  const [showGeneratorModal, setShowGeneratorModal] = useState(false);
-
-  // D13, D14, D18: Modais de Avaliação, Skills e Instalação PWA
-  const [showStrengthRadar, setShowStrengthRadar] = useState(false);
-  const [showSkillTree, setShowSkillTree] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-
-  // Fase 4: Perfil de Gamificação (Níveis, XP, Conquistas)
-  const userGamifProfile = useMemo(
-    () => calculateUserGamificationProfile(history, stats, getPersonalRecords()),
-    [history, stats]
-  );
 
   // D10: Detecção de Treino Perdido de Ontem
   const [dismissedReschedule, setDismissedReschedule] = useState(false);
@@ -176,27 +141,38 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const monday = new Date(now);
     monday.setDate(now.getDate() - mondayOffset);
     monday.setHours(0, 0, 0, 0);
-    // We don't have history here, use streak as approximation
-    return Math.min(stats.currentStreakDays, totalActiveDays);
+    return history.filter(session => {
+      const completedAt = new Date(session.endTime || session.startTime);
+      return completedAt >= monday && completedAt <= now;
+    }).length;
   })();
 
-  // Trigger a subtle record pulse when stats are great
   useEffect(() => {
-    if (stats.currentStreakDays >= 7 && !noMotion) {
-      setRecordPulse(true);
-      const t = setTimeout(() => setRecordPulse(false), 3000);
-      return () => clearTimeout(t);
-    }
-  }, [stats.currentStreakDays, noMotion]);
+    soundManager.hapticsEnabled = settings.hapticsEnabled;
+  }, [settings.hapticsEnabled]);
 
   const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
     soundManager.triggerHaptic([20]);
+    if (key === 'hapticsEnabled') soundManager.hapticsEnabled = Boolean(val);
     setSettings(prev => {
       const next = { ...prev, [key]: val };
       saveAppSettings(next);
       return next;
     });
   }, []);
+
+  const handleDeleteLocalData = async () => {
+    if (isDeletingData) return;
+    setIsDeletingData(true);
+    setDeleteDataError(null);
+    const result = await clearAllLocalAppData();
+    if (!result.success) {
+      setDeleteDataError(result.error || 'Não foi possível excluir os dados locais.');
+      setIsDeletingData(false);
+      return;
+    }
+    window.location.reload();
+  };
 
   const handleStartTodayWorkout = () => {
     soundManager.triggerHaptic([50]);
@@ -264,22 +240,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     treinar?
                   </span>
                 </h1>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    setShowSkillTree(true);
-                  }}
-                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 transition cursor-pointer active:scale-95"
-                  aria-label="Ver nível e conquistas"
-                >
-                  <span className="w-4 h-4 rounded-md bg-purple-500 text-white font-black text-[10px] flex items-center justify-center">
-                    {userGamifProfile.level}
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-200">{userGamifProfile.levelTitle}</span>
-                  <span className="text-[10px] font-mono text-purple-400 font-bold">• {userGamifProfile.totalXp} XP</span>
-                  <ChevronRight className="w-3 h-3 text-purple-400" />
-                </button>
               </div>
             </div>
 
@@ -307,65 +267,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </p>
               </div>
 
-              {/* Acesso Rápido: Avatar e Estilos de Figura */}
-              <button
-                type="button"
-                onClick={() => setShowStyleComparison(true)}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/15 to-blue-500/10 hover:from-cyan-500/20 hover:to-blue-500/15 text-cyan-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Avatar & Estilos de Figura</span>
-                    <span className="text-[10px] text-cyan-300/80">
-                      4 estilos (Manequim, Anatômico, Silhueta, Contorno), biotipo e cores
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
-              </button>
-
-              {/* Acesso Rápido: Perfil do Praticante */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([20]);
-                  setShowProfileModal(true);
-                }}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/15 text-emerald-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Meu Perfil de Treino</span>
-                    <span className="text-[10px] text-emerald-300/80">
-                      Nível, metas, equipamentos, tempo e preferências
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
-              </button>
-
-              {/* Acesso Rápido: Gerador de Treinos */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([20]);
-                  setShowGeneratorModal(true);
-                }}
-                className="w-full flex items-center justify-between p-3 rounded-xl border border-blue-500/30 bg-gradient-to-r from-blue-500/15 to-cyan-500/10 hover:from-blue-500/20 hover:to-cyan-500/15 text-blue-300 transition active:scale-98 shadow-sm"
-              >
-                <div className="flex items-center gap-2.5 text-left">
-                  <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold block text-slate-100">Gerador Sob Demanda</span>
-                    <span className="text-[10px] text-blue-300/80">
-                      Sessões personalizadas considerando histórico recente
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
-              </button>
+              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                Acessibilidade e experiência
+              </h3>
 
               {(
                 [
@@ -376,6 +280,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   { key: 'reducedMotion', label: 'Reduzir Animações', desc: 'Desativa microinterações' },
                   { key: 'wakeLockEnabled', label: 'Tela Sempre Ligada (Wake Lock)', desc: 'Evita bloqueio automático de tela no treino' },
                   { key: 'soundEnabled', label: 'Efeitos Sonoros & Beeps', desc: 'Alarmes de descanso e início' },
+                  { key: 'hapticsEnabled', label: 'Vibração', desc: 'Vibrações curtas nos controles e no timer, quando disponíveis' },
                   { key: 'voiceEnabled', label: 'Narração de Treino por Voz', desc: 'Anuncia exercícios e descanso em português (Web Speech)' },
                 ] as { key: keyof AppSettings; label: string; desc: string }[]
               ).map(({ key, label, desc }) => (
@@ -383,6 +288,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={key}
                   type="button"
                   onClick={() => updateSetting(key, !settings[key])}
+                  aria-pressed={Boolean(settings[key])}
                   className={`w-full flex items-center justify-between p-2.5 rounded-xl transition active:scale-98 border ${settings[key]
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                       : 'border-white/5 text-slate-400'
@@ -404,50 +310,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               ))}
 
-              {/* Ajuste de Volume e Timbre */}
-              {settings.soundEnabled && (
-                <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                    <span>Volume do Cronômetro</span>
-                    <span className="text-emerald-400 font-mono">{Math.round(settings.soundVolume * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={settings.soundVolume}
-                    onChange={e => updateSetting('soundVolume', parseFloat(e.target.value))}
-                    className="w-full accent-emerald-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
-                  />
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] text-slate-400 font-semibold">Timbre do Alarme</span>
-                    <div className="flex gap-1">
-                      {(['padrao', 'suave', 'apito'] as const).map(t => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => {
-                            updateSetting('soundTimbre', t);
-                            soundManager.playStartBeep();
-                          }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold capitalize transition ${settings.soundTimbre === t
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'bg-white/5 text-slate-400 hover:text-white'
-                            }`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-[9px] text-slate-400 pt-0.5 italic">
-                    💡 No iPhone/Safari, desative a chave física de silencioso lateral para escutar os beeps.
-                  </p>
-                </div>
-              )}
-
               {/* Tema Visual (Escuro / Claro Sol / Auto / Alto Contraste) */}
+              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                Aparência
+              </h3>
               <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
                 <div>
                   <span className="text-xs font-bold text-slate-200 block">Tema da Interface</span>
@@ -459,26 +325,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </div>
 
-              {/* Personalizar Módulos da Tela Inicial */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  setShowCustomizerModal(true);
-                }}
-                className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 flex items-center justify-between text-left transition active:scale-98"
-              >
-                <div className="flex items-center gap-2.5">
-                  <LayoutGrid className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold text-slate-100 block">Personalizar Tela Inicial</span>
-                    <span className="text-[10px] text-slate-400">Escolha quais módulos deseja exibir na tela principal</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </button>
-
               {/* Tempo Padrão de Descanso entre Séries */}
+              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                Treino e timer
+              </h3>
               <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-300">
                   <span className="flex items-center gap-1.5">
@@ -504,8 +354,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   ))}
                 </div>
               </div>
+              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
+                <span className="text-xs font-bold text-slate-300">Início da semana no planejador</span>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'monday', label: 'Segunda' },
+                    { value: 'sunday', label: 'Domingo' },
+                  ] as const).map(option => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={settings.weekStartsOn === option.value}
+                      onClick={() => updateSetting('weekStartsOn', option.value)}
+                      className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition ${
+                        settings.weekStartsOn === option.value
+                          ? 'bg-cyan-500 text-slate-950'
+                          : 'bg-white/5 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               {/* Backup & Restauração de Dados */}
+              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                Dados e privacidade
+              </h3>
+              <p className="px-1 text-[10px] leading-relaxed text-slate-400">
+                Seus treinos e preferências ficam armazenados neste dispositivo. Exporte um backup para manter uma cópia ou transferir seus dados.
+              </p>
               <button
                 type="button"
                 onClick={() => {
@@ -525,8 +404,70 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0" />
               </button>
+              <a
+                href="./privacy.html"
+                className="w-full p-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 flex items-center justify-between text-left transition"
+              >
+                <span>
+                  <span className="text-xs font-bold text-slate-100 block">Política de Privacidade</span>
+                  <span className="text-[10px] text-slate-400">Armazenamento, rede, backups e exclusão</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </a>
+              <button
+                type="button"
+                aria-expanded={showDeleteDataConfirmation}
+                aria-controls="delete-local-data-confirmation"
+                onClick={() => {
+                  setDeleteDataError(null);
+                  setShowDeleteDataConfirmation(value => !value);
+                }}
+                className="w-full p-2.5 rounded-xl bg-rose-500/5 border border-rose-500/25 hover:border-rose-500/50 flex items-center justify-between text-left transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Trash2 className="w-4 h-4 text-rose-300" />
+                  <span>
+                    <span className="text-xs font-bold text-slate-100 block">Excluir dados deste dispositivo</span>
+                    <span className="text-[10px] text-slate-400">Apaga histórico, perfil e preferências locais</span>
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-rose-300" />
+              </button>
+              {showDeleteDataConfirmation && (
+                <div id="delete-local-data-confirmation" className="p-3 rounded-xl border border-rose-500/35 bg-rose-500/10 space-y-3">
+                  <p className="text-[11px] leading-relaxed text-slate-200">
+                    Esta ação apaga seu histórico, rotinas personalizadas, progresso, perfil e preferências salvos neste navegador. Não pode ser desfeita; exporte um backup antes. Rotinas padrão, instalação e arquivos offline do app permanecem.
+                  </p>
+                  {deleteDataError && (
+                    <p role="alert" className="text-[11px] leading-relaxed text-rose-200">
+                      {deleteDataError}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={isDeletingData}
+                      onClick={() => setShowDeleteDataConfirmation(false)}
+                      className="flex-1 py-2 rounded-lg bg-white/10 text-slate-200 text-xs font-bold disabled:opacity-50"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingData}
+                      onClick={handleDeleteLocalData}
+                      className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold disabled:opacity-50"
+                    >
+                      {isDeletingData ? 'Excluindo…' : 'Confirmar exclusão'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* D18: Guia de Instalação PWA */}
+              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                Sobre
+              </h3>
               <button
                 type="button"
                 onClick={() => {
@@ -581,7 +522,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               </div>
               <p className="text-[11px] text-slate-300 leading-relaxed">
-                Deseja reagendar e realizar a rotina de ontem hoje para não quebrar seu ritmo?
+                Este aviso vem do seu planejamento; não é uma sessão concluída e não altera seu histórico. Deseja realizar a rotina hoje?
               </p>
               <div className="flex gap-2">
                 <button
@@ -650,7 +591,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
 
           {/* CONTINUAR TREINO EM ANDAMENTO (RESUME BANNER) */}
-          {activeBackup && dashboardConfig.resumeBanner && (
+          {activeBackup && (
             <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/10 border border-emerald-500/50 shadow-xl shadow-emerald-950/30 space-y-3 animate-in fade-in">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
@@ -710,7 +651,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
 
           {/* TODAY's WORKOUT – Primary CTA */}
-          {dashboardConfig.recommendedWorkout && (hasTodayWorkout ? (
+          {hasTodayWorkout ? (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -778,86 +719,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
               </button>
             </div>
-          ))}
+          )}
         </div>
       </div>
 
-      {/* ── CALISTEFLOW 2.0: SISTEMA DE TREINAMENTO INTELIGENTE ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ direction: 'ltr' }}>
-        <button
-          type="button"
-          onClick={() => {
-            soundManager.triggerHaptic([30]);
-            setShowGeneratorModal(true);
-          }}
-          className="p-4 sm:p-5 rounded-3xl glass-card border border-cyan-500/25 hover:border-cyan-500/50 bg-gradient-to-br from-cyan-500/10 via-slate-900/60 to-blue-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98 shadow-lg shadow-cyan-950/20 group cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 shrink-0 group-hover:scale-110 transition">
-              <Wand2 className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] uppercase font-black tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              Personalizado
-            </span>
-          </div>
-          <div>
-            <h3 className="font-black text-sm sm:text-base text-slate-100 group-hover:text-cyan-200 transition">
-              Gerador Inteligente
-            </h3>
-            <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-              Crie treinos de Força, Hipertrofia, Resistência ou Skills considerando seu nível e fadiga recente.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-black text-cyan-400 pt-1">
-            <span>Gerar Treino Agora</span>
-            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundManager.triggerHaptic([30]);
-            setShowProfileModal(true);
-          }}
-          className="p-4 sm:p-5 rounded-3xl glass-card border border-emerald-500/25 hover:border-emerald-500/50 bg-gradient-to-br from-emerald-500/10 via-slate-900/60 to-teal-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98 shadow-lg shadow-emerald-950/20 group cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 shrink-0 group-hover:scale-110 transition">
-              <UserCheck className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] uppercase font-black tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Perfil
-            </span>
-          </div>
-          <div>
-            <h3 className="font-black text-sm sm:text-base text-slate-100 group-hover:text-emerald-200 transition">
-              Perfil do Praticante
-            </h3>
-            <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-              Ajuste seus equipamentos, tempo disponível, limitações articulares e preferências de descanso.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-black text-emerald-400 pt-1">
-            <span>Configurar Meu Perfil</span>
-            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
-          </div>
-        </button>
-      </div>
-
-      {/* ── GUIDED JOURNEY & RETENTION MILESTONES (G2) ── */}
-      {dashboardConfig.weeklyGoals && (
-        <GuidedJourneyCard
-          stats={stats}
-          history={history}
-          onStartQuickWorkout={handleStartQuickWorkout}
-          onNavigateToExercises={() => onNavigateTo('exercises')}
-        />
-      )}
-
       {/* ── WEEKLY OVERVIEW ── */}
-      {dashboardConfig.weekSummary && (
-        <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
+      <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
           <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Calendar className="w-4 h-4 text-teal-400" />
@@ -906,33 +773,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* Week stats row */}
-          <div className={`grid grid-cols-3 gap-2 pt-1 ${lhm ? 'flex-row-reverse' : ''}`}>
+          <div className={`grid grid-cols-2 gap-2 pt-1 ${lhm ? 'flex-row-reverse' : ''}`}>
             {[
-              {
-                icon: <Flame className="w-4 h-4 text-amber-400" />,
-                value: stats.currentStreakDays,
-                label: 'dias streak',
-                highlight: stats.currentStreakDays >= 7,
-              },
               {
                 icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />,
                 value: `${completedThisWeek}/${totalActiveDays}`,
                 label: 'treinos',
-                highlight: false,
               },
               {
                 icon: <Clock className="w-4 h-4 text-teal-400" />,
                 value: fmtMinSec(stats.totalMinutes * 60),
                 label: 'tempo total',
-                highlight: false,
               },
             ].map((s, i) => (
               <div
                 key={i}
-                className={`flex flex-col items-center gap-0.5 p-2.5 rounded-2xl glass-card border ${s.highlight
-                    ? `border-amber-500/30 bg-amber-500/10 ${recordPulse && !noMotion ? 'animate-pulse' : ''}`
-                    : 'border-white/5'
-                  }`}
+                className="flex flex-col items-center gap-0.5 p-2.5 rounded-2xl glass-card border border-white/5"
               >
                 {s.icon}
                 <span
@@ -945,10 +801,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
         </div>
-      )}
 
       {/* ── NEXT WORKOUT PREVIEW ── */}
-      {dashboardConfig.activeProgram && nextActiveDay && (
+      {nextActiveDay && (
         <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
           <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
             <TrendingUp className="w-4 h-4 text-cyan-400" />
@@ -980,8 +835,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
 
       {/* ── ATALHO PARA POSTURA & MOBILIDADE ARTICULAR ── */}
-      {dashboardConfig.postureMobility && (
-        <div className="glass-card rounded-3xl border border-teal-500/20 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
+      <div className="glass-card rounded-3xl border border-teal-500/20 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
           <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Activity className="w-4 h-4 text-teal-400" />
@@ -1019,62 +873,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
         </div>
-      )}
 
-      {/* ── D13 & D14: PILARES & PROGRESSÃO TÉCNICA ── */}
-      {dashboardConfig.recentAchievements && (
-        <div className="grid grid-cols-2 gap-3" style={{ direction: 'ltr' }}>
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([30]);
-              setShowStrengthRadar(true);
-            }}
-            className="p-4 rounded-3xl glass-card border border-cyan-500/20 hover:border-cyan-500/40 bg-cyan-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98"
-          >
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
-              <Activity className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-400 block">
-                Radar Pentagonal
-              </span>
-              <p className="font-bold text-xs sm:text-sm text-slate-100 mt-0.5">
-                Avaliação de Força
-              </p>
-              <p className="text-[10px] text-slate-400 mt-1">
-                5 testes e gráfico SVG dos pilares
-              </p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([30]);
-              setShowSkillTree(true);
-            }}
-            className="p-4 rounded-3xl glass-card border border-purple-500/20 hover:border-purple-500/40 bg-purple-500/5 text-left flex flex-col justify-between space-y-3 transition active:scale-98"
-          >
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
-              <Sparkles className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-purple-400 block">
-                Evolução & Gamificação
-              </span>
-              <p className="font-bold text-xs sm:text-sm text-slate-100 mt-0.5">
-                Árvore de Skills & Conquistas
-              </p>
-              <p className="text-[10px] text-slate-400 mt-1">
-                8 categorias de skills, programas e desafios
-              </p>
-            </div>
-          </button>
-        </div>
-      )}
-
-      {/* ── SAFETY & CREF BIOMECHANICS BANNER ── */}
+      {/* ── GENERAL SAFETY GUIDANCE BANNER ── */}
       {onOpenSafeExecution && (
         <button
           type="button"
@@ -1094,7 +894,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Saúde & Biomecânica
               </span>
               <p className="font-bold text-xs sm:text-sm text-slate-100">
-                Guia de Execução Segura & Checklist CREF
+                Guia de orientações gerais (revisão pendente)
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 Regra de ouro da dor, móveis em casa e programas por público.
@@ -1106,7 +906,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
 
       {/* ── QUICK-START ROUTINES ── */}
-      {dashboardConfig.quickAccess && routines.length > 0 && (
+      {routines.length > 0 && (
         <div className="space-y-3" style={{ direction: 'ltr' }}>
           <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
@@ -1182,84 +982,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* ── FOOTER: HELP, FAQ & ANONYMOUS FEEDBACK (G4) ── */}
-      <div className="pt-2 pb-6 flex items-center justify-center gap-4 text-xs" style={{ direction: 'ltr' }}>
-        {onOpenFaq && (
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([20]);
-              onOpenFaq();
-            }}
-            className="text-slate-400 hover:text-emerald-400 font-bold flex items-center gap-1.5 transition active:scale-95"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>FAQ & Novidades</span>
-          </button>
-        )}
-
-        <span className="text-white/10">•</span>
-
-        {onOpenFeedback && (
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([20]);
-              onOpenFeedback();
-            }}
-            className="text-slate-400 hover:text-emerald-400 font-bold flex items-center gap-1.5 transition active:scale-95"
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Feedback & Erros</span>
-          </button>
-        )}
-      </div>
-      {/* D13, D14, D18: Modais Interativos */}
-      {showStrengthRadar && <StrengthRadarModal onClose={() => setShowStrengthRadar(false)} />}
-      {showSkillTree && (
-        <ProgressionHubModal
-          isOpen={showSkillTree}
-          onClose={() => setShowSkillTree(false)}
-          stats={stats}
-          history={history}
-          personalRecords={getPersonalRecords()}
-          onStartRoutine={onStartRoutine}
-          onOpenExerciseDetails={() => {
-            setShowSkillTree(false);
-            onNavigateTo('exercises');
-          }}
-        />
-      )}
       {showInstallGuide && <InstallGuideModal onClose={() => setShowInstallGuide(false)} />}
-      {showStyleComparison && (
-        <StyleComparisonGalleryModal
-          isOpen={showStyleComparison}
-          onClose={() => setShowStyleComparison(false)}
-        />
-      )}
       {showBackupRestoreModal && (
         <BackupRestoreModal
           isOpen={showBackupRestoreModal}
           onClose={() => setShowBackupRestoreModal(false)}
         />
       )}
-      <DashboardCustomizerModal
-        isOpen={showCustomizerModal}
-        onClose={() => setShowCustomizerModal(false)}
-        config={dashboardConfig}
-        onChange={setDashboardConfig}
-      />
-      {/* Fase 2: Perfil do Praticante & Gerador Inteligente */}
-      <TrainingProfileModal
-        isOpen={showProfileModal}
-        onClose={() => setShowProfileModal(false)}
-      />
-      <WorkoutGeneratorModal
-        isOpen={showGeneratorModal}
-        onClose={() => setShowGeneratorModal(false)}
-        onStartRoutine={onStartRoutine}
-        history={history}
-      />
+
+
     </div>
   );
 };

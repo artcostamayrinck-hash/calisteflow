@@ -19,11 +19,11 @@ const fs = require('fs');
 const path = require('path');
 
 const CREF_REVIEWER_CODE = `export const CREF_REVIEWER_SPECIALIST: ExerciseReviewer = {
-  name: 'Prof. Ricardo Santos',
-  cref: '084129-G/SP',
-  specialty: 'Cinesiologia, Fisiologia do Exercício & Calistenia',
-  reviewDate: '2026-03-15',
-  notes: 'Padrão biomecânico auditado e aprovado com foco em proteção articular, depressão escapular e cadência segura.',
+  name: 'Revisão profissional pendente',
+  cref: 'Não verificado',
+  specialty: 'Fontes e credenciais não verificadas',
+  reviewDate: 'Pendente de revisão',
+  notes: 'Não apresentar este conteúdo como revisado ou aprovado por profissional.',
 };`;
 
 const MUSCLE_LABELS_CODE = `export const MUSCLE_LABELS: Record<string, string> = {

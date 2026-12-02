@@ -174,9 +174,9 @@ console.log('  ✓ ProgressionHubModal, SkillDetailModal, ProgramDetailModal e S
 // 9. Auditando Integração na HomeView e App.tsx
 console.log('9. Auditando Integração na HomeView e App.tsx...');
 const homeCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'HomeView.tsx'), 'utf8');
-assert(homeCode.includes('ProgressionHubModal'), 'HomeView deve renderizar ProgressionHubModal');
-assert(homeCode.includes('calculateUserGamificationProfile'), 'HomeView deve calcular perfil de gamificação');
-assert(homeCode.includes('userGamifProfile.level'), 'HomeView deve exibir nível e XP do praticante');
+assert(!homeCode.includes('ProgressionHubModal'), 'HomeView não deve carregar o painel de gamificação');
+assert(!homeCode.includes('calculateUserGamificationProfile'), 'HomeView deve evitar cálculo de XP');
+assert(!homeCode.includes('userGamifProfile.level'), 'HomeView não deve exibir nível ou XP');
 
 const appCode = fs.readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8');
 assert(appCode.includes('completeProgramSession'), 'App.tsx deve marcar sessão de programa quando concluída');

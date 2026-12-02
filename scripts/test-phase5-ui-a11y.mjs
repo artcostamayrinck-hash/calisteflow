@@ -43,6 +43,25 @@ assert(cssCode.includes(':focus-visible'), 'CSS deve conter regras universais de
 assert(cssCode.includes('prefers-reduced-motion'), 'CSS deve conter overrides para prefers-reduced-motion');
 console.log('  ✓ Sistema de 4 temas e regras de acessibilidade WCAG/motion validados.\n');
 
+// 2.1. Verificar semântica e contenção de foco do guia de segurança
+console.log('2.1. Auditando o diálogo de orientações de segurança...');
+const safetyCode = fs.readFileSync(path.join(root, 'src', 'components', 'safety', 'SafeExecutionModal.tsx'), 'utf8');
+const disclaimerCode = fs.readFileSync(path.join(root, 'src', 'components', 'safety', 'HealthDisclaimerModal.tsx'), 'utf8');
+const focusTrapCode = fs.readFileSync(path.join(root, 'src', 'utils', 'useFocusTrap.ts'), 'utf8');
+const reviewerCode = fs.readFileSync(path.join(root, 'src', 'data', 'exercises', 'reviewer.ts'), 'utf8');
+const plannerCode = fs.readFileSync(path.join(root, 'src', 'components', 'planner', 'WeeklyPlannerView.tsx'), 'utf8');
+const settingsCode = fs.readFileSync(path.join(root, 'src', 'utils', 'appSettings.ts'), 'utf8');
+assert(safetyCode.includes('role="dialog"') && disclaimerCode.includes('role="dialog"'), 'Avisos de segurança devem ser diálogos semânticos');
+assert(safetyCode.includes('aria-modal="true"') && disclaimerCode.includes('aria-modal="true"'), 'Os diálogos devem ser anunciados como modais');
+assert(focusTrapCode.includes('focusable[0].focus()'), 'A navegação por Tab deve permanecer dentro do diálogo');
+assert(focusTrapCode.includes('focusable[focusable.length - 1].focus()'), 'A navegação reversa deve permanecer dentro do diálogo');
+assert(safetyCode.includes('revisão profissional pendente'), 'O guia deve informar que aguarda revisão profissional');
+assert(!safetyCode.includes('CREF 084129-G/SP'), 'O guia não deve exibir uma credencial CREF não validada');
+assert(!reviewerCode.includes('Prof. Ricardo Santos') && !reviewerCode.includes('084129-G/SP'), 'O catálogo não deve alegar credenciais não verificadas');
+assert(settingsCode.includes("weekStartsOn: 'monday'"), 'A semana deve ter um padrão local configurado');
+assert(plannerCode.includes('orderedPlanDays.map'), 'A preferência de início da semana deve ordenar o planejador');
+console.log('  ✓ Semântica, contenção de foco e estado de revisão pendente validados.\n');
+
 // 3. Verificar Audio Coach (Web Speech Synthesis)
 console.log('3. Auditando Audio Coach (SpeechVoiceService)...');
 const speechCode = fs.readFileSync(path.join(root, 'src', 'utils', 'speechVoice.ts'), 'utf8');
@@ -54,19 +73,15 @@ assert(speechCode.includes('setSpeed'), 'setSpeed deve existir em SpeechVoiceSer
 assert(speechCode.includes('toggleVoice'), 'toggleVoice deve existir em SpeechVoiceService');
 console.log('  ✓ Métodos de instrução mãos livres, velocidade e repetição do Audio Coach validados.\n');
 
-// 4. Verificar Dashboard Personalizável
-console.log('4. Auditando Dashboard Personalizável e Módulos da HomeView...');
-const customizerCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'DashboardCustomizerModal.tsx'), 'utf8');
-assert(customizerCode.includes('calistheflow_dashboard_modules_v1'), 'Dashboard deve persistir configuração no localStorage');
-assert(customizerCode.includes('resumeBanner'), 'Módulo resumeBanner deve existir');
-assert(customizerCode.includes('postureMobility'), 'Módulo postureMobility deve existir');
-
+// 4. Verificar HomeView simplificada
+console.log('4. Auditando HomeView pessoal e módulos essenciais...');
 const homeCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'HomeView.tsx'), 'utf8');
-assert(homeCode.includes('DashboardCustomizerModal'), 'HomeView deve renderizar DashboardCustomizerModal');
+assert(!homeCode.includes('DashboardCustomizerModal'), 'HomeView não deve carregar personalização de módulos');
 assert(homeCode.includes('ThemeSelector'), 'HomeView deve renderizar ThemeSelector');
-assert(homeCode.includes('dashboardConfig.resumeBanner'), 'HomeView deve condicionar resumeBanner');
-assert(homeCode.includes('dashboardConfig.postureMobility'), 'HomeView deve condicionar postureMobility');
-console.log('  ✓ Módulos, persistência e atalho de Postura & Mobilidade validados na HomeView.\n');
+assert(homeCode.includes('Treino em Andamento'), 'HomeView deve manter o aviso para retomar o treino');
+assert(homeCode.includes('Semana Atual'), 'HomeView deve manter o resumo semanal');
+assert(homeCode.includes('Postura & Mobilidade'), 'HomeView deve manter os atalhos de mobilidade');
+console.log('  ✓ Preferências visuais e atalhos essenciais validados na HomeView simplificada.\n');
 
 // 5. Verificar WorkoutPlayer com Fullscreen e Audio Coach
 console.log('5. Auditando Experiência do Modo de Treino (WorkoutPlayer)...');

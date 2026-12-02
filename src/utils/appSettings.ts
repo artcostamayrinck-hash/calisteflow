@@ -14,11 +14,13 @@ export interface AppSettings {
   outdoorMode: boolean; // Modo de alto contraste para visibilidade sob luz solar direta
   defaultRestSeconds: number; // Tempo de descanso padrão configurável em segundos
   soundEnabled: boolean;
+  hapticsEnabled: boolean;
   soundVolume: number; // 0.0 to 1.0
   soundTimbre: 'padrao' | 'suave' | 'apito';
   wakeLockEnabled: boolean;
   theme: 'dark' | 'light' | 'auto' | 'high-contrast';
   voiceEnabled: boolean;
+  weekStartsOn: 'sunday' | 'monday';
   avatar: AvatarSettings;
 }
 
@@ -33,11 +35,13 @@ const DEFAULTS: AppSettings = {
   outdoorMode: false,
   defaultRestSeconds: 60,
   soundEnabled: true,
+  hapticsEnabled: true,
   soundVolume: 0.8,
   soundTimbre: 'padrao',
   wakeLockEnabled: true,
   theme: 'dark',
   voiceEnabled: false,
+  weekStartsOn: 'monday',
   avatar: { ...DEFAULT_AVATAR_SETTINGS },
 };
 
@@ -82,7 +86,7 @@ if (typeof window !== 'undefined') {
         }
       });
     }
-  } catch (e) {
+  } catch {
     // ignore
   }
 }

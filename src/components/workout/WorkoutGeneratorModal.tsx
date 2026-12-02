@@ -334,11 +334,11 @@ export const WorkoutGeneratorModal: React.FC<WorkoutGeneratorModalProps> = ({
               </div>
             </div>
 
-            {/* Disclaimer Ético de Prescrição CREF */}
+            {/* Disclaimer de orientação geral */}
             <div className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-[11px] text-slate-300 leading-relaxed flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Aviso de Saúde & CREF:</strong> O algoritmo de prescrição do CalisteFlow segue diretrizes de biomecânica e periodização calistênica, porém não substitui a anamnese e orientação presencial de um profissional de Educação Física habilitado.
+                <strong>Orientação geral:</strong> as sugestões consideram seu perfil e histórico, mas não são uma avaliação individual nem substituem orientação de um profissional qualificado.
               </span>
             </div>
 
