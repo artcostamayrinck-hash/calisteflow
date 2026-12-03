@@ -6,6 +6,8 @@
 
 import type { Exercise } from '../../../types';
 import { getExerciseById, EXERCISES_DATABASE } from '../../../data/exercisesData';
+import type { CameraAngle } from './types';
+import { getReferenceExerciseDef, getProjectedPoseJoints, G } from './referenceEngine';
 
 export interface BiomechanicalPhaseKeyframe {
   fase: 1 | 2 | 3;
@@ -444,12 +446,12 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
     }
   }
 
-  // Mapeamento de ativação muscular dinâmico com realce #00FF66
+  // Mapeamento de ativação muscular dinâmico (Verde principal e Azul secundário)
   const primaryActivations: BiomechanicalMuscleActivation[] = exercise.primaryMuscles.map(m => ({
     musculo: m,
     segmento: getMuscleSegment(m),
     intensidade: 1.0,
-    corDestaque: '#00FF66',
+    corDestaque: '#10B981',
     papel: 'Agonista primário de contração concêntrica ou isometria',
   }));
 
@@ -457,7 +459,7 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
     musculo: m,
     segmento: getMuscleSegment(m),
     intensidade: 0.75,
-    corDestaque: '#00FF66',
+    corDestaque: '#38BDF8',
     papel: 'Sinergista ou estabilizador postural secundário',
   }));
 
@@ -485,7 +487,7 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
       cores: {
         figuraBase: '#1E293B',
         contornoArticular: '#38BDF8',
-        destaqueAtivacao: '#00FF66',
+        destaqueAtivacao: '#10B981',
         pontoApoioFixo: '#94A3B8',
       },
       tracoEspessuraPx: 2.5,
@@ -509,6 +511,101 @@ export function generateBiomechanicalAnalysis(exerciseOrId: Exercise | string): 
         riscoLesao: 'Impacto articular de alta desaceleração.',
       },
     ],
+  };
+}
+
+export interface LiveJointAngles {
+  shoulder: number;
+  elbow: number;
+  hip: number;
+  knee: number;
+  torsoTilt: number;
+}
+
+export interface LiveBiomechanicalTelemetry {
+  angles: LiveJointAngles;
+  alignmentStatus: 'aligned' | 'warning';
+  alignmentMessage: string;
+  flagJoints: {
+    shoulder: 'ok' | 'warn';
+    elbow: 'ok' | 'warn';
+    hip: 'ok' | 'warn';
+    knee: 'ok' | 'warn';
+  };
+}
+
+function angleBetween(a: { x: number; y: number }, v: { x: number; y: number }, b: { x: number; y: number }): number {
+  const v1x = a.x - v.x;
+  const v1y = a.y - v.y;
+  const v2x = b.x - v.x;
+  const v2y = b.y - v.y;
+  const m1 = Math.hypot(v1x, v1y) || 1;
+  const m2 = Math.hypot(v2x, v2y) || 1;
+  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
+  return Math.round((Math.acos(cos) * 180) / Math.PI);
+}
+
+/**
+ * Calcula ângulos reais e análise de alinhamento postural diretamente do esqueleto ativo.
+ */
+export function computeLiveBiomechanicalTelemetry(
+  exerciseId: string,
+  u: number,
+  camera: CameraAngle = 'lateral',
+  deviatePosture = false
+): LiveBiomechanicalTelemetry {
+  const exDef = getReferenceExerciseDef(exerciseId);
+  const j = getProjectedPoseJoints(exDef, u, camera, deviatePosture);
+
+  const shoulder = angleBetween(j.H, j.S, j.E);
+  const elbow = angleBetween(j.S, j.E, j.W);
+  const hip = angleBetween(j.S, j.H, j.K);
+  const knee = angleBetween(j.H, j.K, j.A);
+  const torsoTilt = Math.round(
+    Math.abs((Math.atan2(j.H.y - j.S.y, j.H.x - j.S.x) * 180) / Math.PI)
+  );
+
+  const flags: LiveBiomechanicalTelemetry['flagJoints'] = {
+    shoulder: 'ok',
+    elbow: 'ok',
+    hip: 'ok',
+    knee: 'ok',
+  };
+  let alignmentStatus: 'aligned' | 'warning' = 'aligned';
+  let alignmentMessage = 'Alinhamento articular seguro dentro da amplitude funcional.';
+
+  if (deviatePosture) {
+    alignmentStatus = 'warning';
+    if (['push', 'plank', 'planche_skill', 'front_lever_skill', 'ab_wheel'].includes(exDef.model)) {
+      flags.hip = 'warn';
+      flags.shoulder = 'warn';
+      alignmentMessage = 'Posição inadequada: queda lombar/pélvica aumentando cisalhamento vertebral.';
+    } else if (['squat', 'deep_squat_hold', 'lunge', 'bulgarian', 'pistol'].includes(exDef.model)) {
+      flags.knee = 'warn';
+      flags.hip = 'warn';
+      alignmentMessage = 'Posição inadequada: tronco inclinado em excesso e avanço excessivo dos joelhos.';
+    } else {
+      flags.shoulder = 'warn';
+      flags.hip = 'warn';
+      alignmentMessage = 'Posição inadequada: perda de depressão escapular e compensação pélvica.';
+    }
+  } else {
+    if (elbow < 32 && ['push', 'dip', 'handstand', 'planche_skill'].includes(exDef.model)) {
+      flags.elbow = 'warn';
+      alignmentStatus = 'warning';
+      alignmentMessage = 'Atenção: flexão muito fechada no cotovelo sob carga.';
+    } else if (knee < 36 && j.K.y > G - 22 && ['squat', 'lunge', 'bulgarian'].includes(exDef.model)) {
+      flags.knee = 'warn';
+      alignmentStatus = 'warning';
+      alignmentMessage = 'Atenção: amplitude profunda exigindo controle rígido de tornozelo e patela.';
+    }
+  }
+
+  return {
+    angles: { shoulder, elbow, hip, knee, torsoTilt },
+    alignmentStatus,
+    alignmentMessage,
+    flagJoints: flags,
   };
 }
 

@@ -5,8 +5,9 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import type { CameraAngle, VisualMode } from './types';
 import { BASE_EXERCISES } from '../../../data/exercisesData';
-import { ExerciseFigure } from './ExerciseFigure';
+import { ReferenceFigure } from './ReferenceFigure';
 import { getAnimationDefForExercise } from './poseDatabase';
 import {
   Search,
@@ -47,6 +48,8 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
   const [globalPaused, setGlobalPaused] = useState<boolean>(false);
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [scrubberFrame, setScrubberFrame] = useState<number | null>(null);
+  const [cameraAngle, setCameraAngle] = useState<CameraAngle>('lateral');
+  const [visualMode, setVisualMode] = useState<VisualMode>('muscular');
 
   // Mapeia todos os 208 exercícios com suas definições de animação
   const exercisesWithDef = useMemo(() => {
@@ -142,6 +145,37 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
               {playbackRate === 0.5 ? '0.5x Lento' : '1.0x Normal'}
             </button>
 
+            {/* Modos Visuais e Perspectiva Globais */}
+            <div className="flex items-center bg-white/[0.06] rounded-xl p-0.5 border border-white/10 text-[11px] font-bold">
+              {(['normal', 'muscular', 'biomechanical'] as const).map(vm => (
+                <button
+                  key={vm}
+                  type="button"
+                  onClick={() => setVisualMode(vm)}
+                  className={`px-2 py-1 rounded-lg transition ${
+                    visualMode === vm ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'
+                  }`}
+                >
+                  {vm === 'normal' ? 'Normal' : vm === 'muscular' ? 'Muscular' : 'Biomecânico'}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center bg-white/[0.06] rounded-xl p-0.5 border border-white/10 text-[11px] font-bold">
+              {(['front', 'lateral', 'back'] as const).map(cam => (
+                <button
+                  key={cam}
+                  type="button"
+                  onClick={() => setCameraAngle(cam)}
+                  className={`px-2 py-1 rounded-lg transition ${
+                    cameraAngle === cam ? 'bg-sky-400 text-slate-950 font-black' : 'text-slate-400'
+                  }`}
+                >
+                  {cam === 'front' ? 'Frontal' : cam === 'lateral' ? 'Lateral' : 'Posterior'}
+                </button>
+              ))}
+            </div>
+
             {/* Congelar em Quadros-Chave */}
             <div className="flex items-center bg-white/[0.06] rounded-xl p-0.5 border border-white/10 text-[11px] font-bold">
               <button
@@ -221,14 +255,17 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
                 </span>
               </div>
 
-              {/* Renderizador Vetorial da Figura */}
+              {/* Renderizador Vetorial Unificado */}
               <div className="w-full rounded-2xl overflow-hidden border border-white/10 bg-slate-950">
-                <ExerciseFigure
-                  animationDef={animDef}
+                <ReferenceFigure
+                  exerciseId={exercise.id}
                   isPaused={globalPaused}
                   playbackRate={playbackRate}
                   staticFrame={scrubberFrame ?? undefined}
-                  showControls={true}
+                  cameraAngle={cameraAngle}
+                  visualMode={visualMode}
+                  showGuides={visualMode === 'biomechanical'}
+                  showMotionArrows={visualMode === 'biomechanical'}
                   className="w-full h-auto"
                 />
               </div>
@@ -236,8 +273,8 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
               {/* Legenda Muscular Textual */}
               <div className="text-[11px] space-y-1 text-slate-300 pt-1 border-t border-white/5 mt-auto">
                 <div className="flex items-center justify-between">
-                  <span className="text-teal-300 font-bold flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-teal-400" /> Alvo:
+                  <span className="text-emerald-300 font-bold flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" /> Principal:
                   </span>
                   <span className="font-semibold text-slate-200 truncate max-w-[170px]">
                     {exercise.primaryMuscles.join(', ')}
@@ -245,8 +282,8 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
                 </div>
                 {exercise.secondaryMuscles.length > 0 && (
                   <div className="flex items-center justify-between text-slate-400">
-                    <span className="text-amber-300 font-semibold flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-amber-400" /> Secundário:
+                    <span className="text-sky-300 font-semibold flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-sky-400" /> Secundário:
                     </span>
                     <span className="truncate max-w-[170px]">{exercise.secondaryMuscles.join(', ')}</span>
                   </div>

@@ -8,6 +8,7 @@ import { speechVoice } from '../../utils/speechVoice';
 import { ExercisePostureVisual } from '../visuals/ExercisePostureVisual';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { MuscleMap } from '../visuals/MuscleMap';
+import { MuscleInspectorModal } from '../visuals/figure/MuscleInspectorModal';
 import { CadenceMetronome } from './CadenceMetronome';
 import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
@@ -144,6 +145,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Posture modal drawer
   const [showPostureDrawer, setShowPostureDrawer] = useState<boolean>(false);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
 
   // Escada rápida de progressões e regressões
   const [showProgressionDrawer, setShowProgressionDrawer] = useState<boolean>(false);
@@ -2079,6 +2081,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <MuscleMap
                 primaryMuscles={currentExerciseData.primaryMuscles}
                 secondaryMuscles={currentExerciseData.secondaryMuscles}
+                onSelectMuscle={muscle => {
+                  soundManager.triggerHaptic([20]);
+                  setInspectedMuscle(muscle);
+                }}
                 size="sm"
               />
               {currentExerciseData.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
@@ -2296,6 +2302,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           </div>
         </div>
       )}
+
+      {/* Inspetor Anatômico Muscular no Treino */}
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={currentExerciseData}
+        onSelectMuscle={setInspectedMuscle}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </div>
   );
 };

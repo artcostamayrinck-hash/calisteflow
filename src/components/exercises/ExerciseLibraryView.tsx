@@ -7,6 +7,7 @@ import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { ExerciseGalleryModal } from '../visuals/figure/ExerciseGalleryModal';
 import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
 import { BiomechanicsInspectorModal } from '../visuals/figure/BiomechanicsInspectorModal';
+import { MuscleInspectorModal } from '../visuals/figure/MuscleInspectorModal';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
@@ -275,6 +276,7 @@ export const ExerciseLibraryView = ({
   const [showInteractiveMap, setShowInteractiveMap] = useState<boolean>(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [showBiomechanicsModal, setShowBiomechanicsModal] = useState<boolean>(false);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
 
   const handleToggleFavorite = (e: React.MouseEvent, exerciseId: string) => {
     e.stopPropagation();
@@ -876,10 +878,22 @@ export const ExerciseLibraryView = ({
               setShowStyleGallery(true);
             }}
             className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/30 hover:brightness-110 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
-            title="Comparar os 5 Estilos de Figura e Personalizar Avatar"
+            title="Comparar o Modelo Anatômico nos 3 modos visuais e personalizar avatar"
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             <span>Estilos & Avatar</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.triggerHaptic([30]);
+              setInspectedMuscle(selectedMuscles[0] || 'peito');
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500/20 to-sky-500/20 text-emerald-300 border border-emerald-500/30 hover:brightness-110 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
+            title="Abrir inspetor anatômico interativo e função dos músculos na calistenia"
+          >
+            <Activity className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Atlas Muscular</span>
           </button>
         </div>
 
@@ -1116,18 +1130,30 @@ export const ExerciseLibraryView = ({
         {/* Mapa Muscular Interativo */}
         {showInteractiveMap && (
           <div className="glass-panel border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl animate-in fade-in slide-in-from-top-3 duration-200">
-            <div className="flex items-center justify-between mb-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
               <span className="text-xs font-black uppercase tracking-wider text-slate-300">
                 Toque no músculo para filtrar exercícios alvo:
               </span>
-              {selectedMuscles.length > 0 && (
+              <div className="flex items-center gap-3">
                 <button
-                  onClick={() => setSelectedMuscles([])}
-                  className="text-xs text-emerald-400 hover:underline font-bold"
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([20]);
+                    setInspectedMuscle(selectedMuscles[0] || 'peito');
+                  }}
+                  className="text-xs font-bold text-sky-300 hover:underline flex items-center gap-1"
                 >
-                  Limpar seleção ({selectedMuscles.length})
+                  <Activity className="w-3.5 h-3.5" /> Inspecionar anatomia
                 </button>
-              )}
+                {selectedMuscles.length > 0 && (
+                  <button
+                    onClick={() => setSelectedMuscles([])}
+                    className="text-xs text-emerald-400 hover:underline font-bold"
+                  >
+                    Limpar seleção ({selectedMuscles.length})
+                  </button>
+                )}
+              </div>
             </div>
             <MuscleMap
               selectedMuscles={selectedMuscles}
@@ -1386,10 +1412,10 @@ export const ExerciseLibraryView = ({
                   soundManager.triggerHaptic([25]);
                   setShowBiomechanicsModal(true);
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 bg-[#00FF66]/15 border border-[#00FF66]/40 text-[#00FF66] hover:bg-[#00FF66]/25 shadow-sm active:scale-95"
-                title="Abrir análise técnica de biomecânica, keyframes e ativação muscular"
+                className="px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 shadow-sm active:scale-95"
+                title="Abrir análise técnica de biomecânica, ângulos articulares e ativação muscular"
               >
-                <Compass className="w-3.5 h-3.5" /> 📐 Biomecânica
+                <Compass className="w-3.5 h-3.5" /> Biomecânica
               </button>
             </div>
 
@@ -1741,6 +1767,18 @@ export const ExerciseLibraryView = ({
           onClose={() => setShowBiomechanicsModal(false)}
         />
       )}
+
+      {/* Inspetor Anatômico Muscular */}
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={selectedExercise ?? undefined}
+        onSelectMuscle={setInspectedMuscle}
+        onSelectExercise={id => {
+          setInspectedMuscle(null);
+          handleNavigateToExerciseId(id, 'como_fazer');
+        }}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </div>
   );
 };

@@ -32,12 +32,12 @@ export const MuscleMap = ({
       return '#f59e0b'; // Amber for currently selected
     }
     if (primaryMuscles.includes(muscle)) {
-      return '#10b981'; // Primary: Vibrant Emerald
+      return '#10b981'; // Primary: Verde principal
     }
     if (secondaryMuscles.includes(muscle)) {
-      return '#06b6d4'; // Secondary: Bright Cyan
+      return '#38bdf8'; // Secondary: Azul secundário
     }
-    return '#334155'; // Inactive: Dark slate
+    return '#475569'; // Neutral slate for inactive muscles
   };
 
   const getMuscleOpacity = (muscle: MuscleGroup) => {
@@ -306,11 +306,11 @@ export const MuscleMap = ({
       <div className="w-full mt-3.5 flex flex-wrap items-center justify-center gap-3 text-xs">
         <div className="flex items-center gap-1.5 glass-card px-3 py-1 rounded-full border border-emerald-500/30">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 glow-emerald" />
-          <span className="text-emerald-300 font-bold text-[11px]">Primário (Alvo)</span>
+          <span className="text-emerald-300 font-bold text-[11px]">Principal (Verde)</span>
         </div>
-        <div className="flex items-center gap-1.5 glass-card px-3 py-1 rounded-full border border-cyan-500/30">
-          <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 glow-cyan" />
-          <span className="text-cyan-300 font-bold text-[11px]">Secundário (Sinergista)</span>
+        <div className="flex items-center gap-1.5 glass-card px-3 py-1 rounded-full border border-sky-400/30">
+          <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+          <span className="text-sky-300 font-bold text-[11px]">Secundário (Azul)</span>
         </div>
       </div>
 
@@ -318,22 +318,30 @@ export const MuscleMap = ({
       {(primaryMuscles.length > 0 || secondaryMuscles.length > 0) && (
         <div className="w-full mt-3 flex flex-wrap justify-center gap-1.5">
           {primaryMuscles.map(m => (
-            <span
+            <button
+              type="button"
               key={`p-${m}`}
               onClick={() => handleMuscleClick(m)}
-              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default shadow-sm glow-emerald"
+              disabled={!isInteractive}
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-sm glow-emerald transition ${
+                isInteractive ? 'cursor-pointer hover:bg-emerald-500/25 active:scale-95' : 'cursor-default'
+              }`}
             >
               {MUSCLE_LABELS[m] || m}
-            </span>
+            </button>
           ))}
           {secondaryMuscles.map(m => (
-            <span
+            <button
+              type="button"
               key={`s-${m}`}
               onClick={() => handleMuscleClick(m)}
-              className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 cursor-default shadow-sm glow-cyan"
+              disabled={!isInteractive}
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 shadow-sm transition ${
+                isInteractive ? 'cursor-pointer hover:bg-sky-500/25 active:scale-95' : 'cursor-default'
+              }`}
             >
               {MUSCLE_LABELS[m] || m}
-            </span>
+            </button>
           ))}
         </div>
       )}

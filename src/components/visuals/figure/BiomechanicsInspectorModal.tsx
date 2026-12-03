@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
-import type { Exercise } from '../../../types';
-import type { FigureStyle } from './types';
-import { generateBiomechanicalAnalysis, type BiomechanicalAnalysisData } from './biomechanicsEngine';
-import { ExerciseFigure } from './ExerciseFigure';
+import React, { useState, useMemo } from 'react';
+import type { Exercise, MuscleGroup } from '../../../types';
+import type { CameraAngle, VisualMode } from './types';
+import {
+  generateBiomechanicalAnalysis,
+  computeLiveBiomechanicalTelemetry,
+  type BiomechanicalAnalysisData,
+} from './biomechanicsEngine';
+import { ReferenceFigure } from './ReferenceFigure';
+import { FigureControlsBar } from './FigureControlsBar';
+import { MuscleInspectorModal } from './MuscleInspectorModal';
 import { getAnimationDefForExercise } from './poseDatabase';
 import { soundManager } from '../../../utils/audio';
 import {
@@ -26,14 +32,33 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
   isOpen,
   onClose,
 }) => {
-  const [selectedPhase, setSelectedPhase] = useState<1 | 2 | 3>(2); // Default to peak phase
-  const [selectedStyle, setSelectedStyle] = useState<FigureStyle>('silhouette');
+  const [selectedPhase, setSelectedPhase] = useState<1 | 2 | 3>(2);
+  const [visualMode, setVisualMode] = useState<VisualMode>('biomechanical');
+  const [cameraAngle, setCameraAngle] = useState<CameraAngle>('lateral');
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
+  const [manualFrame, setManualFrame] = useState<number | null>(0.5);
+  const [liveProgress, setLiveProgress] = useState<number>(0.5);
+  const [deviatePosture, setDeviatePosture] = useState<boolean>(false);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
-  if (!isOpen) return null;
+  const analysis: BiomechanicalAnalysisData = useMemo(
+    () => generateBiomechanicalAnalysis(exercise),
+    [exercise]
+  );
+  const animDef = useMemo(
+    () => getAnimationDefForExercise(exercise.id, exercise.name),
+    [exercise.id, exercise.name]
+  );
 
-  const analysis: BiomechanicalAnalysisData = generateBiomechanicalAnalysis(exercise);
-  const animDef = getAnimationDefForExercise(exercise.id, exercise.name);
+  const activeU = manualFrame ?? liveProgress;
+  const telemetry = useMemo(
+    () => computeLiveBiomechanicalTelemetry(exercise.id, activeU, cameraAngle, deviatePosture),
+    [exercise.id, activeU, cameraAngle, deviatePosture]
+  );
+
+  if (!isOpen) return null;
 
   const activeKeyframe =
     selectedPhase === 1
@@ -41,6 +66,21 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
       : selectedPhase === 2
       ? analysis.keyframes.fase2_pico
       : analysis.keyframes.fase3_retorno;
+
+  const handleTogglePlay = () => {
+    setIsPlaying(prev => {
+      const next = !prev;
+      if (next) setManualFrame(null);
+      return next;
+    });
+  };
+
+  const handleScrub = (u: number) => {
+    const clamped = Math.max(0, Math.min(1, u));
+    setIsPlaying(false);
+    setManualFrame(clamped);
+    setLiveProgress(clamped);
+  };
 
   const handleCopyJSON = () => {
     soundManager.triggerHaptic([30]);
@@ -102,50 +142,72 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
 
         {/* Conteúdo Rolável */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
-          {/* Palco Visual Biomecânico com Poses Interativas */}
+          {/* Palco Visual Biomecânico Unificado com Poses e Controles */}
           <div className="rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 shadow-xl relative">
-            <div className="w-full aspect-[16/10] sm:aspect-[16/9] flex items-center justify-center">
-              <ExerciseFigure
-                animationDef={animDef}
-                isPaused={true}
-                staticFrame={activeKeyframe.normalizedTime}
-                style={selectedStyle}
-                showControls={false}
+            <div className="w-full aspect-[16/10] sm:aspect-[16/9] flex items-center justify-center relative">
+              <ReferenceFigure
+                exerciseId={exercise.id}
+                isPaused={!isPlaying || manualFrame !== null}
+                playbackRate={playbackRate}
+                staticFrame={manualFrame ?? undefined}
+                cameraAngle={cameraAngle}
+                visualMode={visualMode}
+                showGuides={visualMode === 'biomechanical'}
+                showMotionArrows={visualMode === 'biomechanical'}
+                selectedMuscle={inspectedMuscle}
+                onSelectMuscle={m => {
+                  setVisualMode('muscular');
+                  setInspectedMuscle(m);
+                }}
+                deviatePosture={visualMode === 'biomechanical' && deviatePosture}
+                onFrameChange={setLiveProgress}
+                onTogglePlay={handleTogglePlay}
                 className="w-full h-full"
               />
+              <span
+                className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur-md ${
+                  telemetry.alignmentStatus === 'warning'
+                    ? 'bg-amber-950/85 border-amber-500/50 text-amber-300'
+                    : 'bg-emerald-950/85 border-emerald-500/40 text-emerald-300'
+                }`}
+              >
+                {telemetry.alignmentStatus === 'warning' ? '⚠ Desvio Detectado' : '✓ Alinhamento Seguro'}
+              </span>
             </div>
 
-            {/* Controles de Estilo Visual Sobrepostos */}
-            <div className="absolute top-2.5 right-2.5 flex items-center gap-1 bg-slate-950/80 backdrop-blur-md border border-white/10 p-1 rounded-xl">
-              {(
-                [
-                  { id: 'anatomical', label: 'Anatômico' },
-                  { id: 'mannequin', label: 'Manequim' },
-                  { id: 'silhouette', label: 'Silhueta' },
-                ] as { id: FigureStyle; label: string }[]
-              ).map(st => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setSelectedStyle(st.id)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
-                    selectedStyle === st.id
-                      ? 'bg-cyan-500 text-slate-950 font-black'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
+            <FigureControlsBar
+              isPlaying={isPlaying && manualFrame === null}
+              onTogglePlay={handleTogglePlay}
+              onRestart={() => {
+                setSelectedPhase(1);
+                setManualFrame(0);
+                setLiveProgress(0);
+                setIsPlaying(true);
+                setManualFrame(null);
+              }}
+              playbackRate={playbackRate}
+              onChangePlaybackRate={setPlaybackRate}
+              progress={activeU}
+              onScrub={handleScrub}
+              onStepFrame={d => handleScrub(activeU + d)}
+              cameraAngle={cameraAngle}
+              onChangeCamera={setCameraAngle}
+              visualMode={visualMode}
+              onChangeVisualMode={m => {
+                setVisualMode(m);
+                if (m !== 'biomechanical') setDeviatePosture(false);
+              }}
+              deviatePosture={deviatePosture}
+              onToggleDeviatePosture={() => setDeviatePosture(prev => !prev)}
+            />
 
             {/* Seletor de Fases / Keyframes */}
             <div className="p-2.5 bg-slate-950/90 border-t border-white/10 flex items-center justify-between gap-1.5 overflow-x-auto">
               {(
                 [
-                  { fase: 1, label: '1. Setup / Preparação', desc: 't = 0.0' },
-                  { fase: 2, label: '2. Pico / Torque Máximo', desc: 't = 0.5' },
-                  { fase: 3, label: '3. Retorno / Excêntrica', desc: 't = 1.0' },
+                  { fase: 1, label: '1. Setup / Preparação', desc: 'u = 0.0', u: 0.0 },
+                  { fase: 2, label: '2. Pico / Torque Máximo', desc: 'u = 1.0', u: 1.0 },
+                  { fase: 3, label: '3. Retorno / Controle', desc: 'u = 0.5', u: 0.5 },
                 ] as const
               ).map(item => (
                 <button
@@ -154,6 +216,7 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
                   onClick={() => {
                     soundManager.triggerHaptic([20]);
                     setSelectedPhase(item.fase);
+                    handleScrub(item.u);
                   }}
                   className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl text-left transition active:scale-95 border ${
                     selectedPhase === item.fase
@@ -184,41 +247,53 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
               {activeKeyframe.instrucaoCurta}
             </p>
 
-            {/* Grade de Ângulos Articulares Medidos */}
+            {/* Grade de Ângulos Articulares Medidos ao Vivo do Esqueleto */}
             <div className="grid grid-cols-5 gap-2 pt-1 text-center">
-              <div className="p-2 rounded-xl bg-slate-950/60 border border-white/5">
-                <span className="text-xs font-black text-cyan-300 font-mono">
-                  {activeKeyframe.angulosArticularesGraus.ombro}°
+              <div className={`p-2 rounded-xl bg-slate-950/60 border ${telemetry.flagJoints.shoulder === 'warn' ? 'border-amber-500/60' : 'border-white/5'}`}>
+                <span className="text-xs font-black text-sky-300 font-mono">
+                  {telemetry.angles.shoulder}°
                 </span>
                 <span className="text-[9px] text-slate-400 block mt-0.5">Ombro</span>
               </div>
-              <div className="p-2 rounded-xl bg-slate-950/60 border border-white/5">
-                <span className="text-xs font-black text-cyan-300 font-mono">
-                  {activeKeyframe.angulosArticularesGraus.cotovelo}°
+              <div className={`p-2 rounded-xl bg-slate-950/60 border ${telemetry.flagJoints.elbow === 'warn' ? 'border-amber-500/60' : 'border-white/5'}`}>
+                <span className="text-xs font-black text-emerald-300 font-mono">
+                  {telemetry.angles.elbow}°
                 </span>
                 <span className="text-[9px] text-slate-400 block mt-0.5">Cotovelo</span>
               </div>
-              <div className="p-2 rounded-xl bg-slate-950/60 border border-white/5">
-                <span className="text-xs font-black text-cyan-300 font-mono">
-                  {activeKeyframe.angulosArticularesGraus.quadril}°
+              <div className={`p-2 rounded-xl bg-slate-950/60 border ${telemetry.flagJoints.hip === 'warn' ? 'border-amber-500/60' : 'border-white/5'}`}>
+                <span className="text-xs font-black text-sky-300 font-mono">
+                  {telemetry.angles.hip}°
                 </span>
                 <span className="text-[9px] text-slate-400 block mt-0.5">Quadril</span>
               </div>
-              <div className="p-2 rounded-xl bg-slate-950/60 border border-white/5">
-                <span className="text-xs font-black text-cyan-300 font-mono">
-                  {activeKeyframe.angulosArticularesGraus.joelho}°
+              <div className={`p-2 rounded-xl bg-slate-950/60 border ${telemetry.flagJoints.knee === 'warn' ? 'border-amber-500/60' : 'border-white/5'}`}>
+                <span className="text-xs font-black text-emerald-300 font-mono">
+                  {telemetry.angles.knee}°
                 </span>
                 <span className="text-[9px] text-slate-400 block mt-0.5">Joelho</span>
               </div>
               <div className="p-2 rounded-xl bg-slate-950/60 border border-white/5">
-                <span className="text-xs font-black text-cyan-300 font-mono">
-                  {activeKeyframe.angulosArticularesGraus.tornozelo}°
+                <span className="text-xs font-black text-slate-200 font-mono">
+                  {telemetry.angles.torsoTilt}°
                 </span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">Tornozelo</span>
+                <span className="text-[9px] text-slate-400 block mt-0.5">Tronco</span>
               </div>
             </div>
 
+            <div className={`p-2.5 rounded-xl border text-[11px] font-semibold ${
+              telemetry.alignmentStatus === 'warning'
+                ? 'bg-amber-950/40 border-amber-500/40 text-amber-200'
+                : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-200'
+            }`}>
+              {telemetry.alignmentMessage}
+            </div>
+
             <div className="p-2.5 rounded-xl bg-slate-950/50 border border-white/5 space-y-1 text-xs">
+              <div className="flex items-center gap-1.5 text-slate-300">
+                <span className="font-bold text-slate-400">Padrão Motor:</span>
+                <span className="text-slate-200">{animDef.familyName}</span>
+              </div>
               <div className="flex items-center gap-1.5 text-slate-300">
                 <span className="font-bold text-slate-400">Torque Escapular:</span>
                 <span className="text-slate-200">{activeKeyframe.torqueEscapular}</span>
@@ -236,46 +311,56 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
             </div>
           </div>
 
-          {/* Mapeamento de Ativação Muscular (#00FF66 Neon) */}
+          {/* Mapeamento de Ativação Muscular (Verde Principal / Azul Secundário) */}
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-[#00FF66] flex items-center gap-1.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                 <Zap className="w-4 h-4" />
-                Mapeamento de Ativação Muscular (Highlight Ativo)
+                Mapeamento de Ativação Muscular
               </span>
-              <span className="text-[10px] font-mono text-[#00FF66] bg-[#00FF66]/10 px-2 py-0.5 rounded border border-[#00FF66]/30">
-                #00FF66 Neon
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
+                  Verde: Principal
+                </span>
+                <span className="text-[10px] font-bold text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-400/30">
+                  Azul: Secundário
+                </span>
+              </div>
             </div>
 
             <div className="space-y-2">
-              {analysis.mapeamentoAtivacaoMuscular.map(act => (
-                <div
-                  key={act.musculo}
-                  className="p-2.5 rounded-xl bg-slate-950/60 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#00FF66] shadow-[0_0_8px_#00FF66] shrink-0" />
-                      <span className="text-xs font-black text-slate-100 capitalize">{act.musculo}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">({act.segmento})</span>
+              {analysis.mapeamentoAtivacaoMuscular.map(act => {
+                const isPrimary = act.intensidade >= 0.9;
+                const dotCls = isPrimary ? 'bg-emerald-400' : 'bg-sky-400';
+                const textCls = isPrimary ? 'text-emerald-300' : 'text-sky-300';
+                return (
+                  <div
+                    key={act.musculo}
+                    className="p-2.5 rounded-xl bg-slate-950/60 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${dotCls} shrink-0`} />
+                        <span className="text-xs font-black text-slate-100 capitalize">{act.musculo}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">({act.segmento})</span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">{act.papel}</p>
                     </div>
-                    <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">{act.papel}</p>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="w-20 bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-[#00FF66] h-full shadow-[0_0_6px_#00FF66]"
-                        style={{ width: `${Math.round(act.intensidade * 100)}%` }}
-                      />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="w-20 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className={`${dotCls} h-full`}
+                          style={{ width: `${Math.round(act.intensidade * 100)}%` }}
+                        />
+                      </div>
+                      <span className={`text-[10px] font-black ${textCls} font-mono w-9 text-right`}>
+                        {Math.round(act.intensidade * 100)}%
+                      </span>
                     </div>
-                    <span className="text-[10px] font-black text-[#00FF66] font-mono w-9 text-right">
-                      {Math.round(act.intensidade * 100)}%
-                    </span>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -355,6 +440,13 @@ export const BiomechanicsInspectorModal: React.FC<BiomechanicsInspectorModalProp
           )}
         </div>
       </div>
+
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={exercise}
+        onSelectMuscle={setInspectedMuscle}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </div>
   );
 };

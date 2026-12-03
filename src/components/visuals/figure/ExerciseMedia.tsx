@@ -5,13 +5,15 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import type { Exercise } from '../../../types';
-import type { FigureStyle, AvatarSettings } from './types';
+import type { Exercise, MuscleGroup } from '../../../types';
+import type { FigureStyle, AvatarSettings, CameraAngle, VisualMode } from './types';
 import { MUSCLE_LABELS } from '../../../data/exercisesData';
 import { getAnimationDefForExercise } from './poseDatabase';
 import { ExerciseFigure } from './ExerciseFigure';
 import { ReferenceFigure } from './ReferenceFigure';
-import { Play, Pause, Maximize2, RotateCcw, X } from 'lucide-react';
+import { FigureControlsBar } from './FigureControlsBar';
+import { MuscleInspectorModal } from './MuscleInspectorModal';
+import { Maximize2, X, Activity } from 'lucide-react';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { getAvatarSettings } from '../../../utils/appSettings';
 
@@ -40,6 +42,12 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   const [loopVersion, setLoopVersion] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [selectedStyle, setSelectedStyle] = useState<FigureStyle | null>(null);
+  const [cameraAngle, setCameraAngle] = useState<CameraAngle>('lateral');
+  const [visualMode, setVisualMode] = useState<VisualMode>('muscular');
+  const [manualFrame, setManualFrame] = useState<number | null>(null);
+  const [liveProgress, setLiveProgress] = useState<number>(0);
+  const [deviatePosture, setDeviatePosture] = useState<boolean>(false);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
 
   useBodyScrollLock(isFullscreen, () => setIsFullscreen(false));
 
@@ -55,21 +63,34 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
     if (globalAvatar.preferredStyle && globalAvatar.preferredStyle !== 'anatomical') {
       return globalAvatar.preferredStyle;
     }
-    // Padrão canônico rigoroso: estilo anatômico do protótipo de referência
+    // Padrão canônico rigoroso: modelo anatômico único
     return 'anatomical';
   }, [selectedStyle, style]);
 
-  const toggleSlowMo = () => {
-    setPlaybackRate(prev => (prev === 1.0 ? 0.5 : 1.0));
-  };
-
   const togglePlay = () => {
-    setUserPaused(prev => !prev);
+    setUserPaused(prev => {
+      const next = !prev;
+      if (!next) setManualFrame(null);
+      return next;
+    });
   };
 
   const handleRestart = () => {
+    setManualFrame(null);
     setLoopVersion(prev => prev + 1);
     setUserPaused(false);
+  };
+
+  const handleScrub = (u: number) => {
+    const clamped = Math.max(0, Math.min(1, u));
+    setUserPaused(true);
+    setManualFrame(clamped);
+    setLiveProgress(clamped);
+  };
+
+  const handleStepFrame = (delta: number) => {
+    const base = manualFrame ?? liveProgress;
+    handleScrub(base + delta);
   };
 
   // Nomes amigáveis dos músculos para não depender apenas de cores
@@ -112,141 +133,127 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
       <div className={`w-full flex flex-col items-center select-none ${className}`}>
         {/* Palco Principal de Animação com Controles */}
         <div className="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950">
-          {activeStyle === 'anatomical' ? (
-            <ReferenceFigure
-              key={`${exercise.id}-${activeStyle}-${loopVersion}`}
-              exerciseId={exercise.id}
-              isPaused={userPaused}
-              playbackRate={playbackRate}
-              showGuides={true}
-              showMotionArrows={true}
-              className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
-            />
-          ) : (
-            <ExerciseFigure
-              key={`${exercise.id}-${activeStyle}-${loopVersion}`}
-              animationDef={animDef}
-              isPaused={userPaused}
-              playbackRate={playbackRate}
-              showControls={false}
-              showGuides={true}
-              showMotionArrows={true}
-              className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
-              style={activeStyle}
-              avatarSettings={avatarSettings}
-            />
-          )}
+          <div className="relative w-full">
+            {activeStyle === 'anatomical' ? (
+              <ReferenceFigure
+                key={`${exercise.id}-${activeStyle}-${cameraAngle}-${loopVersion}`}
+                exerciseId={exercise.id}
+                isPaused={userPaused || manualFrame !== null}
+                playbackRate={playbackRate}
+                staticFrame={manualFrame ?? undefined}
+                cameraAngle={cameraAngle}
+                visualMode={visualMode}
+                showGuides={visualMode === 'biomechanical'}
+                showMotionArrows={visualMode === 'biomechanical'}
+                selectedMuscle={inspectedMuscle}
+                onSelectMuscle={m => {
+                  setVisualMode('muscular');
+                  setInspectedMuscle(m);
+                }}
+                deviatePosture={visualMode === 'biomechanical' && deviatePosture}
+                onFrameChange={setLiveProgress}
+                onTogglePlay={togglePlay}
+                className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
+              />
+            ) : (
+              <ExerciseFigure
+                key={`${exercise.id}-${activeStyle}-${loopVersion}`}
+                animationDef={animDef}
+                isPaused={userPaused || manualFrame !== null}
+                playbackRate={playbackRate}
+                staticFrame={manualFrame ?? undefined}
+                showControls={false}
+                showGuides={visualMode === 'biomechanical'}
+                showMotionArrows={visualMode === 'biomechanical'}
+                className="w-full h-auto aspect-[4/3] sm:aspect-[16/10]"
+                style={activeStyle}
+                avatarSettings={avatarSettings}
+              />
+            )}
 
-          {/* Barra Flutuante Superior de Controles */}
-          <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
-            {/* Badge de Padrão Motor */}
-            <span className="pointer-events-auto px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-slate-950/80 backdrop-blur-md border border-white/10 text-emerald-400">
-              {animDef.familyName}
-            </span>
+            {/* Barra Flutuante Superior */}
+            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+              <span className="pointer-events-auto px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-slate-950/80 backdrop-blur-md border border-white/10 text-emerald-400">
+                {animDef.familyName}
+              </span>
 
-            {/* Ações de Controle */}
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              {/* Botão Câmera Lenta (0.5x / 1.0x) */}
-              <button
-                type="button"
-                onClick={toggleSlowMo}
-                title="Alternar câmera lenta (0.5x)"
-                className={`min-w-[40px] h-[36px] px-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center border backdrop-blur-md ${
-                  playbackRate === 0.5
-                    ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 glow-amber'
-                    : 'bg-slate-950/80 text-slate-300 hover:text-white border-white/10'
-                }`}
-              >
-                {playbackRate === 0.5 ? '0.5x' : '1.0x'}
-              </button>
-
-              {/* Botão Repetir */}
-              <button
-                type="button"
-                onClick={handleRestart}
-                className="w-9 h-9 sm:w-10 sm:h-10 min-w-[36px] flex items-center justify-center rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-white/10 text-cyan-300 backdrop-blur-md active:scale-95 transition"
-                aria-label="Repetir animação do início"
-                title="Repetir animação do início"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-
-              {/* Botão Play/Pausa de 48px de área de toque */}
-              <button
-                type="button"
-                onClick={togglePlay}
-                className="w-9 h-9 sm:w-10 sm:h-10 min-w-[36px] flex items-center justify-center rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-white/10 text-slate-200 backdrop-blur-md active:scale-95 transition"
-                aria-label={userPaused ? 'Reproduzir loop' : 'Pausar animação'}
-                title={userPaused ? 'Reproduzir loop' : 'Pausar animação'}
-              >
-                {userPaused ? (
-                  <Play className="w-4 h-4 fill-emerald-400 text-emerald-400" />
-                ) : (
-                  <Pause className="w-4 h-4 text-emerald-400" />
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                {exercise.primaryMuscles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectedMuscle(exercise.primaryMuscles[0])}
+                    className="h-[34px] px-2.5 flex items-center gap-1 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 backdrop-blur-md active:scale-95 transition"
+                    title="Abrir inspetor anatômico"
+                  >
+                    <Activity className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Anatomia</span>
+                  </button>
                 )}
-              </button>
 
-              {/* Botão Tela Cheia */}
-              <button
-                type="button"
-                onClick={() => setIsFullscreen(true)}
-                className="w-9 h-9 sm:w-10 sm:h-10 min-w-[36px] flex items-center justify-center rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-white/10 text-slate-400 hover:text-white backdrop-blur-md active:scale-95 transition"
-                title="Expandir animação"
-                aria-label="Expandir animação"
-              >
-                <Maximize2 className="w-4 h-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(true)}
+                  className="w-9 h-9 min-w-[36px] flex items-center justify-center rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-white/10 text-slate-400 hover:text-white backdrop-blur-md active:scale-95 transition"
+                  title="Expandir animação"
+                  aria-label="Expandir animação"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
+
+          <FigureControlsBar
+            isPlaying={!userPaused && manualFrame === null}
+            onTogglePlay={togglePlay}
+            onRestart={handleRestart}
+            playbackRate={playbackRate}
+            onChangePlaybackRate={setPlaybackRate}
+            progress={manualFrame ?? liveProgress}
+            onScrub={handleScrub}
+            onStepFrame={handleStepFrame}
+            cameraAngle={cameraAngle}
+            onChangeCamera={setCameraAngle}
+            visualMode={visualMode}
+            onChangeVisualMode={m => {
+              setVisualMode(m);
+              if (m !== 'biomechanical') setDeviatePosture(false);
+            }}
+            deviatePosture={deviatePosture}
+            onToggleDeviatePosture={() => setDeviatePosture(prev => !prev)}
+            compact={mode === 'workout'}
+          />
         </div>
 
-        {/* Seletor Rápido de Estilos de Figura */}
-        <div className="w-full mt-2.5 flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none px-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
-            Estilo Visual:
-          </span>
-          <div className="flex items-center gap-1 bg-slate-900/90 border border-white/10 p-1 rounded-xl shrink-0">
-            {(
-              [
-                { id: 'anatomical', label: 'Anatômico' },
-                { id: 'mannequin', label: 'Manequim' },
-                { id: 'silhouette', label: 'Silhueta' },
-                { id: 'outline', label: 'Contorno' },
-              ] as { id: FigureStyle; label: string }[]
-            ).map(st => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setSelectedStyle(st.id)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
-                  activeStyle === st.id
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Legenda Textual Obrigatória dos Músculos (nunca depender só de cor) */}
+        {/* Legenda Textual e Interativa dos Músculos (Verde Principal / Azul Secundário) */}
         <div className="w-full mt-3 p-3.5 rounded-2xl glass-card border border-white/10 space-y-2">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-xs gap-2">
             <span className="flex items-center gap-1.5 font-bold text-slate-200">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-sm shadow-teal-400/50" />
-              Músculo Alvo (Primário):
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
+              Músculo Principal (Verde):
             </span>
-            <span className="font-extrabold text-teal-300">{primaryNames}</span>
+            <button
+              type="button"
+              onClick={() => exercise.primaryMuscles[0] && setInspectedMuscle(exercise.primaryMuscles[0])}
+              className="font-extrabold text-emerald-300 hover:underline text-right"
+            >
+              {primaryNames}
+            </button>
           </div>
 
           {secondaryNames && (
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5">
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 gap-2">
               <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-                Secundário (Sinergista):
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50" />
+                Secundário (Azul):
               </span>
-              <span className="font-semibold text-amber-300">{secondaryNames}</span>
+              <button
+                type="button"
+                onClick={() => exercise.secondaryMuscles[0] && setInspectedMuscle(exercise.secondaryMuscles[0])}
+                className="font-semibold text-sky-300 hover:underline text-right"
+              >
+                {secondaryNames}
+              </button>
             </div>
           )}
         </div>
@@ -312,31 +319,61 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
                 </div>
               </div>
 
-              <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+              <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950">
                 {activeStyle === 'anatomical' ? (
                   <ReferenceFigure
-                    key={`fs-${exercise.id}-${activeStyle}-${loopVersion}`}
+                    key={`fs-${exercise.id}-${activeStyle}-${cameraAngle}-${loopVersion}`}
                     exerciseId={exercise.id}
-                    isPaused={userPaused}
+                    isPaused={userPaused || manualFrame !== null}
                     playbackRate={playbackRate}
-                    showGuides={true}
-                    showMotionArrows={true}
+                    staticFrame={manualFrame ?? undefined}
+                    cameraAngle={cameraAngle}
+                    visualMode={visualMode}
+                    showGuides={visualMode === 'biomechanical'}
+                    showMotionArrows={visualMode === 'biomechanical'}
+                    selectedMuscle={inspectedMuscle}
+                    onSelectMuscle={m => {
+                      setVisualMode('muscular');
+                      setInspectedMuscle(m);
+                    }}
+                    deviatePosture={visualMode === 'biomechanical' && deviatePosture}
+                    onFrameChange={setLiveProgress}
                     className="w-full h-auto"
                   />
                 ) : (
                   <ExerciseFigure
                     key={`fs-${exercise.id}-${activeStyle}-${loopVersion}`}
                     animationDef={animDef}
-                    isPaused={userPaused}
+                    isPaused={userPaused || manualFrame !== null}
                     playbackRate={playbackRate}
-                    showControls={true}
-                    showGuides={true}
-                    showMotionArrows={true}
+                    staticFrame={manualFrame ?? undefined}
+                    showControls={false}
+                    showGuides={visualMode === 'biomechanical'}
+                    showMotionArrows={visualMode === 'biomechanical'}
                     className="w-full h-auto"
                     style={activeStyle}
                     avatarSettings={avatarSettings}
                   />
                 )}
+                <FigureControlsBar
+                  isPlaying={!userPaused && manualFrame === null}
+                  onTogglePlay={togglePlay}
+                  onRestart={handleRestart}
+                  playbackRate={playbackRate}
+                  onChangePlaybackRate={setPlaybackRate}
+                  progress={manualFrame ?? liveProgress}
+                  onScrub={handleScrub}
+                  onStepFrame={handleStepFrame}
+                  cameraAngle={cameraAngle}
+                  onChangeCamera={setCameraAngle}
+                  visualMode={visualMode}
+                  onChangeVisualMode={m => {
+                    setVisualMode(m);
+                    if (m !== 'biomechanical') setDeviatePosture(false);
+                  }}
+                  deviatePosture={deviatePosture}
+                  onToggleDeviatePosture={() => setDeviatePosture(prev => !prev)}
+                />
               </div>
 
               {/* Informações de Execução e Respiração */}
@@ -361,6 +398,12 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
           </div>
         </div>
       )}
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={exercise}
+        onSelectMuscle={setInspectedMuscle}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </>
   );
 };

@@ -5,6 +5,9 @@
  */
 
 import { REFERENCE_POSES_DATA, type RawPoseDef } from './referencePoseData.ts';
+import type { MuscleGroup } from '../../../types/index.ts';
+import type { CameraAngle, VisualMode } from './types.ts';
+import { buildCoronalScene } from './coronalProjection.ts';
 import {
   buildTaperedLimbPath,
   buildCalfPath,
@@ -27,8 +30,8 @@ export const L = {
   hd: 27, // centro da cabeça a 27 px do ombro
 } as const;
 
-export const P = 'p'; // Primário / Alvo (#34D399)
-export const Q = 's'; // Secundário / Sinergista (#22D3EE)
+export const P = 'p'; // Primário / Alvo (#10B981 Verde)
+export const Q = 's'; // Secundário / Sinergista (#38BDF8 Azul)
 
 export interface Vec2 {
   x: number;
@@ -94,14 +97,62 @@ export type MuscleTuple = [
   ry: number
 ];
 
+function inferCanonicalMuscle(
+  m: MuscleTuple,
+  primaryMuscles: MuscleGroup[] = [],
+  secondaryMuscles: MuscleGroup[] = []
+): MuscleGroup | null {
+  const [k, j1, j2, t, wx] = m;
+  const pool = k === P ? [...primaryMuscles, ...secondaryMuscles] : [...secondaryMuscles, ...primaryMuscles];
+  const pick = (...cands: MuscleGroup[]): MuscleGroup | null =>
+    cands.find(c => pool.includes(c)) ?? cands[0] ?? null;
+
+  if (j1 === 'E' || j2 === 'W') return pick('antebraco', 'biceps', 'triceps');
+  if (j1 === 'S' && j2 === 'E') {
+    if (t <= 0.28) return pick('ombros', 'triceps', 'biceps');
+    return pick('biceps', 'triceps', 'ombros');
+  }
+  if (j1 === 'K' || j2 === 'A') return pick('panturrilhas', 'quadriceps', 'posteriores');
+  if (j1 === 'H' && j2 === 'K') {
+    if (t <= 0.24) return pick('gluteos', 'posteriores', 'quadriceps');
+    return wx < 0 ? pick('posteriores', 'gluteos', 'quadriceps') : pick('quadriceps', 'posteriores', 'gluteos');
+  }
+  if (j1 === 'S' && j2 === 'H') {
+    if (t < 0.36) return wx >= 0 ? pick('peito', 'ombros', 'costas') : pick('costas', 'ombros', 'peito');
+    return wx < 0 ? pick('lombar', 'costas', 'abdomen') : pick('abdomen', 'costas', 'lombar');
+  }
+  return pool[0] ?? null;
+}
+
+function inferMuscleListsFromTuples(tuples: MuscleTuple[]): {
+  primary: MuscleGroup[];
+  secondary: MuscleGroup[];
+} {
+  const pSet = new Set<MuscleGroup>();
+  const sSet = new Set<MuscleGroup>();
+  for (const t of tuples) {
+    const canonical = inferCanonicalMuscle(t);
+    if (!canonical) continue;
+    if (t[0] === P) pSet.add(canonical);
+    else if (!pSet.has(canonical)) sSet.add(canonical);
+  }
+  return { primary: [...pSet], secondary: [...sSet] };
+}
+
 /**
- * Renderiza brilho muscular suave sobre a pele (verde-água primário, âmbar secundário)
+ * Renderiza brilho muscular suave sobre a pele (verde principal, azul secundário)
  */
 export function mus(
   p: Record<string, Vec2>,
   m: MuscleTuple,
   op: number,
-  safeId?: string
+  safeId?: string,
+  meta?: {
+    primaryMuscles?: MuscleGroup[];
+    secondaryMuscles?: MuscleGroup[];
+    selectedMuscle?: MuscleGroup | null;
+    interactiveMuscles?: boolean;
+  }
 ): string {
   const [k, j1, j2, t, wx, wy, off, rx, ry] = m;
   const a = p[j1];
@@ -124,14 +175,23 @@ export function mus(
       ? `url(#mp${safeId})`
       : `url(#ms${safeId})`
     : k === P
-    ? '#2dd4bf'
-    : '#f59e0b';
-  const fillOpacity = k === P ? op : op * 0.85;
+    ? '#10b981'
+    : '#38bdf8';
+  const canonical = inferCanonicalMuscle(m, meta?.primaryMuscles, meta?.secondaryMuscles);
+  const isSelected = Boolean(canonical && meta?.selectedMuscle === canonical);
+  const fillOpacity = isSelected ? Math.min(1, op + 0.18) : k === P ? op : op * 0.85;
+  const attrs =
+    canonical && meta?.interactiveMuscles
+      ? ` data-muscle="${canonical}" style="cursor:pointer"`
+      : canonical
+      ? ` data-muscle="${canonical}"`
+      : '';
+  const ring = isSelected ? ` stroke="#f8fafc" stroke-width="1.6" stroke-opacity="0.9"` : '';
   return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx * 1.25)}" ry="${f(
     ry * 1.25
   )}" transform="rotate(${f(angleDeg)} ${f(cx)} ${f(
     cy
-  )})" fill="${fillPaint}" fill-opacity="${f(fillOpacity)}"/>`;
+  )})" fill="${fillPaint}" fill-opacity="${f(fillOpacity)}"${attrs}${ring}/>`;
 }
 
 export interface PoseJoints {
@@ -2551,7 +2611,7 @@ export function getReferenceExerciseDef(id: string): ReferenceExerciseDef {
     };
   }
 
-  if (lowerId.includes('front-lever') || lowerId === 'frontlever') {
+  if (lowerId.includes('front-lever') || lowerId.includes('front_lever') || lowerId === 'frontlever') {
     const type = lowerId.includes('tuck') ? (lowerId.includes('adv') ? 'adv-tuck' : 'tuck') : 'full';
     return {
       id,
@@ -2804,11 +2864,129 @@ export function getReferenceExerciseDef(id: string): ReferenceExerciseDef {
 /**
  * Desenha a cena SVG 400x300 idêntica ao protótipo aprovado
  */
-export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
-  const p = ex.pose(u);
+export interface DrawReferenceOptions {
+  camera?: CameraAngle;
+  visualMode?: VisualMode;
+  primaryMuscles?: MuscleGroup[];
+  secondaryMuscles?: MuscleGroup[];
+  selectedMuscle?: MuscleGroup | null;
+  interactiveMuscles?: boolean;
+  deviatePosture?: boolean;
+}
+
+/**
+ * Simula desvios comuns de execução no mesmo esqueleto (ex.: quadril caindo, tronco inclinando em excesso)
+ * para fins didáticos no Modo Biomecânico.
+ */
+export function applyPostureDeviation(ex: ReferenceExerciseDef, p: PoseJoints, u: number): PoseJoints {
+  const factor = 0.4 + 0.6 * u;
+  const dxTorso = Math.abs(p.H.x - p.S.x);
+  const dyTorso = Math.abs(p.H.y - p.S.y);
+  const isHoriz = dxTorso > dyTorso * 1.15;
+
+  if (isHoriz && ['push', 'plank', 'planche_skill', 'front_lever_skill', 'ab_wheel', 'mountain_climber'].includes(ex.model)) {
+    const sag = 15 * factor;
+    return {
+      ...p,
+      H: V(p.H.x, Math.min(G - 9, p.H.y + sag)),
+      hd: V(p.hd.x, p.hd.y + 7 * factor),
+      fc: V(p.fc.x, Math.max(-1, p.fc.y - 0.35)),
+    };
+  }
+  if (['squat', 'deep_squat_hold', 'lunge', 'bulgarian', 'pistol'].includes(ex.model)) {
+    return {
+      ...p,
+      S: V(p.S.x + 17 * factor, p.S.y + 11 * factor),
+      hd: V(p.hd.x + 20 * factor, p.hd.y + 12 * factor),
+      K: V(p.K.x + 11 * factor, p.K.y + 3 * factor),
+    };
+  }
+  if (['pull', 'dip', 'handstand', 'kick_up_handstand'].includes(ex.model)) {
+    return {
+      ...p,
+      S: V(p.S.x - 6 * factor, p.S.y - 6 * factor),
+      H: V(p.H.x + 11 * factor, p.H.y),
+      K: V(p.K.x - 10 * factor, p.K.y),
+    };
+  }
+  return {
+    ...p,
+    S: V(p.S.x + 10 * factor, p.S.y + 6 * factor),
+    H: V(p.H.x - 8 * factor, p.H.y + 5 * factor),
+  };
+}
+
+/**
+ * Retorna as articulações já projetadas para a câmera ativa (usado por guias biomecânicos).
+ */
+export function getProjectedPoseJoints(
+  ex: ReferenceExerciseDef,
+  u: number,
+  camera: CameraAngle = 'lateral',
+  deviatePosture = false
+): PoseJoints {
+  const base = ex.pose(u);
+  const p = deviatePosture ? applyPostureDeviation(ex, base, u) : base;
+  if (camera === 'lateral') return p;
   const safeId = ex.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const coronal = buildCoronalScene(p, {
+    safeId,
+    model: ex.model,
+    params: ex.params,
+    u,
+    camera,
+    visualMode: 'normal',
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  });
+  return {
+    ...p,
+    S: coronal.guideJoints.S,
+    E: coronal.guideJoints.E,
+    W: coronal.guideJoints.W,
+    H: coronal.guideJoints.H,
+    K: coronal.guideJoints.K,
+    A: coronal.guideJoints.A,
+    T: coronal.guideJoints.T,
+    hd: coronal.guideJoints.hd,
+  };
+}
+
+/**
+ * Desenha a cena SVG 400x300 do modelo anatômico único nos modos Normal, Muscular e Biomecânico
+ */
+export function drawReferenceSvg(
+  ex: ReferenceExerciseDef,
+  u: number,
+  options: DrawReferenceOptions = {}
+): string {
+  const basePose = ex.pose(u);
+  const p = options.deviatePosture ? applyPostureDeviation(ex, basePose, u) : basePose;
+  const safeId = ex.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const camera: CameraAngle = options.camera ?? 'lateral';
+  const visualMode: VisualMode = options.visualMode ?? 'muscular';
+
+  if (camera === 'front' || camera === 'back') {
+    const inferredMuscles =
+      !options.primaryMuscles?.length && !options.secondaryMuscles?.length
+        ? inferMuscleListsFromTuples(ex.muscles)
+        : null;
+    return buildCoronalScene(p, {
+      safeId,
+      model: ex.model,
+      params: ex.params,
+      u,
+      camera,
+      visualMode,
+      primaryMuscles: options.primaryMuscles?.length ? options.primaryMuscles : (inferredMuscles?.primary ?? []),
+      secondaryMuscles: options.secondaryMuscles?.length ? options.secondaryMuscles : (inferredMuscles?.secondary ?? []),
+      selectedMuscle: options.selectedMuscle,
+      interactiveMuscles: options.interactiveMuscles,
+    }).svg;
+  }
+
   const s = (q: Vec2) => V(q.x + p.far[0], q.y + p.far[1]);
-  const op = 0.4 + 0.52 * u;
+  const op = 0.44 + 0.48 * u;
   const sk = `url(#sk${safeId})`;
   const sf = `url(#sf${safeId})`;
   const sh = `url(#sh${safeId})`;
@@ -2827,8 +3005,11 @@ export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
     'pull',
     'hanging_core',
     'front_lever',
+    'front_lever_skill',
     'back_lever',
+    'back_lever_skill',
     'skin_cat',
+    'skin_the_cat',
     'human_flag',
     'ab_wheel',
     'dragon_flag',
@@ -2840,10 +3021,13 @@ export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
     'pike',
     'handstand',
     'kickup_hs',
+    'kick_up_handstand',
     'cat_cow',
     'mountain_climber',
     'planche',
+    'planche_skill',
     'lsit',
+    'lsit_skill',
     'arm_balance',
   ]);
   let nearHandMode: 'open' | 'grip' | 'floor' = 'open';
@@ -2898,16 +3082,22 @@ export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
   const nearUaHl = hl(buildTopHighlightPath(p.S, p.E, 14.5, 11.2));
   const nearFaHl = hl(buildTopHighlightPath(p.E, p.W, 11.2, 7.8));
 
-  // Particiona destaques musculares entre corpo/pernas (sob shorts/braço) e braço da frente
+  // Modo Normal e Biomecânico mantêm corpo limpo; Modo Muscular aplica brilho suave verde e azul sobre a pele
   const armJoints = new Set(['S', 'E', 'W', 'farS', 'farE', 'farW']);
-  const allMuscles = ex.muscles || ex.mus || [];
+  const allMuscles = visualMode === 'muscular' ? ex.muscles || ex.mus || [] : [];
+  const musMeta = {
+    primaryMuscles: options.primaryMuscles,
+    secondaryMuscles: options.secondaryMuscles,
+    selectedMuscle: options.selectedMuscle,
+    interactiveMuscles: options.interactiveMuscles,
+  };
   const bodyMusclesSvg = allMuscles
     .filter((m: MuscleTuple) => !(armJoints.has(m[1]) && armJoints.has(m[2])))
-    .map((m: MuscleTuple) => mus(p, m, op, safeId))
+    .map((m: MuscleTuple) => mus(p, m, op, safeId, musMeta))
     .join('');
   const armMusclesSvg = allMuscles
     .filter((m: MuscleTuple) => armJoints.has(m[1]) && armJoints.has(m[2]))
-    .map((m: MuscleTuple) => mus(p, m, op, safeId))
+    .map((m: MuscleTuple) => mus(p, m, op, safeId, musMeta))
     .join('');
 
   const farShortsSvg = buildShortsSvg(
@@ -2965,8 +3155,8 @@ export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
     `<linearGradient id="sf${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#b88062"/><stop offset="1" stop-color="#784934"/></linearGradient>` +
     `<linearGradient id="sh${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>` +
     `<linearGradient id="bg${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1b33"/><stop offset="1" stop-color="#050b18"/></linearGradient>` +
-    `<radialGradient id="mp${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92"/><stop offset="55%" stop-color="#14b8a6" stop-opacity="0.44"/><stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/></radialGradient>` +
-    `<radialGradient id="ms${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.88"/><stop offset="55%" stop-color="#f59e0b" stop-opacity="0.4"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="mp${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#34d399" stop-opacity="0.92"/><stop offset="55%" stop-color="#10b981" stop-opacity="0.46"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="ms${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.88"/><stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.42"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/></radialGradient>` +
     `<clipPath id="bodyClip${safeId}">` +
     `<path d="${farThighPath}"/><path d="${farCalfPath}"/>` +
     `<path d="${torsoPath}"/><path d="${neckPath}"/>` +
@@ -2993,7 +3183,7 @@ export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
     `<path d="${torsoPath}" fill="${sk}"/>${torsoHl}` +
     `<path d="${nearThighPath}" fill="${sk}"/>${nearThighHl}` +
     `<path d="${nearCalfPath}" fill="${sk}"/>${nearCalfHl}` +
-    // Brilho muscular suave sobre a pele (recortado ao tronco/pernas antes dos shorts)
+    // Brilho muscular suave verde/azul sobre a pele (recortado ao tronco/pernas antes dos shorts)
     `<g clip-path="url(#bodyClip${safeId})">${bodyMusclesSvg}</g>` +
     // Quadril, shorts atlético e tênis com solado
     `<circle cx="${f(p.H.x)}" cy="${f(p.H.y)}" r="13.5" fill="#1e293b"/>` +

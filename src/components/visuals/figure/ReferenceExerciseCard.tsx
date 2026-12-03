@@ -7,9 +7,11 @@
  */
 
 import React, { useState } from 'react';
-import type { Exercise } from '../../../types';
+import type { Exercise, MuscleGroup } from '../../../types';
+import type { CameraAngle, VisualMode } from './types';
 import { MUSCLE_LABELS } from '../../../data/exercisesData';
 import { ReferenceFigure } from './ReferenceFigure';
+import { MuscleInspectorModal } from './MuscleInspectorModal';
 import { Play, Pause } from 'lucide-react';
 
 export interface ReferenceExerciseCardProps {
@@ -27,6 +29,9 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
 }) => {
   const [isPaused, setIsPaused] = useState<boolean>(!autoPlay);
   const [rate, setRate] = useState<number>(playbackRate);
+  const [cameraAngle, setCameraAngle] = useState<CameraAngle>('lateral');
+  const [visualMode, setVisualMode] = useState<VisualMode>('muscular');
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
 
   const primaryNames = exercise.primaryMuscles.map(m => MUSCLE_LABELS[m] || m).join(', ');
   const secondaryNames = exercise.secondaryMuscles.map(m => MUSCLE_LABELS[m] || m).join(', ');
@@ -46,14 +51,56 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
           exerciseId={exercise.id}
           isPaused={isPaused}
           playbackRate={rate}
+          cameraAngle={cameraAngle}
+          visualMode={visualMode}
+          selectedMuscle={inspectedMuscle}
+          onSelectMuscle={m => {
+            setVisualMode('muscular');
+            setInspectedMuscle(m);
+          }}
           className="w-full h-full"
         />
 
-        {/* Controles de Reprodução Sutis no Topo */}
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
+        {/* Controles compactos de modo e câmera */}
+        <div className="absolute top-2.5 left-2.5 flex items-center gap-1 z-10">
+          {(['front', 'lateral', 'back'] as const).map(cam => (
+            <button
+              key={cam}
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                setCameraAngle(cam);
+              }}
+              className={`px-1.5 py-0.5 rounded text-[9px] font-bold backdrop-blur-md border transition ${
+                cameraAngle === cam
+                  ? 'bg-sky-400 border-sky-300 text-slate-950'
+                  : 'bg-black/40 border-white/10 text-slate-300 hover:text-white'
+              }`}
+              title={`Vista ${cam === 'front' ? 'frontal' : cam === 'back' ? 'posterior' : 'lateral'}`}
+            >
+              {cam === 'front' ? 'F' : cam === 'lateral' ? 'L' : 'P'}
+            </button>
+          ))}
+        </div>
+
+        {/* Controles de Reprodução e Modo no Topo */}
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 z-10">
           <button
             type="button"
-            onClick={(e) => {
+            onClick={e => {
+              e.stopPropagation();
+              setVisualMode(prev =>
+                prev === 'muscular' ? 'biomechanical' : prev === 'biomechanical' ? 'normal' : 'muscular'
+              );
+            }}
+            className="px-2 py-0.5 rounded-lg text-[10px] font-bold backdrop-blur-md border bg-black/40 border-white/10 text-emerald-300 hover:text-white transition"
+            title="Alternar modo Normal / Muscular / Biomecânico"
+          >
+            {visualMode === 'normal' ? 'Normal' : visualMode === 'muscular' ? 'Muscular' : 'Biomecânico'}
+          </button>
+          <button
+            type="button"
+            onClick={e => {
               e.stopPropagation();
               setRate(prev => (prev === 1.0 ? 0.5 : 1.0));
             }}
@@ -68,7 +115,7 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
           </button>
           <button
             type="button"
-            onClick={(e) => {
+            onClick={e => {
               e.stopPropagation();
               setIsPaused(!isPaused);
             }}
@@ -93,27 +140,25 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
           </span>
         </div>
 
-        {/* Linhas de Músculos com Pontos Coloridos de 10px */}
+        {/* Linhas de Músculos com Pontos Coloridos Verde Principal / Azul Secundário */}
         <div className="flex flex-col gap-1 text-[0.875rem]">
-          {/* Alvo: Verde-água #2DD4BF */}
           <div className="flex items-center gap-2">
             <span
               className="w-[10px] h-[10px] rounded-full shrink-0"
-              style={{ backgroundColor: '#2DD4BF' }}
+              style={{ backgroundColor: '#10B981' }}
               aria-hidden="true"
             />
             <span className="text-slate-200">
-              <strong className="font-bold text-white">Alvo: </strong>
+              <strong className="font-bold text-white">Principal: </strong>
               {primaryNames || 'Músculos Primários'}
             </span>
           </div>
 
-          {/* Secundário: Âmbar #F59E0B */}
           {secondaryNames && (
             <div className="flex items-center gap-2">
               <span
                 className="w-[10px] h-[10px] rounded-full shrink-0"
-                style={{ backgroundColor: '#F59E0B' }}
+                style={{ backgroundColor: '#38BDF8' }}
                 aria-hidden="true"
               />
               <span className="text-slate-200">
@@ -129,6 +174,13 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
           {shortTip}
         </p>
       </div>
+
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={exercise}
+        onSelectMuscle={setInspectedMuscle}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </div>
   );
 };

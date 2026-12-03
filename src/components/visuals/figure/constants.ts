@@ -72,9 +72,9 @@ export const FIGURE_PALETTE = {
   sneaker: '#E2E8F0',
   sneakerSole: '#94A3B8',
 
-  // Músculos destacados (brilho verde-água e âmbar)
-  primaryMuscle: '#2DD4BF',      // Verde-água vibrante
-  secondaryMuscle: '#F59E0B',    // Âmbar quente
+  // Músculos destacados (verde esmeralda primário e azul celeste secundário)
+  primaryMuscle: '#10B981',      // Verde principal (alvo)
+  secondaryMuscle: '#38BDF8',    // Azul secundário (sinergista)
   muscleBaseOpacity: 0.42,
   musclePeakOpacity: 0.86,
   secondaryOpacityFactor: 0.85,

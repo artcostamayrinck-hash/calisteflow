@@ -555,3 +555,175 @@ export const buildShortsSvg = (
     `<line x1="${f(g.highlightLine.x1)}" y1="${f(g.highlightLine.y1)}" x2="${f(g.highlightLine.x2)}" y2="${f(g.highlightLine.y2)}" stroke="${colors.highlight}" stroke-width="2" stroke-opacity="${g.highlightLine.opacity}" stroke-linecap="round"/>`
   );
 };
+
+/**
+ * Tronco anatômico coronal (vista frontal ou posterior) ligando ombros L/R e quadris L/R
+ * comtrapézio suave, largura de ombro/dorsal, cintura afunilada e pelve estruturada.
+ */
+export const buildCoronalTorsoPath = (
+  sL: Vec2,
+  sR: Vec2,
+  hL: Vec2,
+  hR: Vec2
+): string => {
+  const sMid = { x: (sL.x + sR.x) / 2, y: (sL.y + sR.y) / 2 };
+  const hMid = { x: (hL.x + hR.x) / 2, y: (hL.y + hR.y) / 2 };
+  const sSpan = Math.max(24, Math.hypot(sR.x - sL.x, sR.y - sL.y));
+  const down = norm(hMid.x - sMid.x, hMid.y - sMid.y);
+  const side = norm(sR.x - sL.x, sR.y - sL.y);
+
+  const pt = (mid: Vec2, sx: number, dy: number): Vec2 => ({
+    x: mid.x + side.x * sx + down.x * dy,
+    y: mid.y + side.y * sx + down.y * dy,
+  });
+
+  const tLen = Math.max(26, Math.hypot(hMid.x - sMid.x, hMid.y - sMid.y));
+  const rSh = sSpan * 0.56;
+  const rChest = sSpan * 0.52;
+  const rWaist = sSpan * 0.36;
+  const rHip = Math.max(sSpan * 0.44, Math.hypot(hR.x - hL.x, hR.y - hL.y) * 0.54 + 5);
+
+  const topR = pt(sMid, rSh, -3);
+  const chestR = pt(sMid, rChest, tLen * 0.25);
+  const waistR = pt(sMid, rWaist, tLen * 0.68);
+  const hipR = pt(hMid, rHip, 5);
+
+  const hipL = pt(hMid, -rHip, 5);
+  const waistL = pt(sMid, -rWaist, tLen * 0.68);
+  const chestL = pt(sMid, -rChest, tLen * 0.25);
+  const topL = pt(sMid, -rSh, -3);
+
+  const neckBase = pt(sMid, 0, -7);
+
+  return (
+    `M${f(topL.x)} ${f(topL.y)}` +
+    `Q${f(neckBase.x)} ${f(neckBase.y)} ${f(topR.x)} ${f(topR.y)}` +
+    `C${f(chestR.x)} ${f(chestR.y)} ${f(waistR.x)} ${f(waistR.y)} ${f(hipR.x)} ${f(hipR.y)}` +
+    `Q${f(hMid.x)} ${f(hMid.y + down.y * 10)} ${f(hipL.x)} ${f(hipL.y)}` +
+    `C${f(waistL.x)} ${f(waistL.y)} ${f(chestL.x)} ${f(chestL.y)} ${f(topL.x)} ${f(topL.y)}Z`
+  );
+};
+
+/**
+ * Cabeça coronal (vista frontal com traços calmos e vista posterior com cabelo/orelhas).
+ */
+export const buildCoronalHeadSvg = (
+  shoulderMid: Vec2,
+  headCenter: Vec2,
+  view: 'front' | 'back',
+  colors: { skinFill: string; skinHighlight: string; hairFill: string; eyeFill: string; earStroke: string },
+  scale: number = 1
+): string => {
+  const up = norm(headCenter.x - shoulderMid.x, headCenter.y - shoulderMid.y);
+  const right = { x: -up.y, y: up.x };
+  const angleDeg = (Math.atan2(right.y, right.x) * 180) / Math.PI;
+  const rx = 10.6 * scale;
+  const ry = 12.6 * scale;
+
+  const pt = (rxOff: number, upOff: number): Vec2 => ({
+    x: headCenter.x + right.x * rxOff * scale + up.x * upOff * scale,
+    y: headCenter.y + right.y * rxOff * scale + up.y * upOff * scale,
+  });
+
+  const earL = pt(-rx * 0.96, -1.2);
+  const earR = pt(rx * 0.96, -1.2);
+
+  if (view === 'back') {
+    const napeL = pt(-rx * 0.78, -ry * 0.54);
+    const napeR = pt(rx * 0.78, -ry * 0.54);
+    const napeDip = pt(0, -ry * 0.68);
+    const sideL = pt(-rx * 1.08, ry * 0.08);
+    const sideR = pt(rx * 1.08, ry * 0.08);
+    const crownTop = pt(0, ry * 1.18);
+    return (
+      `<circle cx="${f(earL.x)}" cy="${f(earL.y)}" r="${f(2.3 * scale)}" fill="${colors.skinFill}" stroke="${colors.earStroke}" stroke-width="0.8"/>` +
+      `<circle cx="${f(earR.x)}" cy="${f(earR.y)}" r="${f(2.3 * scale)}" fill="${colors.skinFill}" stroke="${colors.earStroke}" stroke-width="0.8"/>` +
+      `<ellipse cx="${f(headCenter.x)}" cy="${f(headCenter.y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(angleDeg)} ${f(headCenter.x)} ${f(headCenter.y)})" fill="${colors.skinFill}"/>` +
+      `<path d="M${f(napeL.x)} ${f(napeL.y)}Q${f(sideL.x)} ${f(sideL.y)} ${f(crownTop.x)} ${f(crownTop.y)}Q${f(sideR.x)} ${f(sideR.y)} ${f(napeR.x)} ${f(napeR.y)}Q${f(napeDip.x)} ${f(napeDip.y)} ${f(napeL.x)} ${f(napeL.y)}Z" fill="${colors.hairFill}"/>` +
+      `<ellipse cx="${f(pt(0, ry * 0.66).x)}" cy="${f(pt(0, ry * 0.66).y)}" rx="${f(4.8 * scale)}" ry="${f(1.6 * scale)}" transform="rotate(${f(angleDeg)} ${f(pt(0, ry * 0.66).x)} ${f(pt(0, ry * 0.66).y)})" fill="${colors.skinHighlight}" fill-opacity="0.16"/>`
+    );
+  }
+
+  const eyeL = pt(-3.8, 0.4);
+  const eyeR = pt(3.8, 0.4);
+  const hairL = pt(-rx * 0.98, 2.2);
+  const hairR = pt(rx * 0.98, 2.2);
+  const hairTop = pt(0, ry * 1.18);
+  const browL1 = pt(-5.8, 2.8);
+  const browL2 = pt(-1.8, 3.0);
+  const browR1 = pt(1.8, 3.0);
+  const browR2 = pt(5.8, 2.8);
+
+  return (
+    `<circle cx="${f(earL.x)}" cy="${f(earL.y)}" r="${f(2.3 * scale)}" fill="${colors.skinFill}" stroke="${colors.earStroke}" stroke-width="0.8"/>` +
+    `<circle cx="${f(earR.x)}" cy="${f(earR.y)}" r="${f(2.3 * scale)}" fill="${colors.skinFill}" stroke="${colors.earStroke}" stroke-width="0.8"/>` +
+    `<ellipse cx="${f(headCenter.x)}" cy="${f(headCenter.y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(angleDeg)} ${f(headCenter.x)} ${f(headCenter.y)})" fill="${colors.skinFill}"/>` +
+    `<ellipse cx="${f(pt(0, ry * 0.72).x)}" cy="${f(pt(0, ry * 0.72).y)}" rx="${f(5 * scale)}" ry="${f(1.8 * scale)}" transform="rotate(${f(angleDeg)} ${f(pt(0, ry * 0.72).x)} ${f(pt(0, ry * 0.72).y)})" fill="${colors.skinHighlight}" fill-opacity="0.28"/>` +
+    `<path d="M${f(hairL.x)} ${f(hairL.y)}Q${f(pt(-rx * 1.1, ry * 0.85).x)} ${f(pt(-rx * 1.1, ry * 0.85).y)} ${f(hairTop.x)} ${f(hairTop.y)}Q${f(pt(rx * 1.1, ry * 0.85).x)} ${f(pt(rx * 1.1, ry * 0.85).y)} ${f(hairR.x)} ${f(hairR.y)}Q${f(pt(0, 6.2).x)} ${f(pt(0, 6.2).y)} ${f(hairL.x)} ${f(hairL.y)}Z" fill="${colors.hairFill}"/>` +
+    `<circle cx="${f(eyeL.x)}" cy="${f(eyeL.y)}" r="${f(1.1 * scale)}" fill="${colors.eyeFill}"/>` +
+    `<circle cx="${f(eyeR.x)}" cy="${f(eyeR.y)}" r="${f(1.1 * scale)}" fill="${colors.eyeFill}"/>` +
+    `<line x1="${f(browL1.x)}" y1="${f(browL1.y)}" x2="${f(browL2.x)}" y2="${f(browL2.y)}" stroke="${colors.hairFill}" stroke-width="1.15" stroke-linecap="round"/>` +
+    `<line x1="${f(browR1.x)}" y1="${f(browR1.y)}" x2="${f(browR2.x)}" y2="${f(browR2.y)}" stroke="${colors.hairFill}" stroke-width="1.15" stroke-linecap="round"/>`
+  );
+};
+
+/**
+ * Shorts atlético bilateral para vista frontal ou posterior.
+ */
+export const buildCoronalShortsSvg = (
+  sMid: Vec2,
+  hL: Vec2,
+  hR: Vec2,
+  kL: Vec2,
+  kR: Vec2,
+  colors: { fabric: string; waistband: string; highlight: string }
+): string => {
+  const hMid = { x: (hL.x + hR.x) / 2, y: (hL.y + hR.y) / 2 };
+  const down = norm(hMid.x - sMid.x, hMid.y - sMid.y);
+  const wCenter = { x: hMid.x - down.x * 9, y: hMid.y - down.y * 9 };
+  const side = norm(hR.x - hL.x, hR.y - hL.y);
+  const halfHip = Math.max(15, Math.hypot(hR.x - hL.x, hR.y - hL.y) * 0.58 + 5);
+
+  const waistL = { x: wCenter.x - side.x * halfHip, y: wCenter.y - side.y * halfHip };
+  const waistR = { x: wCenter.x + side.x * halfHip, y: wCenter.y + side.y * halfHip };
+  const thighMidL = { x: hL.x + (kL.x - hL.x) * 0.48, y: hL.y + (kL.y - hL.y) * 0.48 };
+  const thighMidR = { x: hR.x + (kR.x - hR.x) * 0.48, y: hR.y + (kR.y - hR.y) * 0.48 };
+
+  const pelvisBlock = buildTaperedLimbPath(waistL, waistR, 12, 12);
+  const cuffL = buildTaperedLimbPath(hL, thighMidL, 21, 18.5);
+  const cuffR = buildTaperedLimbPath(hR, thighMidR, 21, 18.5);
+  const hipFill = buildTaperedLimbPath(hL, hR, 19, 19);
+
+  return (
+    `<path d="${pelvisBlock}${hipFill}${cuffL}${cuffR}" fill="${colors.fabric}"/>` +
+    `<line x1="${f(waistL.x)}" y1="${f(waistL.y)}" x2="${f(waistR.x)}" y2="${f(waistR.y)}" stroke="${colors.waistband}" stroke-width="3.2" stroke-linecap="round"/>` +
+    `<line x1="${f(wCenter.x - side.x * 7)}" y1="${f(wCenter.y + 3)}" x2="${f(wCenter.x + side.x * 7)}" y2="${f(wCenter.y + 3)}" stroke="${colors.highlight}" stroke-width="1.6" stroke-opacity="0.35" stroke-linecap="round"/>`
+  );
+};
+
+/**
+ * Tênis com solado visto de frente ou de trás (borda do calcanhar ou ponta frontal arredondada).
+ */
+export const buildCoronalSneakerSvg = (
+  ankle: Vec2,
+  toe: Vec2,
+  colors: { upper: string; sole: string; accent: string },
+  scale: number = 1
+): string => {
+  const spreadX = Math.max(-7, Math.min(7, (toe.x - ankle.x) * 0.35));
+  const w = 13.5 * scale;
+  const h = 8.5 * scale;
+  const cx = ankle.x + spreadX;
+  const cy = ankle.y + 3 * scale;
+  const xL = cx - w / 2;
+  const xR = cx + w / 2;
+  const yTop = cy - h / 2;
+  const yMid = cy + 1.2 * scale;
+  const yBot = cy + 4.4 * scale;
+
+  return (
+    `<path d="M${f(xL)} ${f(yMid)}Q${f(cx)} ${f(yTop - 3 * scale)} ${f(xR)} ${f(yMid)}Z" fill="${colors.upper}"/>` +
+    `<rect x="${f(xL - 0.5)}" y="${f(yMid)}" width="${f(w + 1)}" height="${f(yBot - yMid)}" rx="1.6" fill="${colors.sole}"/>` +
+    `<line x1="${f(xL + 2)}" y1="${f(yMid - 1)}" x2="${f(xR - 2)}" y2="${f(yMid - 1)}" stroke="${colors.accent}" stroke-width="1.2" stroke-linecap="round"/>`
+  );
+};

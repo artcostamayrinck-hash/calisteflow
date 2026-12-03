@@ -1,19 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import type { Exercise } from '../../types';
-import type { FigureStyle } from './figure/types';
+import type { Exercise, MuscleGroup } from '../../types';
+import type { FigureStyle, CameraAngle, VisualMode } from './figure/types';
 import {
-  Play,
-  Pause,
-  RotateCcw,
   AlertTriangle,
   CheckCircle2,
   Wind,
   ChevronDown,
   ArrowRight,
-  Eye,
+  Activity,
 } from 'lucide-react';
 import { ExerciseFigure } from './figure/ExerciseFigure';
 import { ReferenceFigure } from './figure/ReferenceFigure';
+import { FigureControlsBar } from './figure/FigureControlsBar';
+import { MuscleInspectorModal } from './figure/MuscleInspectorModal';
 import { getAnimationDefForExercise } from './figure/poseDatabase';
 import { getReferenceExerciseDef } from './figure/referenceEngine';
 
@@ -22,33 +21,33 @@ interface ExercisePostureVisualProps {
   className?: string;
   embedded?: boolean;
   style?: FigureStyle;
+  onSelectRelatedExercise?: (exerciseId: string) => void;
 }
-
-const STYLE_OPTIONS: Array<{ id: FigureStyle; label: string }> = [
-  { id: 'anatomical', label: 'Anatômico' },
-  { id: 'mannequin', label: 'Manequim' },
-  { id: 'outline', label: 'Contorno' },
-];
 
 export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
   exercise,
   className = '',
   embedded = false,
   style,
+  onSelectRelatedExercise,
 }) => {
   const [stepState, setStepState] = useState<{ exerciseId: string; index: number }>({
     exerciseId: exercise.id,
     index: 0,
   });
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [playbackRate, setPlaybackRate] = useState<1 | 0.5>(1);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [loopVersion, setLoopVersion] = useState<number>(0);
-  const [showGuides, setShowGuides] = useState<boolean>(true);
+  const [cameraAngle, setCameraAngle] = useState<CameraAngle>('lateral');
+  const [visualMode, setVisualMode] = useState<VisualMode>('muscular');
+  const [manualFrame, setManualFrame] = useState<number | null>(null);
+  const [liveProgress, setLiveProgress] = useState<number>(0);
+  const [deviatePosture, setDeviatePosture] = useState<boolean>(false);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
   const [isMistakesOpen, setIsMistakesOpen] = useState<boolean>(false);
   const [isPoseComparisonOpen, setIsPoseComparisonOpen] = useState<boolean>(false);
-  const [selectedStyle, setSelectedStyle] = useState<FigureStyle | undefined>(undefined);
 
-  const localStyle = selectedStyle ?? style ?? 'anatomical';
+  const localStyle = style ?? 'anatomical';
   const currentStepIndex = stepState.exerciseId === exercise.id ? stepState.index : 0;
 
   // Auto-play steps loop synchronized with playback speed
@@ -81,12 +80,10 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
 
   const isStaticExercise = exercise.type === 'isometric' || exercise.estatico === true;
   const cameraViewLabel =
-    localStyle === 'anatomical'
-      ? refDef.model === 'human_flag'
-        ? 'Vista frontal'
-        : 'Vista lateral'
-      : animDef.view === 'front'
+    cameraAngle === 'front' || refDef.model === 'human_flag'
       ? 'Vista frontal'
+      : cameraAngle === 'back'
+      ? 'Vista posterior'
       : 'Vista lateral';
 
   const safeStepIndex = Math.min(
@@ -95,19 +92,35 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
   );
   const activeStep = exercise.executionSteps[safeStepIndex] || exercise.executionSteps[0];
 
-  const stepProgress =
-    exercise.executionSteps.length > 1
-      ? safeStepIndex / (exercise.executionSteps.length - 1)
-      : 1;
-
-  const toEngineFrame = (progress: number) =>
-    localStyle === 'anatomical' ? progress : progress * 0.5;
-
   const handleRestart = () => {
     setStepState({ exerciseId: exercise.id, index: 0 });
+    setManualFrame(null);
     setLoopVersion(prev => prev + 1);
     setIsPlaying(true);
   };
+
+  const handleTogglePlay = () => {
+    setIsPlaying(prev => {
+      const next = !prev;
+      if (next) setManualFrame(null);
+      return next;
+    });
+  };
+
+  const handleScrub = (u: number) => {
+    const clamped = Math.max(0, Math.min(1, u));
+    setIsPlaying(false);
+    setManualFrame(clamped);
+    setLiveProgress(clamped);
+  };
+
+  const handleStepFrame = (delta: number) => {
+    const base = manualFrame ?? liveProgress;
+    handleScrub(base + delta);
+  };
+
+  const toEngineFrame = (progress: number) =>
+    localStyle === 'anatomical' ? progress : progress * 0.5;
 
   const renderPoseFrame = (
     frame: number,
@@ -121,8 +134,8 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
           isPaused
           staticFrame={frame}
           showControls={false}
-          showGuides={showGuides}
-          showMotionArrows={showGuides && withMotionArrows}
+          showGuides={visualMode === 'biomechanical'}
+          showMotionArrows={visualMode === 'biomechanical' && withMotionArrows}
           className={frameClassName}
           style={localStyle}
         />
@@ -134,28 +147,30 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
         exerciseId={exercise.id}
         isPaused
         staticFrame={frame}
-        showGuides={showGuides}
-        showMotionArrows={showGuides && withMotionArrows}
+        cameraAngle={cameraAngle}
+        visualMode={visualMode}
+        showGuides={visualMode === 'biomechanical'}
+        showMotionArrows={visualMode === 'biomechanical' && withMotionArrows}
         className={frameClassName}
       />
     );
   };
 
   const renderGraphicIllustration = () => {
-    const figureKey = `${exercise.id}-${localStyle}-${loopVersion}`;
-    const staticValue = !isPlaying ? toEngineFrame(stepProgress) : undefined;
+    const figureKey = `${exercise.id}-${localStyle}-${cameraAngle}-${loopVersion}`;
+    const staticValue = manualFrame !== null ? manualFrame : undefined;
 
     if (localStyle !== 'anatomical') {
       return (
         <ExerciseFigure
           key={figureKey}
           animationDef={animDef}
-          isPaused={!isPlaying}
+          isPaused={!isPlaying || manualFrame !== null}
           playbackRate={playbackRate}
           staticFrame={staticValue}
           showControls={false}
-          showGuides={showGuides}
-          showMotionArrows={showGuides}
+          showGuides={visualMode === 'biomechanical'}
+          showMotionArrows={visualMode === 'biomechanical'}
           className="w-full h-full"
           style={localStyle}
         />
@@ -166,11 +181,21 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
       <ReferenceFigure
         key={figureKey}
         exerciseId={exercise.id}
-        isPaused={!isPlaying}
+        isPaused={!isPlaying || manualFrame !== null}
         playbackRate={playbackRate}
         staticFrame={staticValue}
-        showGuides={showGuides}
-        showMotionArrows={showGuides}
+        cameraAngle={cameraAngle}
+        visualMode={visualMode}
+        showGuides={visualMode === 'biomechanical'}
+        showMotionArrows={visualMode === 'biomechanical'}
+        selectedMuscle={inspectedMuscle}
+        onSelectMuscle={m => {
+          setVisualMode('muscular');
+          setInspectedMuscle(m);
+        }}
+        deviatePosture={visualMode === 'biomechanical' && deviatePosture}
+        onFrameChange={setLiveProgress}
+        onTogglePlay={handleTogglePlay}
         className="w-full h-full"
       />
     );
@@ -190,98 +215,51 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
           <span className="px-2 py-0.5 rounded-lg bg-slate-950/85 border border-slate-700/70 text-[10px] font-bold text-slate-200">
             {cameraViewLabel}
           </span>
-          {playbackRate === 0.5 && (
+          {visualMode === 'muscular' && (
+            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 hidden sm:inline">
+              Toque no músculo para inspecionar
+            </span>
+          )}
+          {playbackRate !== 1 && (
             <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[10px] font-mono font-bold text-amber-300">
-              0.5x
+              {playbackRate}x
             </span>
           )}
         </div>
+
+        {exercise.primaryMuscles.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setInspectedMuscle(exercise.primaryMuscles[0])}
+            className="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-emerald-500/35 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition active:scale-95"
+            title="Abrir inspetor anatômico do músculo principal"
+          >
+            <Activity className="w-3 h-3" />
+            <span>Músculos</span>
+          </button>
+        )}
       </div>
 
-      {/* Playback, Speed, Repeat, Guides and Figure Style Controls */}
-      <div className="px-3 py-2 bg-slate-950/80 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setIsPlaying(prev => !prev)}
-            aria-pressed={!isPlaying}
-            aria-label={isPlaying ? 'Pausar animação' : 'Reproduzir animação'}
-            className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition active:scale-95"
-          >
-            {isPlaying ? (
-              <Pause aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400" />
-            ) : (
-              <Play aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400" />
-            )}
-            <span>{isPlaying ? 'Pausar' : 'Reproduzir'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRestart}
-            aria-label="Repetir animação do início"
-            className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition active:scale-95"
-          >
-            <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 text-cyan-300" />
-            <span>Repetir</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPlaybackRate(prev => (prev === 1 ? 0.5 : 1))}
-            aria-pressed={playbackRate === 0.5}
-            aria-label={
-              playbackRate === 0.5
-                ? 'Voltar para velocidade normal 1.0x'
-                : 'Reduzir velocidade para câmera lenta 0.5x'
-            }
-            className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs font-mono font-bold transition active:scale-95 ${
-              playbackRate === 0.5
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-200'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-300'
-            }`}
-          >
-            {playbackRate === 0.5 ? '0.5x Lento' : '1.0x'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowGuides(prev => !prev)}
-            aria-pressed={showGuides}
-            aria-label="Mostrar ou ocultar guias articulares e setas de movimento"
-            className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${
-              showGuides
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-300'
-            }`}
-          >
-            <Eye aria-hidden="true" className="w-3.5 h-3.5" />
-            <span>Guias</span>
-          </button>
-        </div>
-
-        <div
-          className="flex items-center gap-1 bg-slate-900/90 border border-slate-800 p-0.5 rounded-lg"
-          role="group"
-          aria-label="Modelo visual do boneco"
-        >
-          {STYLE_OPTIONS.map(opt => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setSelectedStyle(opt.id)}
-              aria-pressed={localStyle === opt.id}
-              className={`min-h-[32px] px-2 py-1 rounded-md text-[11px] font-bold transition ${
-                localStyle === opt.id
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Controles unificados de modo, câmera, velocidade e quadro a quadro */}
+      <FigureControlsBar
+        isPlaying={isPlaying && manualFrame === null}
+        onTogglePlay={handleTogglePlay}
+        onRestart={handleRestart}
+        playbackRate={playbackRate}
+        onChangePlaybackRate={setPlaybackRate}
+        progress={manualFrame ?? liveProgress}
+        onScrub={handleScrub}
+        onStepFrame={handleStepFrame}
+        cameraAngle={cameraAngle}
+        onChangeCamera={setCameraAngle}
+        visualMode={visualMode}
+        onChangeVisualMode={m => {
+          setVisualMode(m);
+          if (m !== 'biomechanical') setDeviatePosture(false);
+        }}
+        deviatePosture={deviatePosture}
+        onToggleDeviatePosture={() => setDeviatePosture(prev => !prev)}
+      />
 
       {/* Start vs End/Peak Comparison Toggle */}
       <div className="px-3 py-2 bg-slate-950/50 border-t border-slate-800/70">
@@ -354,7 +332,11 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
                 type="button"
                 onClick={() => {
                   setStepState({ exerciseId: exercise.id, index: idx });
-                  setIsPlaying(false);
+                  const frac =
+                    exercise.executionSteps.length > 1
+                      ? idx / (exercise.executionSteps.length - 1)
+                      : 0.5;
+                  handleScrub(frac);
                 }}
                 aria-label={`Passo ${step.step}: ${step.title}`}
                 aria-pressed={safeStepIndex === idx}
@@ -429,6 +411,15 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
           </div>
         )}
       </div>
+
+      {/* Inspetor Anatômico ao tocar em músculos ou botão Músculos */}
+      <MuscleInspectorModal
+        muscle={inspectedMuscle}
+        exercise={exercise}
+        onSelectMuscle={setInspectedMuscle}
+        onSelectExercise={onSelectRelatedExercise}
+        onClose={() => setInspectedMuscle(null)}
+      />
     </div>
   );
 };

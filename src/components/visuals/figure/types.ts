@@ -105,6 +105,9 @@ export type FigureStyle =
   | 'silhouette'  // 3. Silhueta sólida (uma cor de alto contraste para miniaturas e treino)
   | 'outline';    // 4. Contorno (traço ciano neon de 2px sobre fundo escuro)
 
+export type CameraAngle = 'lateral' | 'front' | 'back';
+export type VisualMode = 'normal' | 'muscular' | 'biomechanical';
+
 export type AvatarGender = 'masculino' | 'feminino' | 'neutro';
 export type AvatarBiotype = 'magro' | 'medio' | 'atletico' | 'maior';
 export type AvatarSkinTone = 'claro' | 'moreno' | 'bronze' | 'escuro' | 'retinto';
