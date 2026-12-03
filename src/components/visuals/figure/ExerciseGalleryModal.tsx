@@ -236,8 +236,8 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
               {/* Legenda Muscular Textual */}
               <div className="text-[11px] space-y-1 text-slate-300 pt-1 border-t border-white/5 mt-auto">
                 <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-bold flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" /> Alvo:
+                  <span className="text-teal-300 font-bold flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-teal-400" /> Alvo:
                   </span>
                   <span className="font-semibold text-slate-200 truncate max-w-[170px]">
                     {exercise.primaryMuscles.join(', ')}
@@ -245,8 +245,8 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
                 </div>
                 {exercise.secondaryMuscles.length > 0 && (
                   <div className="flex items-center justify-between text-slate-400">
-                    <span className="text-cyan-400 font-semibold flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-cyan-400" /> Secundário:
+                    <span className="text-amber-300 font-semibold flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-amber-400" /> Secundário:
                     </span>
                     <span className="truncate max-w-[170px]">{exercise.secondaryMuscles.join(', ')}</span>
                   </div>

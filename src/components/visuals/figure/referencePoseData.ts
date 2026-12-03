@@ -61,7 +61,8 @@ export const REFERENCE_POSES_DATA: Record<string, RawPoseDef> = {
     name: 'Flexão na Parede',
     model: 'push',
     params: {
-          benchHeight: 80
+          benchHeight: 145,
+          isWall: true
     },
     far: [7,-3],
     durationSeconds: 3.4,
@@ -1151,7 +1152,8 @@ export const REFERENCE_POSES_DATA: Record<string, RawPoseDef> = {
     name: 'Remada em Front Lever (Tuck Front Lever Row)',
     model: 'front_lever_skill',
     params: {
-          type: "tuck"
+          type: "tuck",
+          isRow: true
     },
     far: [4,-2],
     durationSeconds: 3.6,
@@ -1219,8 +1221,8 @@ export const REFERENCE_POSES_DATA: Record<string, RawPoseDef> = {
     far: [5,-2],
     durationSeconds: 3.6,
     muscles: [
-      ['p','H','K',0.5,1,0,8,26,9],
-      ['s','H','K',0.2,1,0,6,16,6],
+      ['p','S','E',0.5,1,0,3,15,6],
+      ['s','E','W',0.45,1,0,2,12,5],
     ],
   },
 

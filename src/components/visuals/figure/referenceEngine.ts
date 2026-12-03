@@ -5,6 +5,16 @@
  */
 
 import { REFERENCE_POSES_DATA, type RawPoseDef } from './referencePoseData.ts';
+import {
+  buildTaperedLimbPath,
+  buildCalfPath,
+  buildAthleticTorsoPath,
+  buildTopHighlightPath,
+  buildProfileHeadSvg,
+  buildHandSvg,
+  buildSneakerWithSoleSvg,
+  buildShortsSvg,
+} from './anatomyGeometry.ts';
 
 // Constantes fundamentais do protótipo
 export const G = 272; // Altura da linha do chão (px)
@@ -85,9 +95,14 @@ export type MuscleTuple = [
 ];
 
 /**
- * Renderiza elipse semitransparente de ativação muscular
+ * Renderiza brilho muscular suave sobre a pele (verde-água primário, âmbar secundário)
  */
-export function mus(p: Record<string, Vec2>, m: MuscleTuple, op: number): string {
+export function mus(
+  p: Record<string, Vec2>,
+  m: MuscleTuple,
+  op: number,
+  safeId?: string
+): string {
   const [k, j1, j2, t, wx, wy, off, rx, ry] = m;
   const a = p[j1];
   const b = p[j2];
@@ -104,11 +119,19 @@ export function mus(p: Record<string, Vec2>, m: MuscleTuple, op: number): string
   const cx = a.x + dx * t + nx * off;
   const cy = a.y + dy * t + ny * off;
   const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const fillColor = k === P ? '#34d399' : '#22d3ee';
-  const fillOpacity = k === P ? op : op * 0.8;
-  return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${rx}" ry="${ry}" transform="rotate(${f(
-    angleDeg
-  )} ${f(cx)} ${f(cy)})" fill="${fillColor}" fill-opacity="${f(fillOpacity)}"/>`;
+  const fillPaint = safeId
+    ? k === P
+      ? `url(#mp${safeId})`
+      : `url(#ms${safeId})`
+    : k === P
+    ? '#2dd4bf'
+    : '#f59e0b';
+  const fillOpacity = k === P ? op : op * 0.85;
+  return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx * 1.25)}" ry="${f(
+    ry * 1.25
+  )}" transform="rotate(${f(angleDeg)} ${f(cx)} ${f(
+    cy
+  )})" fill="${fillPaint}" fill-opacity="${f(fillOpacity)}"/>`;
 }
 
 export interface PoseJoints {
@@ -201,6 +224,7 @@ export const pushPose = (
         isHindu?: boolean;
         isUnilateral?: boolean;
         isFingertip?: boolean;
+        isWall?: boolean;
       } = 0
 ) => (u: number): PoseJoints => {
   const p = typeof params === 'number' ? { benchHeight: params } : params || {};
@@ -214,8 +238,35 @@ export const pushPose = (
   const isExplosive = p.isExplosive ?? false;
   const isScapular = p.isScapular ?? false;
   const isHindu = p.isHindu ?? false;
+  const isWall = p.isWall ?? bh >= 100;
 
-  const Fa = isKnee ? V(85, G - 9) : V(60, G - 9 - fh);
+  if (isWall) {
+    const Fa = V(132, G - 9);
+    const Lb = L.sh + L.th + L.to;
+    const g = L2(1.24, 1.04, u);
+    const S = pol(Fa, g, Lb);
+    const wallX = 248;
+    const W = V(wallX, pol(Fa, 1.24, Lb).y + 2);
+    const E = ik(S, W, L.ua, L.fa, 1);
+    const H = pol(Fa, g, L.sh + L.th);
+    const K = pol(Fa, g, L.sh);
+    const hd = pol(S, g + 0.06, L.hd);
+    return {
+      S,
+      W,
+      E,
+      H,
+      K,
+      A: Fa,
+      T: V(Fa.x + 14, G - 1),
+      hd,
+      fc: V(0.96, -0.08),
+      far: [7, -3],
+      pb: `<rect x="${wallX}" y="28" width="16" height="${G - 28}" fill="#1e293b"/><line x1="${wallX}" y1="28" x2="${wallX}" y2="${G}" stroke="#475569" stroke-width="2"/>`,
+    };
+  }
+
+  const Fa = isKnee ? V(96, G - 9) : V(72, G - 9 - fh);
   const Wy = G - bh - 5;
   const Lb = isKnee ? L.to + L.th : L.sh + L.th + L.to;
   const as = (y: number) => Math.asin(Math.min(1, Math.max(-1, (Fa.y - y) / Lb)));
@@ -228,7 +279,7 @@ export const pushPose = (
     g = as(Wy - 66) + 0.025 * Math.sin(u * Math.PI);
   } else if (isHindu) {
     const swoop = Math.sin(u * Math.PI) * 14;
-    g = L2(as(Wy - 68), as(Wy - 32), u) - (swoop / Lb);
+    g = L2(as(Wy - 68), as(Wy - 32), u) - swoop / Lb;
   } else {
     g = L2(tU, as(Wy - 30), u);
   }
@@ -245,7 +296,7 @@ export const pushPose = (
   const H = pol(Fa, g, isKnee ? L.th : L.sh + L.th);
   const K = isKnee ? Fa : pol(Fa, g, L.sh);
   const A = isKnee ? pol(K, Math.PI - 0.45, L.sh) : Fa;
-  const hd = pol(S, g + 0.08, L.hd);
+  const hd = pol(S, g + 0.06, L.hd);
 
   let pb = '';
   if (bh) {
@@ -254,10 +305,10 @@ export const pushPose = (
     )} ${G - bh}h84l12 -9h-84z" fill="#94a3b8"/>`;
   }
   if (fh) {
-    pb += `<rect x="35" y="${G - fh}" width="40" height="${fh}" fill="#475569"/>`;
+    pb += `<rect x="46" y="${G - fh}" width="42" height="${fh}" fill="#475569"/>`;
   }
   if (isDiamond) {
-    pb += `<polygon points="${f(W.x - 4)},${G - 9} ${f(W.x + 4)},${G - 9} ${f(W.x)},${G - 14} ${f(W.x)},${G - 4}" fill="#38bdf8" opacity="0.6"/>`;
+    pb += `<polygon points="${f(W.x - 4)},${G - 9} ${f(W.x + 4)},${G - 9} ${f(W.x)},${G - 14} ${f(W.x)},${G - 4}" fill="#2dd4bf" opacity="0.6"/>`;
   }
 
   return {
@@ -267,9 +318,9 @@ export const pushPose = (
     H,
     K,
     A,
-    T: isKnee ? V(A.x - 10, A.y - 8) : V(Fa.x + 9, G - 1 - fh),
+    T: isKnee ? V(A.x - 10, A.y - 8) : V(Fa.x + 12, G - 1 - fh),
     hd,
-    fc: V(1, 0.1),
+    fc: V(0.45, 0.89),
     far: [7, -3],
     pb,
   };
@@ -406,7 +457,7 @@ export const pullPose = (
   const isScapular = pObj?.isScapular ?? false;
 
   const bx = isWide ? 228 : pObj?.barX ?? 215;
-  const by = pObj?.barY ?? 34;
+  const by = isMuscleUp ? 88 : pObj?.barY ?? 34;
   const W = V(bx, by + 5);
 
   if (isDeadHang) {
@@ -439,12 +490,12 @@ export const pullPose = (
   let topSy = by + 16;
   if (isChinup) topSy = by + 14;
   if (isExplosive) topSy = by + 14;
-  if (isMuscleUp) topSy = L2(by + 70, by - 24, u);
+  if (isMuscleUp) topSy = by - 26;
 
-  const Sy = isMuscleUp ? topSy : L2(by + 70, topSy, u);
+  const Sy = isMuscleUp ? L2(by + 68, topSy, u) : L2(by + 70, topSy, u);
   let Sx = isArcher ? L2(bx - 14, bx + 16, u) : bx - 14;
   if (isMuscleUp) {
-    const forwardLean = Math.sin(Math.max(0, Math.min(1, (u - 0.4) / 0.5)) * Math.PI) * 12;
+    const forwardLean = Math.sin(Math.max(0, Math.min(1, (u - 0.35) / 0.55)) * Math.PI) * 12;
     Sx = bx - 14 - forwardLean;
   }
   const S = V(Sx, Sy);
@@ -458,6 +509,12 @@ export const pullPose = (
     K = V(H.x + L.th, H.y);
     A = V(K.x + L.sh, K.y);
     T = V(A.x + 14, A.y);
+  } else if (isMuscleUp) {
+    const thighAng = L2(0.18, -Math.PI / 2 + 0.15, u);
+    const shinAng = L2(-Math.PI / 2 - 0.15, -Math.PI / 2 - 0.35, u);
+    K = pol(H, thighAng, L.th);
+    A = pol(K, shinAng, L.sh);
+    T = V(A.x - 6, Math.min(G - 2, A.y + 10));
   } else {
     K = V(H.x + 6, H.y + 55.7);
     A = V(K.x - 44, K.y + 28);
@@ -577,48 +634,59 @@ export const plankPose = (
   const isSaw = params?.isSaw ?? false;
 
   const Wy = G - 9;
-  const Wx = 210;
+  const Wx = isKnee ? 260 : isHigh ? 280 : 284;
   let W = V(Wx, Wy);
   let E: Vec2;
   let S: Vec2;
+  let farS: Vec2 | undefined;
+  let farE: Vec2 | undefined;
+  let farW: Vec2 | undefined;
+
+  const breath = L2(0, 2, u);
 
   if (isHigh) {
-    S = V(Wx - 10, Wy - 68);
+    S = V(Wx - 10, Wy - 68 + breath);
     W = V(Wx, Wy);
     if (isShoulderTap) {
-      const tapProgress = Math.sin(u * Math.PI);
-      const targetW = pol(S, 0.45, 18);
+      const tapProgress = u;
+      const targetW = pol(S, 0.35, 22);
       W = V(L2(Wx, targetW.x, tapProgress), L2(Wy, targetW.y, tapProgress));
+      farS = V(S.x + 6, S.y - 2);
+      farW = V(Wx - 4, Wy);
+      farE = ik(farS, farW, L.ua, L.fa, 1);
     }
     E = ik(S, W, L.ua, L.fa, 1);
   } else {
     W = V(Wx, Wy);
     E = V(W.x - L.fa, Wy);
-    const sawAngle = isSaw ? Math.sin(u * 2 * Math.PI) * 0.16 : 0;
-    S = pol(E, Math.PI / 2 - sawAngle, L.ua);
+    const sawAngle = isSaw ? L2(-0.14, 0.22, u) : 0;
+    const rawS = pol(E, Math.PI / 2 - sawAngle, L.ua);
+    S = V(rawS.x, rawS.y + breath);
+    E = ik(S, W, L.ua, L.fa, 1);
   }
 
-  const breath = Math.sin(u * 2 * Math.PI) * 1.5;
-  const currentSy = S.y + breath;
   const Lb = isKnee ? L.to + L.th : L.to + L.th + L.sh;
-  const angle = Math.asin(Math.min(1, Math.max(0, (G - 9 - currentSy) / Lb)));
+  const angle = Math.asin(Math.min(1, Math.max(0, (G - 9 - S.y) / Lb)));
   const Fa = V(S.x - Math.cos(angle) * Lb, G - 9);
   const H = pol(Fa, angle, isKnee ? L.th : L.sh + L.th);
   const K = isKnee ? Fa : pol(Fa, angle, L.sh);
   const A = isKnee ? pol(K, Math.PI - 0.45, L.sh) : Fa;
 
   return {
-    S: V(S.x, currentSy),
+    S,
     E,
     W,
     H,
     K,
     A,
     T: isKnee ? V(A.x - 8, A.y - 8) : V(Fa.x + 12, G - 1),
-    hd: pol(S, 0.05, L.hd),
-    fc: V(0.8, 0.4),
+    hd: pol(S, -0.05, L.hd),
+    fc: V(0.5, 0.87),
     far: [6, -2],
     pb: '',
+    farS,
+    farE,
+    farW,
   };
 };
 
@@ -633,16 +701,16 @@ export const dipPose = (params?: {
   const isFeetElevated = params?.isFeetElevated ?? false;
 
   if (isBench) {
-    const benchY = 195;
+    const benchY = 180;
     const W = V(125, benchY);
-    const S = V(150, L2(benchY - 44, benchY - 8, u));
+    const S = V(150, L2(benchY - 52, benchY - 16, u));
     const H = V(S.x, S.y + L.to);
     const footH = isFeetElevated ? 35 : 0;
-    const A = V(235, G - 9 - footH);
+    const A = V(222, G - 9 - footH);
     const K = ik(H, A, L.th, L.sh, -1);
     let pb = `<rect x="85" y="${benchY}" width="45" height="${G - benchY}" fill="#475569"/><path d="M85 ${benchY}h45l8 -6h-45z" fill="#94a3b8"/>`;
     if (isFeetElevated) {
-      pb += `<rect x="220" y="${G - 35}" width="40" height="35" fill="#475569"/>`;
+      pb += `<rect x="208" y="${G - 35}" width="46" height="35" fill="#475569"/>`;
     }
     return {
       S,
@@ -651,7 +719,7 @@ export const dipPose = (params?: {
       H,
       K,
       A,
-      T: V(A.x + 16, G - 1),
+      T: V(A.x + 14, G - 1 - footH),
       hd: V(S.x, S.y - L.hd),
       fc: V(1, 0.1),
       far: [6, -2],
@@ -659,12 +727,12 @@ export const dipPose = (params?: {
     };
   }
 
-  const barY = params?.barY ?? 140;
+  const barY = Math.min(params?.barY ?? 120, 122);
   const W = V(195, barY);
   const S = V(W.x - 4, L2(barY - L.ua - L.fa + 4, barY - 24, u));
   const H = V(S.x - 4, S.y + L.to);
-  const K = pol(H, -Math.PI / 2 + 0.35, L.th);
-  const A = pol(K, -Math.PI / 2 - 0.75, L.sh);
+  const K = pol(H, -Math.PI / 2 + 0.22, L.th);
+  const A = pol(K, -Math.PI + 0.35, L.sh);
 
   let pb = '';
   if (isRings) {
@@ -682,7 +750,7 @@ export const dipPose = (params?: {
     H,
     K,
     A,
-    T: V(A.x - 6, A.y + 14),
+    T: V(A.x - 10, A.y + 8),
     hd: V(S.x + 4, S.y - L.hd),
     fc: V(1, 0.1),
     far: [6, -2],
@@ -692,12 +760,12 @@ export const dipPose = (params?: {
 
 export const pikePose = (params?: { feetHeight?: number }) => (u: number): PoseJoints => {
   const fh = params?.feetHeight ?? 0;
-  const A = V(122, G - 9 - fh);
-  const H = V(165, G - 9 - fh * 0.4 - 85);
-  const K = ik(H, A, L.th, L.sh, 1);
-  const angle = fh > 0 ? L2(-Math.PI / 2 - 0.15, -Math.PI / 2 - 0.45, u) : L2(-Math.PI / 2 - 0.35, -Math.PI / 2 - 0.65, u);
+  const A = V(112, G - 9 - fh);
+  const H = V(L2(158, 174, u), G - 9 - fh * 0.25 - L2(96, 86, u));
+  const K = ik(H, A, L.th, L.sh, -1);
+  const angle = L2(-0.78, -1.12, u);
   const S = pol(H, angle, L.to);
-  const W = V(fh > 0 ? S.x + 12 : 178, G - 5);
+  const W = V(242, G - 5);
   return {
     S,
     W,
@@ -705,23 +773,23 @@ export const pikePose = (params?: { feetHeight?: number }) => (u: number): PoseJ
     H,
     K,
     A,
-    T: V(A.x + 8, G - 1 - fh),
-    hd: pol(S, angle - 0.15, L.hd),
-    fc: V(0.5, 1),
+    T: V(A.x + 12, G - 1 - fh),
+    hd: pol(S, angle + 0.45, L.hd),
+    fc: V(0.35, 0.94),
     far: [6, -2],
-    pb: fh ? `<rect x="95" y="${G - fh}" width="45" height="${fh}" fill="#475569"/>` : '',
+    pb: fh ? `<rect x="82" y="${G - fh}" width="48" height="${fh}" fill="#475569"/>` : '',
   };
 };
 
 export const handstandPose = (params?: { isWall?: boolean; isHSPU?: boolean }) => (u: number): PoseJoints => {
   const isWall = params?.isWall ?? false;
   const isHSPU = params?.isHSPU ?? false;
-  const W = V(195, G - 5);
-  const S = V(195, isHSPU ? L2(G - 5 - 68, G - 5 - 28, u) : L2(G - 5 - 68, G - 5 - 66, u));
-  const H = V(195, S.y - L.to);
-  const K = V(195, H.y - L.th);
-  const A = V(195, K.y - L.sh);
-  const T = V(195, A.y - 14);
+  const W = V(200, G - 3);
+  const S = V(200, isHSPU ? L2(G - 3 - 66, G - 3 - 40, u) : L2(G - 3 - 66, G - 3 - 64, u));
+  const H = V(200, S.y - L.to);
+  const K = V(200, H.y - L.th);
+  const A = V(200, K.y - L.sh);
+  const T = V(200, A.y - 12);
   return {
     S,
     W,
@@ -730,10 +798,10 @@ export const handstandPose = (params?: { isWall?: boolean; isHSPU?: boolean }) =
     K,
     A,
     T,
-    hd: V(S.x, S.y + L.hd),
-    fc: V(1, 0),
+    hd: V(S.x + 8, S.y + 25.8),
+    fc: V(0.75, 0.66),
     far: [6, 0],
-    pb: isWall ? `<path d="M165 0V${G}" stroke="#334155" stroke-width="6"/>` : '',
+    pb: isWall ? `<rect x="160" y="0" width="12" height="${G}" fill="#334155"/>` : '',
   };
 };
 
@@ -772,18 +840,18 @@ export const pistolPose = (u: number): PoseJoints => {
 };
 
 export const bulgarianPose = (u: number): PoseJoints => {
-  const frontA = V(215, G - 9);
+  const frontA = V(218, G - 9);
   const benchY = G - 48;
   const backA = V(115, benchY);
-  const H = V(175, L2(G - 9 - 88, G - 9 - 48, u));
+  const H = V(175, L2(G - 9 - 90, G - 9 - 58, u));
   const K = ik(H, frontA, L.th, L.sh, -1);
   const S = V(H.x, H.y - L.to);
   const W = V(H.x + 8, H.y - 8);
   const E = ik(S, W, L.ua, L.fa, -1);
 
   const farH = V(H.x - 4, H.y);
-  const farK = ik(farH, backA, L.th, L.sh, 1);
-  const farT = V(backA.x - 10, benchY);
+  const farK = ik(farH, backA, L.th, L.sh, -1);
+  const farT = V(backA.x - 10, benchY - 1);
 
   return {
     S,
@@ -835,17 +903,17 @@ export const calfRaisePose = (params?: { isStep?: boolean }) => (u: number): Pos
 };
 
 export const lungePose = (u: number): PoseJoints => {
-  const frontA = V(208, G - 9);
-  const backA = V(125, G - 9);
-  const H = V(168, L2(G - 9 - 88, G - 9 - 46, u));
+  const frontA = V(212, G - 9);
+  const backA = V(122, G - 10);
+  const H = V(168, L2(G - 9 - 92, G - 9 - 58, u));
   const K = ik(H, frontA, L.th, L.sh, -1);
   const S = V(H.x, H.y - L.to);
   const W = V(H.x + 8, H.y - 8);
   const E = ik(S, W, L.ua, L.fa, -1);
 
   const farH = V(H.x - 4, H.y);
-  const farK = ik(farH, backA, L.th, L.sh, 1);
-  const farT = V(backA.x - 8, G - 1);
+  const farK = ik(farH, backA, L.th, L.sh, -1);
+  const farT = V(backA.x - 10, G - 2);
 
   return {
     S,
@@ -1030,15 +1098,15 @@ export const crunchPose = (params?: { isVUp?: boolean; isLegRaise?: boolean }) =
 };
 
 export const supermanPose = (u: number): PoseJoints => {
-  const H = V(200, G - 12);
-  const arch = L2(0.04, 0.26, u);
+  const H = V(205, G - 13);
+  const arch = L2(0.04, 0.28, u);
   const S = pol(H, Math.PI - arch, L.to);
-  const hd = pol(S, Math.PI - arch - 0.08, L.hd);
-  const E = pol(S, Math.PI - arch - 0.06, L.ua);
-  const W = pol(E, Math.PI - arch - 0.06, L.fa);
-  const legAngle = L2(0.04, 0.22, u);
-  const K = pol(H, -legAngle, L.th);
-  const A = pol(K, -legAngle, L.sh);
+  const hd = pol(S, Math.PI - arch - 0.1, L.hd);
+  const E = pol(S, Math.PI - arch - 0.12, L.ua);
+  const W = pol(E, Math.PI - arch - 0.14, L.fa);
+  const legAngle = L2(0.04, 0.24, u);
+  const K = pol(H, legAngle, L.th);
+  const A = pol(K, legAngle * 1.15, L.sh);
   return {
     S,
     E,
@@ -1046,9 +1114,9 @@ export const supermanPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 14, A.y + 4),
+    T: pol(A, legAngle * 0.6, 12),
     hd,
-    fc: V(-0.8, -0.6),
+    fc: V(-0.85, -0.52),
     far: [5, -3],
     pb: '',
   };
@@ -1108,10 +1176,10 @@ export const sidePlankPose = (params?: {
   const isKnee = params?.isKnee ?? false;
   const isCopenhagen = params?.isCopenhagen ?? false;
   const isStar = params?.isStar ?? false;
-  const E = V(180, G - 9);
+  const E = V(246, G - 9);
   const W = V(E.x + L.fa, G - 9);
   const S = V(E.x, E.y - L.ua);
-  const dip = params?.isDip ? Math.sin(u * Math.PI) * 14 : 0;
+  const dip = params?.isDip ? L2(0, 16, u) : L2(0, 2, u);
 
   if (isCopenhagen) {
     const benchH = 38;
@@ -1123,12 +1191,14 @@ export const sidePlankPose = (params?: {
     const Fa = V(S.x - dX, footY);
     const H = ik(S, Fa, L.to, L.th + L.sh, -1);
     const K = ik(H, Fa, L.th, L.sh, -1);
-    const pb = `<rect x="70" y="${benchY}" width="55" height="${benchH}" fill="#475569"/><path d="M70 ${benchY}h55l8 -6h-55z" fill="#94a3b8"/>`;
+    const pb = `<rect x="${f(Fa.x - 24)}" y="${benchY}" width="55" height="${benchH}" fill="#475569"/><path d="M${f(Fa.x - 24)} ${benchY}h55l8 -6h-55z" fill="#94a3b8"/>`;
     const farH = V(H.x - 3, H.y + 4);
-    const farAngle = Math.atan2(Fa.y - H.y, Fa.x - H.x);
-    const farK = pol(farH, farAngle + 0.35, L.th);
-    const farA = pol(farK, farAngle + 0.6, L.sh);
-    const farT = V(farA.x + 8, farA.y);
+    const farK = pol(farH, Math.PI + 0.22, L.th);
+    const farA = pol(farK, Math.PI + 0.35, L.sh);
+    const farT = V(farA.x - 8, farA.y + 4);
+    const farS = V(S.x + 2, S.y - 6);
+    const farW = pol(farS, Math.PI / 2 - 0.1, L.ua + L.fa - 2);
+    const farE = ik(farS, farW, L.ua, L.fa, 1);
     return {
       S,
       E,
@@ -1136,11 +1206,14 @@ export const sidePlankPose = (params?: {
       H,
       K,
       A: Fa,
-      T: V(Fa.x + 10, benchY - 1),
-      hd: pol(S, -0.2, L.hd),
-      fc: V(0.8, 0.2),
+      T: V(Fa.x + 8, benchY - 1),
+      hd: pol(S, 0.05, L.hd),
+      fc: V(0.9, 0.3),
       far: [4, -2],
       pb,
+      farS,
+      farE,
+      farW,
       farH,
       farK,
       farA,
@@ -1155,6 +1228,9 @@ export const sidePlankPose = (params?: {
     const K = V(S.x - dX, G - 9);
     const H = ik(S, K, L.to, L.th, -1);
     const A = pol(K, Math.PI - 0.45, L.sh);
+    const farS = V(S.x + 2, S.y - 6);
+    const farW = pol(farS, Math.PI / 2 - 0.08, L.ua + L.fa - 2);
+    const farE = ik(farS, farW, L.ua, L.fa, 1);
     return {
       S,
       E,
@@ -1163,10 +1239,13 @@ export const sidePlankPose = (params?: {
       K,
       A,
       T: V(A.x - 8, A.y - 8),
-      hd: pol(S, -0.2, L.hd),
-      fc: V(0.8, 0.2),
+      hd: pol(S, 0.05, L.hd),
+      fc: V(0.9, 0.3),
       far: [4, -2],
       pb: '',
+      farS,
+      farE,
+      farW,
     };
   }
 
@@ -1176,16 +1255,15 @@ export const sidePlankPose = (params?: {
   const Fa = V(S.x - dX, G - 9);
   const H = ik(S, Fa, L.to, L.th + L.sh, -1);
   const K = ik(H, Fa, L.th, L.sh, -1);
+  const farS = V(S.x + 2, S.y - 6);
+  const farW = pol(farS, Math.PI / 2 - 0.08, L.ua + L.fa - 2);
+  const farE = ik(farS, farW, L.ua, L.fa, 1);
 
   if (isStar) {
-    const farH = V(H.x - 3, H.y - 4);
-    const angle = Math.atan2(Fa.y - H.y, Fa.x - H.x);
-    const farK = pol(farH, angle - 0.45, L.th);
-    const farA = pol(farK, angle - 0.45, L.sh);
-    const farT = V(farA.x + 10, farA.y - 4);
-    const farS = V(S.x - 2, S.y - 6);
-    const farW = pol(farS, -Math.PI / 2 - 0.2, L.ua + L.fa);
-    const farE = ik(farS, farW, L.ua, L.fa, 1);
+    const farH = V(H.x - 3, H.y - 5);
+    const farK = pol(farH, Math.PI - 0.38, L.th);
+    const farA = pol(farK, Math.PI - 0.38, L.sh);
+    const farT = V(farA.x - 6, farA.y - 10);
     return {
       S,
       E,
@@ -1194,8 +1272,8 @@ export const sidePlankPose = (params?: {
       K,
       A: Fa,
       T: V(Fa.x + 10, G - 1),
-      hd: pol(S, -0.2, L.hd),
-      fc: V(0.8, 0.2),
+      hd: pol(S, 0.05, L.hd),
+      fc: V(0.9, 0.3),
       far: [4, -2],
       pb: '',
       farS,
@@ -1216,10 +1294,13 @@ export const sidePlankPose = (params?: {
     K,
     A: Fa,
     T: V(Fa.x + 10, G - 1),
-    hd: pol(S, -0.2, L.hd),
-    fc: V(0.8, 0.2),
+    hd: pol(S, 0.05, L.hd),
+    fc: V(0.9, 0.3),
     far: [4, -2],
     pb: '',
+    farS,
+    farE,
+    farW,
   };
 };
 
@@ -1227,15 +1308,19 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
   const isToesToBar = params?.isToesToBar ?? false;
   const isKnees = params?.isKnees ?? false;
   const bx = 200;
-  const by = 34;
+  const by = 20;
   const W = V(bx, by + 5);
-  const S = V(bx - 14, by + 71);
-  const H = V(S.x, S.y + L.to);
+  const S = V(bx - 14, by + 64);
+  const barPb = `<path d="M${bx - 30} ${by}H${bx + 40}" stroke="#64748b" stroke-width="5"/><rect x="${bx + 36}" y="${
+    by - 8
+  }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`;
 
   if (isToesToBar) {
-    const legAngle = L2(0, Math.PI * 0.58, u);
-    const K = pol(H, -Math.PI / 2 + legAngle, L.th);
-    const A = pol(K, -Math.PI / 2 + legAngle, L.sh);
+    const H = pol(S, -Math.PI / 2 - L2(0, 0.25, u), L.to);
+    const thighAng = L2(-Math.PI / 2 + 0.05, 0.28, u);
+    const shinAng = L2(-Math.PI / 2 - 0.22, 0.28, u);
+    const K = pol(H, thighAng, L.th);
+    const A = pol(K, shinAng, L.sh);
     return {
       S,
       W,
@@ -1243,20 +1328,21 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
       H,
       K,
       A,
-      T: V(A.x + 10, A.y - 10),
+      T: V(A.x + 10, A.y - 8),
       hd: V(S.x, S.y - L.hd),
       fc: V(1, 0.1),
       far: [6, -2],
-      pb: `<path d="M${bx - 30} ${by}H${bx + 40}" stroke="#64748b" stroke-width="5"/><rect x="${bx + 36}" y="${
-        by - 8
-      }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`,
+      pb: barPb,
     };
   }
+
+  const H = V(S.x, S.y + L.to);
 
   if (isKnees) {
-    const kneeAngle = L2(0, Math.PI * 0.48, u);
-    const K = pol(H, -Math.PI / 2 + kneeAngle, L.th);
-    const A = pol(K, -Math.PI / 2, L.sh);
+    const thighAng = L2(-Math.PI / 2 - 0.08, 0.22, u);
+    const shinAng = L2(-Math.PI / 2 - 0.38, -Math.PI / 2 - 0.12, u);
+    const K = pol(H, thighAng, L.th);
+    const A = pol(K, shinAng, L.sh);
     return {
       S,
       W,
@@ -1264,19 +1350,18 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
       H,
       K,
       A,
-      T: V(A.x + 4, A.y + 14),
+      T: V(A.x + 8, Math.min(G - 2, A.y + 8)),
       hd: V(S.x, S.y - L.hd),
       fc: V(1, 0.1),
       far: [6, -2],
-      pb: `<path d="M${bx - 30} ${by}H${bx + 40}" stroke="#64748b" stroke-width="5"/><rect x="${bx + 36}" y="${
-        by - 8
-      }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`,
+      pb: barPb,
     };
   }
 
-  const legAngle = L2(0, Math.PI * 0.46, u);
-  const K = pol(H, -Math.PI / 2 + legAngle, L.th);
-  const A = pol(K, -Math.PI / 2 + legAngle, L.sh);
+  const thighAng = L2(-Math.PI / 2 + 0.04, 0.18, u);
+  const shinAng = L2(-Math.PI / 2 - 0.22, 0.18, u);
+  const K = pol(H, thighAng, L.th);
+  const A = pol(K, shinAng, L.sh);
   return {
     S,
     W,
@@ -1284,7 +1369,7 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
     H,
     K,
     A,
-    T: V(A.x + 14, A.y),
+    T: V(A.x + 10, Math.min(G - 2, A.y + 8)),
     hd: V(S.x, S.y - L.hd),
     fc: V(1, 0.1),
     far: [6, -2],
@@ -1295,11 +1380,11 @@ export const hangingCorePose = (params?: { isToesToBar?: boolean; isKnees?: bool
 };
 
 export const dragonFlagPose = (u: number): PoseJoints => {
-  const S = V(140, G - 16);
+  const S = V(148, G - 18);
   const hd = V(S.x - L.hd, S.y);
-  const W = V(100, G - 24);
-  const E = ik(S, W, L.ua, L.fa, -1);
-  const angle = L2(Math.PI * 0.08, Math.PI * 0.35, u);
+  const W = V(90, G - 26);
+  const E = ik(S, W, L.ua, L.fa, 1);
+  const angle = L2(Math.PI * 0.08, Math.PI * 0.36, u);
   const H = pol(S, angle, L.to);
   const K = pol(H, angle, L.th);
   const A = pol(K, angle, L.sh);
@@ -1310,24 +1395,26 @@ export const dragonFlagPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 14, A.y),
+    T: V(A.x + 12, A.y - 4),
     hd,
-    fc: V(0.1, -1),
+    fc: V(0.15, -0.98),
     far: [5, -3],
-    pb: `<rect x="60" y="${G - 14}" width="120" height="14" fill="#475569"/><rect x="85" y="${
-      G - 32
-    }" width="10" height="20" fill="#334155"/>`,
+    pb: `<rect x="65" y="${G - 12}" width="135" height="8" rx="2" fill="#475569"/><rect x="80" y="${
+      G - 4
+    }" width="12" height="4" fill="#334155"/><rect x="175" y="${
+      G - 4
+    }" width="12" height="4" fill="#334155"/><path d="M90 ${G - 12}V${G - 28}" stroke="#334155" stroke-width="6" stroke-linecap="round"/>`,
   };
 };
 
 export const abWheelPose = (u: number): PoseJoints => {
-  const K = V(85, G - 9);
-  const A = pol(K, Math.PI - 0.4, L.sh);
+  const K = V(92, G - 9);
+  const A = pol(K, Math.PI - 0.06, L.sh);
   const thighAngle = L2(1.25, 0.45, u);
   const H = pol(K, thighAngle, L.th);
   const torsoAngle = L2(0.18, 0.06, u);
   const S = pol(H, torsoAngle, L.to);
-  const W = V(L2(152, 268, u), G - 12);
+  const W = V(L2(170, 268, u), G - 12);
   return {
     S,
     W,
@@ -1335,9 +1422,9 @@ export const abWheelPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x - 8, A.y - 8),
+    T: V(A.x - 8, G - 1),
     hd: pol(S, torsoAngle + 0.05, L.hd),
-    fc: V(0.9, 0.4),
+    fc: V(0.85, 0.52),
     far: [6, -2],
     pb: `<circle cx="${f(W.x)}" cy="${G - 12}" r="12" fill="#334155"/><circle cx="${f(
       W.x
@@ -1346,16 +1433,14 @@ export const abWheelPose = (u: number): PoseJoints => {
 };
 
 export const mountainClimberPose = (u: number): PoseJoints => {
-  const W = V(205, G - 5);
-  const S = V(205, G - 5 - 66);
-  const H = pol(S, Math.PI + 0.28, L.to);
+  const W = V(268, G - 5);
+  const S = V(264, G - 5 - 66);
+  const H = pol(S, Math.PI + 0.25, L.to);
   const farH = V(H.x - 4, H.y);
-  const farA = V(65, G - 9);
-  const farK = ik(farH, farA, L.th, L.sh, 1);
-  const cycle = Math.sin(u * 2 * Math.PI) * 0.5 + 0.5;
-  const legAngle = L2(-0.35, -0.95, cycle);
-  const K = pol(H, legAngle, L.th);
-  const A = pol(K, legAngle - 0.4, L.sh);
+  const farA = V(108, G - 9);
+  const farK = ik(farH, farA, L.th, L.sh, -1);
+  const A = V(L2(112, 218, u), G - 9 - u * 21);
+  const K = ik(H, A, L.th, L.sh, -1);
   return {
     S,
     W,
@@ -1363,9 +1448,9 @@ export const mountainClimberPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 8, A.y + 6),
-    hd: pol(S, 0.2, L.hd),
-    fc: V(0.8, 0.4),
+    T: V(A.x + 8, Math.min(G - 1, A.y + 8)),
+    hd: pol(S, 0.1, L.hd),
+    fc: V(0.55, 0.83),
     far: [6, -2],
     pb: '',
     farH,
@@ -1399,11 +1484,11 @@ export const nordicCurlPose = (u: number): PoseJoints => {
 };
 
 export const catCowPose = (u: number): PoseJoints => {
-  const t = Math.sin(u * Math.PI * 2);
+  const t = L2(-1, 1, u);
   const K = V(225, G - 9);
   const A = V(K.x + L.sh, G - 9);
-  const H = pol(K, Math.PI / 2 + t * 0.08, L.th);
-  const S = pol(H, Math.PI + t * 0.05, L.to);
+  const H = pol(K, Math.PI / 2 + t * 0.1, L.th);
+  const S = pol(H, Math.PI + t * 0.16, L.to);
   const W = V(148, G - 5);
   const E = ik(S, W, L.ua, L.fa, -1);
   return {
@@ -1414,8 +1499,8 @@ export const catCowPose = (u: number): PoseJoints => {
     K,
     A,
     T: V(A.x + 12, G - 5),
-    hd: pol(S, Math.PI - 0.35 + t * 0.15, L.hd),
-    fc: V(-1, t * 0.5),
+    hd: pol(S, Math.PI - t * 0.35, L.hd),
+    fc: V(-0.85, -t * 0.52),
     far: [4, -3],
     pb: `<line x1="140" y1="${G}" x2="275" y2="${G}" stroke="#1f3b5c" stroke-width="2"/>`,
   };
@@ -1445,9 +1530,9 @@ export const standingMobilityPose = (u: number): PoseJoints => {
 };
 
 export const deepSquatHoldPose = (u: number): PoseJoints => {
-  const t = 0.5 + 0.5 * Math.sin(u * Math.PI * 2);
+  const t = u;
   const A = V(165, G - 12);
-  const H = V(175, G - 45 + t * 4);
+  const H = V(175, G - 48 + t * 8);
   const K = ik(H, A, L.th, L.sh, -1);
   const S = pol(H, Math.PI / 2 + 0.15, L.to);
   const W = V(S.x + 24, S.y + 40);
@@ -1468,19 +1553,19 @@ export const deepSquatHoldPose = (u: number): PoseJoints => {
 };
 
 export const worldGreatestStretchPose = (u: number): PoseJoints => {
-  const t = 0.5 + 0.5 * Math.sin(u * Math.PI * 2);
+  const t = u;
   const frontA = V(220, G - 12);
   const H = V(160, G - 42);
   const frontK = ik(H, frontA, L.th, L.sh, -1);
   const backA = V(70, G - 12);
   const farH = V(H.x - 4, H.y);
-  const farK = ik(farH, backA, L.th, L.sh, 1);
+  const farK = ik(farH, backA, L.th, L.sh, -1);
   const S = pol(H, 0.45, L.to);
   const farW = V(205, G - 5);
-  const farS = V(S.x + 4, S.y - 2);
+  const farS = V(S.x + 2, S.y + 2);
   const farE = ik(farS, farW, L.ua, L.fa, -1);
-  const reachAngle = L2(0.4, 1.4, t);
-  const W = pol(S, reachAngle, 62);
+  const reachAngle = L2(-1.35, 1.4, t);
+  const W = pol(S, reachAngle, 64);
   const E = ik(S, W, L.ua, L.fa, 1);
   return {
     S,
@@ -1498,21 +1583,24 @@ export const worldGreatestStretchPose = (u: number): PoseJoints => {
     farA: backA,
     farT: V(backA.x - 12, G - 5),
     hd: pol(S, 0.35, L.hd),
-    fc: V(1, -0.4),
+    fc: V(0.85, -0.52),
     far: [4, -2],
     pb: '',
   };
 };
 
 export const seatedHipMobilityPose = (u: number): PoseJoints => {
-  const breath = (0.5 + 0.5 * Math.sin(u * Math.PI * 2)) * 3;
-  const H = V(190, G - 16 + breath);
-  const S = pol(H, Math.PI / 2 + 0.1, L.to);
-  const hd = pol(S, Math.PI / 2 + 0.05, L.hd);
-  const W = V(H.x - 14, G - 15);
-  const E = ik(S, W, L.ua, L.fa, -1);
-  const K = pol(H, -0.2, L.th);
-  const A = pol(K, -Math.PI / 2 - 0.2, L.sh);
+  const H = V(170, G - 13);
+  const torsoAng = L2(Math.PI / 2 - 0.15, Math.PI / 2 - 0.68, u);
+  const S = pol(H, torsoAng, L.to);
+  const hd = pol(S, torsoAng - 0.08, L.hd);
+  const W = pol(S, L2(-0.55, -0.35, u), 56);
+  const E = ik(S, W, L.ua, L.fa, 1);
+  const K = pol(H, 0.88, L.th);
+  const A = pol(K, -1.08, L.sh);
+  const farH = V(H.x - 4, H.y);
+  const farK = pol(farH, 0.35, L.th);
+  const farA = pol(farK, -0.45, L.sh);
   return {
     S,
     E,
@@ -1520,21 +1608,26 @@ export const seatedHipMobilityPose = (u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x - 10, G - 6),
+    T: V(A.x + 12, G - 1),
     hd,
-    fc: V(1, 0),
+    fc: V(0.95, L2(0.05, 0.35, u)),
     far: [6, -2],
     pb: '',
+    farH,
+    farK,
+    farA,
+    farT: V(farA.x + 10, G - 1),
   };
 };
 
-export const childPose = (_u: number): PoseJoints => {
-  const K = V(195, G - 9);
+export const childPose = (u: number): PoseJoints => {
+  const shift = L2(-4, 6, u);
+  const K = V(232, G - 9);
   const A = V(K.x + L.sh, G - 9);
-  const H = pol(K, Math.PI - 0.25, L.th);
-  const S = pol(H, Math.PI - 0.05, L.to);
-  const W = V(S.x - 65, G - 5);
-  const E = ik(S, W, L.ua, L.fa, -1);
+  const H = pol(K, Math.PI - 0.55 + shift * 0.006, L.th);
+  const S = pol(H, Math.PI + 0.14, L.to);
+  const W = V(S.x - 54 + shift, G - 5);
+  const E = ik(S, W, L.ua, L.fa, 1);
   return {
     S,
     E,
@@ -1550,7 +1643,7 @@ export const childPose = (_u: number): PoseJoints => {
   };
 };
 
-export const standingStretchPose = (params?: { type?: string }) => (_u: number): PoseJoints => {
+export const standingStretchPose = (params?: { type?: string }) => (u: number): PoseJoints => {
   const type = params?.type ?? 'quad';
   let A = V(175, G - 12);
   let K = V(A.x, A.y - L.sh);
@@ -1563,11 +1656,44 @@ export const standingStretchPose = (params?: { type?: string }) => (_u: number):
   let legT = V(A.x + 14, G - 5);
 
   if (type === 'quad') {
-    legK = pol(H, -Math.PI / 2 - 0.70, L.th);
-    legA = pol(legK, Math.PI / 2 - 0.05, L.sh);
+    legK = pol(H, -Math.PI / 2 - 0.55, L.th);
+    legA = pol(legK, Math.PI / 2 + 0.05, L.sh);
     legT = pol(legA, Math.PI / 2 - 0.05, 14);
     W = legA;
     E = ik(S, W, L.ua, L.fa, -1);
+    return {
+      S,
+      E,
+      W,
+      H,
+      K: legK,
+      A: legA,
+      T: legT,
+      hd: V(S.x, S.y - L.hd),
+      fc: V(1, 0),
+      far: [5, -2],
+      pb: '',
+      farH: V(H.x + 2, H.y),
+      farK: V(K.x + 2, K.y),
+      farA: V(A.x + 2, A.y),
+      farT: V(A.x + 16, G - 5),
+    };
+  } else if (type === 'biceps') {
+    E = pol(S, -Math.PI / 2 + 0.14, L.ua);
+    W = pol(E, L2(-Math.PI / 2 + 0.18, Math.PI / 2 - 0.35, u), L.fa);
+    return {
+      S,
+      E,
+      W,
+      H,
+      K: legK,
+      A: legA,
+      T: legT,
+      hd: V(S.x, S.y - L.hd),
+      fc: V(1, 0),
+      far: [5, -2],
+      pb: `<rect x="${f(W.x - 5)}" y="${f(W.y + 4)}" width="14" height="18" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.5"/>`,
+    };
   } else if (type === 'triceps') {
     E = pol(S, Math.PI / 2 + 0.2, L.ua);
     W = pol(E, -Math.PI / 2 + 0.75, L.fa);
@@ -1575,18 +1701,37 @@ export const standingStretchPose = (params?: { type?: string }) => (_u: number):
     W = V(S.x + 35, S.y - 60);
     E = ik(S, W, L.ua, L.fa, 1);
   } else if (type === 'calf') {
-    H = V(180, G - 100);
+    H = V(L2(174, 194, u), G - 100);
     S = V(H.x, H.y - L.to);
-    W = V(220, G - 140);
+    W = V(225, G - 140);
     E = ik(S, W, L.ua, L.fa, 1);
-    legA = V(135, G - 12);
+    legA = V(146, G - 12);
     legK = ik(H, legA, L.th, L.sh, 1);
+    legT = V(legA.x + 14, G - 5);
+    return {
+      S,
+      E,
+      W,
+      H,
+      K: legK,
+      A: legA,
+      T: legT,
+      hd: V(S.x, S.y - L.hd),
+      fc: V(1, 0),
+      far: [5, -2],
+      pb: `<line x1="225" y1="${G - 200}" x2="225" y2="${G}" stroke="#334155" stroke-width="4"/>`,
+      farH: V(H.x + 4, H.y),
+      farA: V(205, G - 12),
+      farK: ik(V(H.x + 4, H.y), V(205, G - 12), L.th, L.sh, -1),
+      farT: V(219, G - 5),
+    };
   } else if (type === 'hamstring') {
-    const hingeH = V(165, G - 9 - L.sh);
-    legA = V(215, G - 12);
+    const hingeH = V(165, G - 12 - L.sh - L.th + 6);
+    legA = V(174, G - 12);
     legK = ik(hingeH, legA, L.th, L.sh, -1);
-    S = pol(hingeH, 0.45, L.to);
-    W = pol(S, -Math.PI / 2 + 0.35, 60);
+    const torsoAng = L2(Math.PI / 2 - 0.12, 0.22, u);
+    S = pol(hingeH, torsoAng, L.to);
+    W = pol(S, -Math.PI / 2 + L2(0.08, 0.25, u), 56);
     E = ik(S, W, L.ua, L.fa, 1);
     return {
       S,
@@ -1595,9 +1740,9 @@ export const standingStretchPose = (params?: { type?: string }) => (_u: number):
       H: hingeH,
       K: legK,
       A: legA,
-      T: legT,
-      hd: pol(S, 0.45, L.hd),
-      fc: V(1, 0),
+      T: V(legA.x + 14, G - 5),
+      hd: pol(S, torsoAng - 0.08, L.hd),
+      fc: V(1, L2(0, 0.45, u)),
       far: [5, -2],
       pb: '',
     };
@@ -1626,10 +1771,14 @@ export const standingStretchPose = (params?: { type?: string }) => (_u: number):
 
 export const lsitSkillPose = (params?: { type?: string }) => (_u: number): PoseJoints => {
   const type = params?.type ?? 'full';
-  const W = V(180, G - 5);
-  const S = V(180, G - 5 - 68);
+  const parY = G - 18;
+  const W = V(180, parY);
+  const S = V(180, parY - 68);
   const E = ik(S, W, L.ua, L.fa, 1);
   const H = V(180, S.y + L.to);
+  const parPb = `<path d="M156 ${parY}H204" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/><rect x="158" y="${parY}" width="6" height="${
+    G - parY
+  }" fill="#334155"/><rect x="196" y="${parY}" width="6" height="${G - parY}" fill="#334155"/>`;
   let K: Vec2;
   let A: Vec2;
   let T: Vec2;
@@ -1655,7 +1804,7 @@ export const lsitSkillPose = (params?: { type?: string }) => (_u: number): PoseJ
       hd: pol(vS, Math.PI - 0.85, L.hd),
       fc: V(1, -0.1),
       far: [4, -2],
-      pb: `<rect x="165" y="${G - 8}" width="30" height="8" rx="3" fill="#334155"/>`,
+      pb: parPb,
     };
   } else if (type === 'one-leg') {
     K = V(H.x + L.th, H.y);
@@ -1678,7 +1827,7 @@ export const lsitSkillPose = (params?: { type?: string }) => (_u: number): PoseJ
     hd: V(S.x, S.y - L.hd),
     fc: V(1, -0.1),
     far: [4, -2],
-    pb: `<rect x="165" y="${G - 8}" width="30" height="8" rx="3" fill="#334155"/>`,
+    pb: parPb,
   };
 };
 
@@ -1686,11 +1835,11 @@ export const armBalancePose = (params?: { type?: string }) => (_u: number): Pose
   const type = params?.type ?? 'crow';
   const W = V(210, G - 5);
   const S = V(235, G - 54);
-  const E = type === 'crane' ? ik(S, W, L.ua, L.fa, -1) : ik(S, W, L.ua, L.fa, 1);
-  const H = pol(S, Math.PI - 0.35, L.to);
-  const K = pol(H, -0.4, L.th);
-  const A = pol(K, -Math.PI / 2 + 0.25, L.sh);
-  const T = V(A.x - 12, A.y);
+  const E = type === 'crane' ? ik(S, W, L.ua, L.fa, 1) : ik(S, W, L.ua, L.fa, -1);
+  const H = pol(S, Math.PI - 0.45, L.to);
+  const K = pol(H, 0.42, L.th);
+  const A = pol(K, Math.PI - 0.32, L.sh);
+  const T = V(A.x - 10, A.y - 4);
 
   return {
     S,
@@ -1700,27 +1849,31 @@ export const armBalancePose = (params?: { type?: string }) => (_u: number): Pose
     K,
     A,
     T,
-    hd: pol(S, 0.35, L.hd),
-    fc: V(1, 0.4),
+    hd: pol(S, 0.2, L.hd),
+    fc: V(0.75, 0.65),
     far: [4, -2],
     pb: '',
   };
 };
 
-export const plancheSkillPose = (params?: { type?: string }) => (_u: number): PoseJoints => {
+export const plancheSkillPose = (params?: { type?: string }) => (u: number): PoseJoints => {
   const type = params?.type ?? 'full';
-  const W = V(195, G - 5);
-  const S = V(238, G - 60);
-  const E = ik(S, W, L.ua, L.fa, -1);
-  const H = pol(S, Math.PI, L.to);
+  const parY = G - 14;
+  const W = type === 'lean' ? V(210, G - 5) : V(206, parY);
+  const S = type === 'lean' ? V(L2(215, 242, u), G - 5 - 64) : V(236, parY - 64);
+  const E = ik(S, W, L.ua, L.fa, 1);
+  const H = type === 'lean' ? pol(S, Math.PI + 0.14, L.to) : pol(S, Math.PI, L.to);
+  const parPb = `<path d="M184 ${parY}H228" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/><rect x="186" y="${parY}" width="6" height="${
+    G - parY
+  }" fill="#334155"/><rect x="220" y="${parY}" width="6" height="${G - parY}" fill="#334155"/>`;
   let K: Vec2;
   let A: Vec2;
   let T: Vec2;
 
   if (type === 'lean') {
-    A = V(85, G - 12);
-    K = ik(H, A, L.th, L.sh, -1);
-    T = V(A.x - 10, G - 5);
+    A = V(92, G - 9);
+    K = ik(H, A, L.th, L.sh, 1);
+    T = V(A.x - 10, G - 2);
   } else if (type === 'tuck') {
     K = pol(H, -0.65, L.th);
     A = pol(K, Math.PI - 1.15, L.sh);
@@ -1743,17 +1896,24 @@ export const plancheSkillPose = (params?: { type?: string }) => (_u: number): Po
     K,
     A,
     T,
-    hd: pol(S, 0.2, L.hd),
-    fc: V(1, 0.1),
+    hd: pol(S, 0.15, L.hd),
+    fc: V(0.85, 0.52),
     far: [4, -2],
-    pb: '',
+    pb: type === 'lean' ? '' : parPb,
   };
 };
 
-export const frontLeverSkillPose = (params?: { type?: string }) => (_u: number): PoseJoints => {
+export const frontLeverSkillPose = (params?: { type?: string; isRow?: boolean }) => (
+  u: number
+): PoseJoints => {
   const type = params?.type ?? 'full';
-  const W = V(235, G - 175);
-  const S = V(W.x - 63, W.y + 15);
+  const isRow = params?.isRow ?? false;
+  const bx = 215;
+  const by = G - 165;
+  const W = V(bx, by);
+  const S = isRow
+    ? V(W.x - L2(40, 14, u), W.y + L2(58, 22, u))
+    : V(W.x - 56, W.y + 36);
   const E = ik(S, W, L.ua, L.fa, 1);
   const H = pol(S, 0, L.to);
   let K: Vec2;
@@ -1774,6 +1934,10 @@ export const frontLeverSkillPose = (params?: { type?: string }) => (_u: number):
     T = V(A.x + 14, A.y);
   }
 
+  const pb = `<path d="M118 ${by}H${bx + 12}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><rect x="114" y="${
+    by - 8
+  }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`;
+
   return {
     S,
     E,
@@ -1782,19 +1946,19 @@ export const frontLeverSkillPose = (params?: { type?: string }) => (_u: number):
     K,
     A,
     T,
-    hd: pol(S, Math.PI - 0.3, L.hd),
-    fc: V(-1, -0.3),
+    hd: pol(S, Math.PI - 0.28, L.hd),
+    fc: V(-0.92, -0.39),
     far: [4, -2],
-    pb: `<line x1="235" y1="${G - 210}" x2="235" y2="${
-      G - 175
-    }" stroke="#1f3b5c" stroke-width="4"/><circle cx="235" cy="${G - 175}" r="5" fill="#334155"/>`,
+    pb,
   };
 };
 
 export const backLeverSkillPose = (params?: { type?: string }) => (_u: number): PoseJoints => {
   const type = params?.type ?? 'full';
-  const W = V(215, G - 175);
-  const S = V(W.x + 40, W.y + 25);
+  const bx = 195;
+  const by = G - 165;
+  const W = V(bx, by);
+  const S = V(W.x + 42, W.y + 42);
   const E = ik(S, W, L.ua, L.fa, -1);
   const H = pol(S, Math.PI, L.to);
   let K: Vec2;
@@ -1815,6 +1979,10 @@ export const backLeverSkillPose = (params?: { type?: string }) => (_u: number): 
     T = V(A.x - 14, A.y);
   }
 
+  const pb = `<path d="M${bx - 12} ${by}H286" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><rect x="280" y="${
+    by - 8
+  }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`;
+
   return {
     S,
     E,
@@ -1823,22 +1991,23 @@ export const backLeverSkillPose = (params?: { type?: string }) => (_u: number): 
     K,
     A,
     T,
-    hd: pol(S, 0.3, L.hd),
-    fc: V(1, 0.3),
+    hd: pol(S, 0.25, L.hd),
+    fc: V(0.92, 0.39),
     far: [4, -2],
-    pb: `<line x1="215" y1="${G - 210}" x2="215" y2="${
-      G - 175
-    }" stroke="#1f3b5c" stroke-width="4"/><circle cx="215" cy="${G - 175}" r="5" fill="#334155"/>`,
+    pb,
   };
 };
 
-export const skinTheCatPose = (_u: number): PoseJoints => {
-  const W = V(200, G - 180);
-  const S = V(W.x, W.y + 58);
+export const skinTheCatPose = (u: number): PoseJoints => {
+  const bx = 200;
+  const by = 32;
+  const W = V(bx, by);
+  const S = V(bx, by + 60);
   const E = ik(S, W, L.ua, L.fa, 1);
-  const H = pol(S, -Math.PI / 2, L.to);
-  const K = pol(H, -0.65, L.th);
-  const A = pol(K, Math.PI - 1.15, L.sh);
+  const torsoAng = L2(0.15, -1.05, u);
+  const H = pol(S, torsoAng, L.to);
+  const K = pol(H, torsoAng - 0.55, L.th);
+  const A = pol(K, torsoAng - 0.95, L.sh);
   return {
     S,
     E,
@@ -1846,11 +2015,13 @@ export const skinTheCatPose = (_u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 10, A.y - 4),
-    hd: pol(S, Math.PI / 2, L.hd),
-    fc: V(1, 0),
+    T: V(A.x - 8, A.y + 8),
+    hd: V(S.x - 18, S.y + 20),
+    fc: V(-0.9, 0.42),
     far: [4, -2],
-    pb: `<line x1="200" y1="${G - 210}" x2="200" y2="${G - 180}" stroke="#1f3b5c" stroke-width="4"/>`,
+    pb: `<path d="M126 ${by}H${bx + 14}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><rect x="122" y="${
+      by - 8
+    }" width="10" height="${G - by + 8}" fill="#334155"/><circle cx="${bx}" cy="${by}" r="5" fill="#cbd5e1"/>`,
   };
 };
 
@@ -1896,13 +2067,19 @@ export const humanFlagSkillPose = (params?: { type?: string }) => (_u: number): 
   };
 };
 
-export const kickUpHandstandPose = (_u: number): PoseJoints => {
-  const W = V(210, G - 5);
-  const S = V(W.x, G - 5 - 65);
+export const kickUpHandstandPose = (u: number): PoseJoints => {
+  const W = V(210, G - 3);
+  const S = V(210, G - 3 - 66);
   const E = ik(S, W, L.ua, L.fa, 1);
-  const H = pol(S, -Math.PI / 2, L.to);
-  const K = pol(H, -Math.PI / 2 - 0.25, L.th);
-  const A = pol(K, -Math.PI / 2 - 0.25, L.sh);
+  const torsoAng = L2(Math.PI / 2 + 0.32, Math.PI / 2, u);
+  const H = pol(S, torsoAng, L.to);
+  const thighAng = L2(Math.PI / 2 - 0.1, Math.PI / 2, u);
+  const K = pol(H, thighAng, L.th);
+  const A = pol(K, thighAng - L2(0.16, 0, u), L.sh);
+  const farH = V(H.x - 4, H.y);
+  const farThighAng = L2(Math.PI - 0.25, Math.PI / 2 + 0.12, u);
+  const farK = pol(farH, farThighAng, L.th);
+  const farA = pol(farK, farThighAng - 0.15, L.sh);
   return {
     S,
     E,
@@ -1910,11 +2087,15 @@ export const kickUpHandstandPose = (_u: number): PoseJoints => {
     H,
     K,
     A,
-    T: V(A.x + 8, A.y - 12),
-    hd: pol(S, Math.PI / 2, L.hd),
-    fc: V(1, 0),
+    T: V(A.x + 8, A.y - 10),
+    hd: V(S.x + 8, S.y + 25.8),
+    fc: V(0.75, 0.66),
     far: [4, -2],
     pb: '',
+    farH,
+    farK,
+    farA,
+    farT: V(farA.x - 8, farA.y - 8),
   };
 };
 
@@ -2103,13 +2284,14 @@ export function getReferenceExerciseDef(id: string): ReferenceExerciseDef {
 
   // 9. Pontes e Glúteos
   if (lowerId.includes('bridge') || lowerId.includes('ponte') || lowerId.includes('gluteo') || lowerId.includes('thrust')) {
+    const bridgeMuscles = REFERENCE_POSES_DATA['ponte-gluteo']?.muscles || [['p', 'H', 'K', 0.2, 0, -1, 6, 16, 8]];
     return {
       id,
       name: 'Ponte de Glúteo',
       model: 'bridge',
       durationSeconds: 3.5,
-      muscles: REFERENCE_POSES_DATA.bridge.muscles,
-      mus: REFERENCE_POSES_DATA.bridge.muscles,
+      muscles: bridgeMuscles,
+      mus: bridgeMuscles,
       pose: bridgePose,
     };
   }
@@ -2624,49 +2806,206 @@ export function getReferenceExerciseDef(id: string): ReferenceExerciseDef {
  */
 export function drawReferenceSvg(ex: ReferenceExerciseDef, u: number): string {
   const p = ex.pose(u);
-  // Sanitiza id para identificador de gradiente SVG válido
   const safeId = ex.id.replace(/[^a-zA-Z0-9_-]/g, '_');
   const s = (q: Vec2) => V(q.x + p.far[0], q.y + p.far[1]);
-  const op = 0.35 + 0.45 * u;
+  const op = 0.4 + 0.52 * u;
   const sk = `url(#sk${safeId})`;
   const sf = `url(#sf${safeId})`;
+  const sh = `url(#sh${safeId})`;
   const hd = p.hd;
   const fc = p.fc;
-  const fl = Math.hypot(fc.x, fc.y) || 1;
 
-  const leg = (H: Vec2, K: Vec2, A: Vec2, T: Vec2, c: string) =>
-    limb(H, K, 24, 17, c) +
-    limb(K, A, 16, 10, c) +
-    limb(A, T, 9, 7, '#e2e8f0') +
-    limb(H, lp(H, K, 0.5), 26, 24, '#1e293b');
+  const farH = p.farH ?? s(p.H);
+  const farK = p.farK ?? s(p.K);
+  const farA = p.farA ?? s(p.A);
+  const farT = p.farT ?? s(p.T);
+  const farS = p.farS ?? s(p.S);
+  const farE = p.farE ?? s(p.E);
+  const farW = p.farW ?? s(p.W);
 
-  const arm = (S: Vec2, E: Vec2, W: Vec2, c: string) =>
-    limb(S, E, 14, 11, c) +
-    limb(E, W, 11, 8, c) +
-    `<circle cx="${f(W.x)}" cy="${f(W.y)}" r="5.5" fill="${c}"/>`;
+  const gripModels = new Set([
+    'pull',
+    'hanging_core',
+    'front_lever',
+    'back_lever',
+    'skin_cat',
+    'human_flag',
+    'ab_wheel',
+    'dragon_flag',
+  ]);
+  const floorModels = new Set([
+    'push',
+    'plank',
+    'side_plank',
+    'pike',
+    'handstand',
+    'kickup_hs',
+    'cat_cow',
+    'mountain_climber',
+    'planche',
+    'lsit',
+    'arm_balance',
+  ]);
+  let nearHandMode: 'open' | 'grip' | 'floor' = 'open';
+  let farHandMode: 'open' | 'grip' | 'floor' = 'open';
+  if (gripModels.has(ex.model) || (ex.model === 'dip' && !ex.params?.isBench)) {
+    nearHandMode = 'grip';
+    farHandMode = 'grip';
+  } else if (floorModels.has(ex.model) || (ex.model === 'dip' && ex.params?.isBench)) {
+    nearHandMode = 'floor';
+    farHandMode = 'floor';
+  } else if (ex.model === 'world_greatest_stretch') {
+    nearHandMode = 'open';
+    farHandMode = 'floor';
+  }
+  if (ex.model === 'side_plank') {
+    nearHandMode = 'floor';
+    farHandMode = 'open';
+  } else if (ex.model === 'plank' && ex.params?.isShoulderTap && u > 0.15) {
+    nearHandMode = 'open';
+    farHandMode = 'floor';
+  }
+
+  // Sombra no chão centralizada dinamicamente sob a figura
+  const bodyXs = [p.S.x, p.E.x, p.W.x, p.H.x, p.K.x, p.A.x, p.T.x, hd.x, farK.x, farA.x, farT.x];
+  const minX = Math.min(...bodyXs);
+  const maxX = Math.max(...bodyXs);
+  const shadowCx = Math.max(60, Math.min(340, (minX + maxX) / 2));
+  const shadowRx = Math.max(54, Math.min(148, (maxX - minX) * 0.56 + 18));
+  const maxBodyY = Math.max(p.A.y, p.T.y, p.W.y, p.H.y, p.K.y, farA.y);
+  const elevation = Math.max(0, G - maxBodyY);
+  const shadowOp = Math.max(0.18, 0.44 - elevation * 0.0022);
+
+  // Geometrias anatômicas com proporção cônica, panturrilha e tronco em V
+  const farThighPath = buildTaperedLimbPath(farH, farK, 23.5, 16);
+  const farCalfPath = buildCalfPath(farK, farA, fc, 0.96);
+  const farUaPath = buildTaperedLimbPath(farS, farE, 13.8, 10.6);
+  const farFaPath = buildTaperedLimbPath(farE, farW, 10.6, 7.4);
+
+  const torsoPath = buildAthleticTorsoPath(p.S, p.H, 33, 22, 25.5);
+  const neckPath = buildTaperedLimbPath(p.S, hd, 10.5, 9.2);
+  const nearThighPath = buildTaperedLimbPath(p.H, p.K, 24.5, 16.5);
+  const nearCalfPath = buildCalfPath(p.K, p.A, fc, 1);
+  const nearUaPath = buildTaperedLimbPath(p.S, p.E, 14.5, 11.2);
+  const nearFaPath = buildTaperedLimbPath(p.E, p.W, 11.2, 7.8);
+
+  const hl = (h: { d: string; opacity: number }) =>
+    h.d ? `<path d="${h.d}" fill="#ffe4d0" fill-opacity="${h.opacity}"/>` : '';
+
+  const torsoHl = hl(buildTopHighlightPath(p.S, p.H, 29, 22));
+  const nearThighHl = hl(buildTopHighlightPath(p.H, p.K, 24, 16.5));
+  const nearCalfHl = hl(buildTopHighlightPath(p.K, p.A, 17, 9.5));
+  const nearUaHl = hl(buildTopHighlightPath(p.S, p.E, 14.5, 11.2));
+  const nearFaHl = hl(buildTopHighlightPath(p.E, p.W, 11.2, 7.8));
+
+  // Particiona destaques musculares entre corpo/pernas (sob shorts/braço) e braço da frente
+  const armJoints = new Set(['S', 'E', 'W', 'farS', 'farE', 'farW']);
+  const allMuscles = ex.muscles || ex.mus || [];
+  const bodyMusclesSvg = allMuscles
+    .filter((m: MuscleTuple) => !(armJoints.has(m[1]) && armJoints.has(m[2])))
+    .map((m: MuscleTuple) => mus(p, m, op, safeId))
+    .join('');
+  const armMusclesSvg = allMuscles
+    .filter((m: MuscleTuple) => armJoints.has(m[1]) && armJoints.has(m[2]))
+    .map((m: MuscleTuple) => mus(p, m, op, safeId))
+    .join('');
+
+  const farShortsSvg = buildShortsSvg(
+    farS,
+    farH,
+    farK,
+    { fabric: '#0f172a', waistband: '#1e293b', highlight: '#334155' },
+    26,
+    23.5
+  );
+  const nearShortsSvg = buildShortsSvg(
+    p.S,
+    p.H,
+    p.K,
+    { fabric: sh, waistband: '#334155', highlight: '#64748b' },
+    27.5,
+    25
+  );
+
+  const farSneakerSvg = buildSneakerWithSoleSvg(
+    farK,
+    farA,
+    farT,
+    { upper: '#94a3b8', sole: '#475569', accent: '#1e3a5f' },
+    0.96
+  );
+  const nearSneakerSvg = buildSneakerWithSoleSvg(
+    p.K,
+    p.A,
+    p.T,
+    { upper: '#e2e8f0', sole: '#94a3b8', accent: '#38bdf8' },
+    1
+  );
+
+  const farHandSvg = buildHandSvg(farE, farW, sf, farHandMode, fc, 0.96);
+  const nearHandSvg = buildHandSvg(p.E, p.W, sk, nearHandMode, fc, 1);
+
+  const headSvg = buildProfileHeadSvg(
+    p.S,
+    hd,
+    fc,
+    {
+      skinFill: sk,
+      skinHighlight: '#ffe4d0',
+      hairFill: '#1e293b',
+      eyeFill: '#0f172a',
+      earStroke: '#9a6044',
+    },
+    1.06
+  );
 
   return (
     `<defs>` +
-    `<linearGradient id="sk${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#f3c4a6"/><stop offset="1" stop-color="#b87a5b"/></linearGradient>` +
-    `<linearGradient id="sf${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#c99577"/><stop offset="1" stop-color="#8a5a43"/></linearGradient>` +
+    `<linearGradient id="sk${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#f5cbb0"/><stop offset="1" stop-color="#c98867"/></linearGradient>` +
+    `<linearGradient id="sf${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#b88062"/><stop offset="1" stop-color="#784934"/></linearGradient>` +
+    `<linearGradient id="sh${safeId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>` +
     `<linearGradient id="bg${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1b33"/><stop offset="1" stop-color="#050b18"/></linearGradient>` +
+    `<radialGradient id="mp${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92"/><stop offset="55%" stop-color="#14b8a6" stop-opacity="0.44"/><stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="ms${safeId}" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.88"/><stop offset="55%" stop-color="#f59e0b" stop-opacity="0.4"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>` +
+    `<clipPath id="bodyClip${safeId}">` +
+    `<path d="${farThighPath}"/><path d="${farCalfPath}"/>` +
+    `<path d="${torsoPath}"/><path d="${neckPath}"/>` +
+    `<path d="${nearThighPath}"/><path d="${nearCalfPath}"/>` +
+    `</clipPath>` +
+    `<clipPath id="armClip${safeId}">` +
+    `<path d="${farUaPath}"/><path d="${farFaPath}"/>` +
+    `<path d="${nearUaPath}"/><path d="${nearFaPath}"/>` +
+    `</clipPath>` +
     `</defs>` +
     `<rect width="400" height="300" fill="url(#bg${safeId})"/>` +
     `<rect y="${G}" width="400" height="${300 - G}" fill="#0a1222"/>` +
     `<path d="M0 ${G}H400" stroke="#1f3b5c"/>` +
-    `<ellipse cx="200" cy="${G + 4}" rx="140" ry="6" fill="#000" fill-opacity=".35"/>` +
+    `<ellipse cx="${f(shadowCx)}" cy="${G + 4}" rx="${f(shadowRx)}" ry="6.5" fill="#000" fill-opacity="${f(shadowOp)}"/>` +
     p.pb +
-    leg(p.farH ?? s(p.H), p.farK ?? s(p.K), p.farA ?? s(p.A), p.farT ?? s(p.T), sf) +
-    arm(p.farS ?? s(p.S), p.farE ?? s(p.E), p.farW ?? s(p.W), sf) +
-    limb(p.S, p.H, 31, 26, sk) +
+    // Lado distante (mais escuro para profundidade)
+    `<path d="${farThighPath}" fill="${sf}"/><path d="${farCalfPath}" fill="${sf}"/>` +
+    farSneakerSvg +
+    farShortsSvg +
+    `<path d="${farUaPath}" fill="${sf}"/><path d="${farFaPath}" fill="${sf}"/>` +
+    farHandSvg +
+    // Tronco em V, pescoço e perna próxima + faixa de luz superior
+    `<path d="${neckPath}" fill="${sk}"/>` +
+    `<path d="${torsoPath}" fill="${sk}"/>${torsoHl}` +
+    `<path d="${nearThighPath}" fill="${sk}"/>${nearThighHl}` +
+    `<path d="${nearCalfPath}" fill="${sk}"/>${nearCalfHl}` +
+    // Brilho muscular suave sobre a pele (recortado ao tronco/pernas antes dos shorts)
+    `<g clip-path="url(#bodyClip${safeId})">${bodyMusclesSvg}</g>` +
+    // Quadril, shorts atlético e tênis com solado
     `<circle cx="${f(p.H.x)}" cy="${f(p.H.y)}" r="13.5" fill="#1e293b"/>` +
-    limb(p.S, hd, 10, 9, sk) +
-    `<circle cx="${f(hd.x)}" cy="${f(hd.y)}" r="13" fill="#1f2937"/><circle cx="${f(
-      hd.x + (fc.x / fl) * 3
-    )}" cy="${f(hd.y + (fc.y / fl) * 3)}" r="11" fill="${sk}"/>` +
-    leg(p.H, p.K, p.A, p.T, sk) +
-    arm(p.S, p.E, p.W, sk) +
-    (ex.muscles || ex.mus || []).map((m: MuscleTuple) => mus(p, m, op)).join('')
+    nearShortsSvg +
+    nearSneakerSvg +
+    // Cabeça com perfil anatômico orientado
+    headSvg +
+    // Braço próximo + brilho muscular do braço + mão articulada
+    `<path d="${nearUaPath}" fill="${sk}"/>${nearUaHl}` +
+    `<path d="${nearFaPath}" fill="${sk}"/>${nearFaHl}` +
+    `<g clip-path="url(#armClip${safeId})">${armMusclesSvg}</g>` +
+    nearHandSvg
   );
 }
 

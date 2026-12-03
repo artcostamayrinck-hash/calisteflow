@@ -234,19 +234,19 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
         <div className="w-full mt-3 p-3.5 rounded-2xl glass-card border border-white/10 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-bold text-slate-200">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
+              <span className="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-sm shadow-teal-400/50" />
               Músculo Alvo (Primário):
             </span>
-            <span className="font-extrabold text-emerald-400">{primaryNames}</span>
+            <span className="font-extrabold text-teal-300">{primaryNames}</span>
           </div>
 
           {secondaryNames && (
             <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5">
               <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-sm shadow-cyan-400/50" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
                 Secundário (Sinergista):
               </span>
-              <span className="font-semibold text-cyan-300">{secondaryNames}</span>
+              <span className="font-semibold text-amber-300">{secondaryNames}</span>
             </div>
           )}
         </div>

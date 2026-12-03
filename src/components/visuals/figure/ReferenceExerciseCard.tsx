@@ -95,11 +95,11 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
 
         {/* Linhas de Músculos com Pontos Coloridos de 10px */}
         <div className="flex flex-col gap-1 text-[0.875rem]">
-          {/* Alvo: Verde #34D399 */}
+          {/* Alvo: Verde-água #2DD4BF */}
           <div className="flex items-center gap-2">
             <span
               className="w-[10px] h-[10px] rounded-full shrink-0"
-              style={{ backgroundColor: '#34D399' }}
+              style={{ backgroundColor: '#2DD4BF' }}
               aria-hidden="true"
             />
             <span className="text-slate-200">
@@ -108,12 +108,12 @@ export const ReferenceExerciseCard: React.FC<ReferenceExerciseCardProps> = ({
             </span>
           </div>
 
-          {/* Secundário: Ciano #22D3EE */}
+          {/* Secundário: Âmbar #F59E0B */}
           {secondaryNames && (
             <div className="flex items-center gap-2">
               <span
                 className="w-[10px] h-[10px] rounded-full shrink-0"
-                style={{ backgroundColor: '#22D3EE' }}
+                style={{ backgroundColor: '#F59E0B' }}
                 aria-hidden="true"
               />
               <span className="text-slate-200">
