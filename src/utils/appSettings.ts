@@ -7,6 +7,10 @@ import type { AvatarSettings } from '../components/visuals/figure/types';
 import { DEFAULT_AVATAR_SETTINGS } from '../components/visuals/figure/constants';
 
 export interface AppSettings {
+  userName: string;
+  weightUnit: 'kg' | 'lb';
+  intervalWorkSeconds: number;
+  intervalPrepSeconds: number;
   leftHandMode: boolean;
   largeText: boolean;
   reducedMotion: boolean; // user override; also checked against prefers-reduced-motion
@@ -28,6 +32,10 @@ const KEY = 'calistheflow_app_settings_v1';
 const AVATAR_KEY = 'calistheflow_avatar_settings_v1';
 
 const DEFAULTS: AppSettings = {
+  userName: '',
+  weightUnit: 'kg',
+  intervalWorkSeconds: 40,
+  intervalPrepSeconds: 10,
   leftHandMode: false,
   largeText: false,
   reducedMotion: false,
@@ -108,6 +116,15 @@ export function saveAppSettings(settings: AppSettings): void {
   } catch {
     // quota exceeded – silently ignore
   }
+}
+
+/** Formata carga armazenada em kg na unidade preferida do usuário. */
+export function formatWeightValue(weightKg: number, unit: 'kg' | 'lb' = 'kg'): string {
+  if (!weightKg || weightKg <= 0) return '';
+  if (unit === 'lb') {
+    return `${Math.round(weightKg * 2.20462)} lb`;
+  }
+  return `${Number.isInteger(weightKg) ? weightKg : weightKg.toFixed(1)} kg`;
 }
 
 /** Returns true if animations should be suppressed (OS preference OR user override). */

@@ -63,8 +63,8 @@ export const ProgramDetailModal: React.FC<ProgramDetailModalProps> = ({
       return {
         exerciseId: ex.exerciseId,
         sets: ex.sets,
-        reps: isIso ? undefined : numericVal,
-        holdSeconds: isIso ? numericVal : undefined,
+        targetReps: isIso ? undefined : numericVal,
+        targetHoldSeconds: isIso ? numericVal : undefined,
         restSeconds: ex.restSeconds,
         notes: ex.notes,
       };

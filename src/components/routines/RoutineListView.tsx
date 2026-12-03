@@ -4,7 +4,7 @@ import { RoutineCard } from './RoutineCard';
 import { RoutineShareModal } from './RoutineShareModal';
 import { WorkoutGeneratorModal } from '../workout/WorkoutGeneratorModal';
 import { soundManager } from '../../utils/audio';
-import { Plus, Search, Dumbbell, RotateCcw, X, Sparkles, Wand2 } from 'lucide-react';
+import { Plus, Search, Dumbbell, RotateCcw, X, Sparkles, Wand2, Calendar, Activity } from 'lucide-react';
 
 interface RoutineListViewProps {
   routines: Routine[];
@@ -16,6 +16,8 @@ interface RoutineListViewProps {
   onViewDetails: (routine: Routine) => void;
   onCreateNewRoutine: () => void;
   onResetDefaults: () => void;
+  onOpenPrograms?: () => void;
+  onOpenMobility?: () => void;
 }
 
 export const RoutineListView = ({
@@ -28,6 +30,8 @@ export const RoutineListView = ({
   onViewDetails,
   onCreateNewRoutine,
   onResetDefaults,
+  onOpenPrograms,
+  onOpenMobility,
 }: RoutineListViewProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory | 'Todos'>('Todos');
@@ -76,6 +80,30 @@ export const RoutineListView = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onOpenPrograms && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.triggerHaptic([25]);
+                  onOpenPrograms();
+                }}
+                className="px-3.5 py-3 rounded-2xl glass-card border border-white/15 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/[0.08] active:scale-95 transition cursor-pointer"
+              >
+                <Calendar className="w-4 h-4 text-emerald-400" /> Programas
+              </button>
+            )}
+            {onOpenMobility && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.triggerHaptic([25]);
+                  onOpenMobility();
+                }}
+                className="px-3.5 py-3 rounded-2xl glass-card border border-white/15 text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/[0.08] active:scale-95 transition cursor-pointer"
+              >
+                <Activity className="w-4 h-4 text-teal-400" /> Preparação Articular
+              </button>
+            )}
             <button
               onClick={() => {
                 soundManager.triggerHaptic([30]);

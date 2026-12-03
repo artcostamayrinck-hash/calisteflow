@@ -4,6 +4,9 @@ import { convertDayPlanToRoutine, getActiveWorkoutBackup, clearActiveWorkoutBack
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, prefersReducedMotion } from '../../utils/appSettings';
 import type { AppSettings } from '../../utils/appSettings';
+import type { MobilityRegionId } from '../../data/mobilityRoutinesData';
+import { getActiveProgram } from '../../utils/gamificationStorage';
+import { STRUCTURED_PROGRAMS } from '../../data/programsData';
 import {
   Play,
   Zap,
@@ -39,6 +42,10 @@ interface HomeViewProps {
   onNavigateTo: (tab: 'routines' | 'planner' | 'exercises' | 'history') => void;
   onOpenOnboarding: () => void;
   onOpenSafeExecution?: () => void;
+  onOpenPrograms?: () => void;
+  onOpenMobility?: (region?: MobilityRegionId | 'todas', tab?: 'mobilidade' | 'preparacao' | 'postura') => void;
+  onOpenSearch?: () => void;
+  onOpenTimer?: () => void;
 }
 
 /** Greeting based on the hour of the day */
@@ -70,6 +77,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTo,
   onOpenOnboarding,
   onOpenSafeExecution,
+  onOpenPrograms,
+  onOpenMobility,
+  onOpenSearch,
+  onOpenTimer,
 }) => {
   const [settings, setSettings] = useState<AppSettings>(getAppSettings);
   const [showDeleteDataConfirmation, setShowDeleteDataConfirmation] = useState(false);
@@ -146,6 +157,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return completedAt >= monday && completedAt <= now;
     }).length;
   })();
+
+  const thisWeekCompletedDays = (() => {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const mondayOffset = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - mondayOffset);
+    monday.setHours(0, 0, 0, 0);
+    const doneDays = new Set<number>();
+    history.forEach(session => {
+      const dt = new Date(session.endTime || session.startTime);
+      if (dt >= monday && dt <= now) doneDays.add(dt.getDay());
+    });
+    return doneDays;
+  })();
+
+  const lastSession = history[0] || null;
+  const activeProgram = getActiveProgram();
+  const activeProgramInfo = activeProgram
+    ? STRUCTURED_PROGRAMS.find(p => p.id === activeProgram.programId) || null
+    : null;
 
   useEffect(() => {
     soundManager.hapticsEnabled = settings.hapticsEnabled;
@@ -230,7 +262,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               />
               <div>
                 <p className={`${lt ? 'text-sm' : 'text-xs'} text-slate-400 font-medium`}>
-                  {getDayGreeting()} 👋
+                  {getDayGreeting()}{settings.userName?.trim() ? `, ${settings.userName.trim()}` : ''} 👋
                 </p>
                 <h1
                   className={`${lt ? 'text-3xl' : 'text-2xl sm:text-3xl'} font-black text-slate-100 tracking-tight leading-none mt-0.5`}
@@ -265,6 +297,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Preferências do Aplicativo
                 </p>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-300">Seu nome (opcional na saudação)</span>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={settings.userName || ''}
+                    onChange={e => updateSetting('userName', e.target.value)}
+                    placeholder="Ex: Arthur"
+                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-100 placeholder:text-slate-500"
+                  />
+                </label>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs font-bold text-slate-300">Unidade de Carga Extra</span>
+                  <div className="flex gap-1">
+                    {(['kg', 'lb'] as const).map(unit => (
+                      <button
+                        key={unit}
+                        type="button"
+                        onClick={() => updateSetting('weightUnit', unit)}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold uppercase ${
+                          settings.weightUnit === unit ? 'bg-cyan-500 text-slate-950 font-black' : 'bg-white/5 text-slate-400'
+                        }`}
+                      >
+                        {unit}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
@@ -742,7 +805,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="grid grid-cols-7 gap-1">
             {weeklyPlan.days.map(d => {
               const isToday = d.dayOfWeek === todayDayNum;
-              const done = false; // future: integrate actual history per day
+              const done = thisWeekCompletedDays.has(d.dayOfWeek);
               return (
                 <div
                   key={d.dayOfWeek}
@@ -802,6 +865,76 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
 
+      {/* ── ATALHOS RÁPIDOS DE ACESSO ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" style={{ direction: 'ltr' }}>
+        <button
+          type="button"
+          onClick={() => onOpenSearch?.()}
+          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/35 text-left transition active:scale-95"
+        >
+          <span className="text-[10px] font-black uppercase text-cyan-400 block">Busca Global</span>
+          <span className="text-xs font-bold text-slate-100 mt-0.5 block">Encontrar Conteúdo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenPrograms?.()}
+          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95"
+        >
+          <span className="text-[10px] font-black uppercase text-emerald-400 block">
+            {activeProgramInfo ? 'Em Andamento' : '7 Programas'}
+          </span>
+          <span className="text-xs font-bold text-slate-100 mt-0.5 block truncate">
+            {activeProgramInfo ? activeProgramInfo.title : 'Programas Guiados'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigateTo('exercises')}
+          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95"
+        >
+          <span className="text-[10px] font-black uppercase text-emerald-400 block">Biblioteca</span>
+          <span className="text-xs font-bold text-slate-100 mt-0.5 block">208 Exercícios</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenTimer?.()}
+          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-teal-500/35 text-left transition active:scale-95"
+        >
+          <span className="text-[10px] font-black uppercase text-teal-400 block">Temporizador</span>
+          <span className="text-xs font-bold text-slate-100 mt-0.5 block">Cronômetro Livre</span>
+        </button>
+      </div>
+
+      {/* ── ÚLTIMO TREINO & EVOLUÇÃO RECENTE ── */}
+      {lastSession && (
+        <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-2.5" style={{ direction: 'ltr' }}>
+          <div className="flex items-center justify-between">
+            <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              Último Treino & Atividade Recente
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigateTo('history')}
+              className="text-xs text-emerald-400 hover:underline font-bold flex items-center gap-1"
+            >
+              Ver Evolução <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-100 truncate">{lastSession.routineTitle}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {new Date(lastSession.endTime || lastSession.startTime).toLocaleDateString('pt-BR')} • {fmtMinSec(lastSession.durationSeconds)} • {lastSession.totalSetsCompleted} séries
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 text-[10px] font-black shrink-0">
+              {stats.totalWorkouts} treinos
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* ── NEXT WORKOUT PREVIEW ── */}
       {nextActiveDay && (
         <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
@@ -839,32 +972,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Activity className="w-4 h-4 text-teal-400" />
-              Postura & Mobilidade Articular
+              Postura & Mobilidade Articular (3–5 min)
             </h2>
             <button
-              onClick={() => onNavigateTo('exercises')}
+              type="button"
+              onClick={() => onOpenMobility?.('todas', 'mobilidade')}
               className="text-xs text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1 active:scale-95 transition"
             >
-              Biblioteca <ArrowRight className="w-3.5 h-3.5" />
+              7 Regiões <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { name: 'Punhos & Mãos', icon: '🖐️', desc: 'Prepara flexão/prancha' },
-              { name: 'Ombros & Escápulas', icon: '💪', desc: 'Prepara barra e dips' },
-              { name: 'Coluna & Torácica', icon: '🧘', desc: 'Descompressão espinhal' },
-              { name: 'Quadril & Pelve', icon: '🦵', desc: 'Pistol e agachamentos' },
+              { name: 'Punhos & Mãos', region: 'punhos' as MobilityRegionId, desc: 'Prepara flexão/prancha' },
+              { name: 'Ombros & Escápulas', region: 'ombros' as MobilityRegionId, desc: 'Prepara barra e dips' },
+              { name: 'Cervical & Torácica', region: 'cervical' as MobilityRegionId, desc: 'Pescoço e coluna livres' },
+              { name: 'Quadril & Joelhos', region: 'quadril' as MobilityRegionId, desc: 'Agachamentos e pernas' },
             ].map(item => (
               <button
                 key={item.name}
                 type="button"
                 onClick={() => {
                   soundManager.triggerHaptic([20]);
-                  onNavigateTo('exercises');
+                  onOpenMobility?.(item.region, 'mobilidade');
                 }}
                 className="p-3 rounded-2xl bg-white/[0.04] hover:bg-teal-500/10 border border-white/5 hover:border-teal-500/30 transition text-left active:scale-95 group"
               >
-                <span className="text-xl block mb-1">{item.icon}</span>
                 <p className="text-xs font-bold text-slate-200 group-hover:text-teal-300 transition">
                   {item.name}
                 </p>

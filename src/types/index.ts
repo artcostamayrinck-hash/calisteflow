@@ -330,6 +330,22 @@ export interface AdaptiveProgressionSuggestion {
   dismissed?: boolean;
 }
 
+export type DiaryFeeling = 'otimo' | 'bom' | 'moderado' | 'cansado' | 'desconforto';
+
+export interface TrainingDiaryEntry {
+  id: string;
+  date: string; // ISO YYYY-MM-DD ou ISO timestamp
+  workoutSessionId?: string;
+  workoutTitle?: string;
+  feeling: DiaryFeeling;
+  observations: string;
+  difficulties?: string;
+  improvements?: string;
+  personalGoals?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export * from './gamification';
 
 

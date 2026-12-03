@@ -35,7 +35,13 @@ import { BottomNav, type NavTab } from './components/layout/BottomNav';
 import { soundManager } from './utils/audio';
 import { requestPersistentStorage } from './utils/platform';
 import { pwaManager } from './utils/pwaManager';
-import { ShieldCheck } from 'lucide-react';
+import { syncSeoMetadata } from './utils/seo';
+import type { MobilityRegionId } from './data/mobilityRoutinesData';
+import { GlobalSearchModal } from './components/layout/GlobalSearchModal';
+import { ProgramsModal } from './components/programs/ProgramsModal';
+import { MobilityModal } from './components/mobility/MobilityModal';
+import { IntervalTimerModal } from './components/workout/IntervalTimerModal';
+import { ShieldCheck, Search, Timer } from 'lucide-react';
 import logoImg from './assets/img/logo.png';
 
 function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
@@ -166,6 +172,17 @@ export function App() {
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [summarySession, setSummarySession] = useState<WorkoutSession | null>(null);
   const [inspectExerciseId, setInspectExerciseId] = useState<string | null>(initialRoute.exerciseId);
+  const [showGlobalSearch, setShowGlobalSearch] = useState<boolean>(false);
+  const [showProgramsModal, setShowProgramsModal] = useState<boolean>(false);
+  const [initialProgramId, setInitialProgramId] = useState<string | null>(null);
+  const [showMobilityModal, setShowMobilityModal] = useState<boolean>(false);
+  const [mobilityTab, setMobilityTab] = useState<'mobilidade' | 'preparacao' | 'postura'>('mobilidade');
+  const [mobilityRegion, setMobilityRegion] = useState<MobilityRegionId | 'todas'>('todas');
+  const [showIntervalTimer, setShowIntervalTimer] = useState<boolean>(false);
+
+  useEffect(() => {
+    syncSeoMetadata(activeTab, inspectExerciseId);
+  }, [activeTab, inspectExerciseId]);
 
   // Escuta histórico de navegação do navegador (popstate)
   useEffect(() => {
@@ -323,11 +340,30 @@ export function App() {
           </a>
 
           {/* Header Quick Status */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setShowGlobalSearch(true)}
+              className="flex items-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 py-1.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-[36px]"
+              aria-label="Pesquisa global"
+              title="Buscar exercícios, rotinas, programas e mobilidade"
+            >
+              <Search className="w-4 h-4 text-cyan-400" />
+              <span className="hidden md:inline font-bold">Buscar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowIntervalTimer(true)}
+              className="flex items-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 py-1.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-[36px]"
+              aria-label="Abrir cronômetro configurável"
+              title="Cronômetro configurável de intervalos"
+            >
+              <Timer className="w-4 h-4 text-teal-400" />
+            </button>
             <button
               type="button"
               onClick={() => setIsSafeExecutionOpen(true)}
-              className="flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald"
+              className="flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald min-h-[36px]"
               title="Guia de Execução Segura & Biomecânica"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -389,6 +425,17 @@ export function App() {
             onNavigateTo={tab => setActiveTab(tab)}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
             onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
+            onOpenPrograms={() => {
+              setInitialProgramId(null);
+              setShowProgramsModal(true);
+            }}
+            onOpenMobility={(region = 'todas', tab = 'mobilidade') => {
+              setMobilityRegion(region);
+              setMobilityTab(tab);
+              setShowMobilityModal(true);
+            }}
+            onOpenSearch={() => setShowGlobalSearch(true)}
+            onOpenTimer={() => setShowIntervalTimer(true)}
           />
         )}
 
@@ -403,6 +450,15 @@ export function App() {
             onViewDetails={routine => setDetailRoutine(routine)}
             onCreateNewRoutine={handleCreateNewRoutine}
             onResetDefaults={handleResetDefaults}
+            onOpenPrograms={() => {
+              setInitialProgramId(null);
+              setShowProgramsModal(true);
+            }}
+            onOpenMobility={() => {
+              setMobilityRegion('todas');
+              setMobilityTab('preparacao');
+              setShowMobilityModal(true);
+            }}
           />
         )}
 
@@ -416,7 +472,15 @@ export function App() {
         )}
 
         {activeTab === 'exercises' && (
-          <ExerciseLibraryView initialExerciseId={inspectExerciseId} />
+          <ExerciseLibraryView
+            initialExerciseId={inspectExerciseId}
+            onActiveExerciseChange={id => setInspectExerciseId(id)}
+            onOpenMobility={() => {
+              setMobilityRegion('todas');
+              setMobilityTab('mobilidade');
+              setShowMobilityModal(true);
+            }}
+          />
         )}
 
         {activeTab === 'history' && (
@@ -492,6 +556,58 @@ export function App() {
         onClose={() => setIsSafeExecutionOpen(false)}
         onSelectAudienceProgram={handleSelectAudienceProgram}
       />
+
+      {/* Global Search, Programs, Mobility & Interval Timer Modals */}
+      {showGlobalSearch && (
+        <GlobalSearchModal
+          isOpen={showGlobalSearch}
+          routines={routines}
+          onClose={() => setShowGlobalSearch(false)}
+          onSelectExercise={exerciseId => {
+            setInspectExerciseId(exerciseId);
+            setActiveTab('exercises');
+          }}
+          onSelectRoutine={routine => setDetailRoutine(routine)}
+          onSelectProgram={programId => {
+            setInitialProgramId(programId);
+            setShowProgramsModal(true);
+          }}
+          onSelectMobility={() => {
+            setMobilityRegion('todas');
+            setMobilityTab('mobilidade');
+            setShowMobilityModal(true);
+          }}
+        />
+      )}
+
+      {showProgramsModal && (
+        <ProgramsModal
+          isOpen={showProgramsModal}
+          initialProgramId={initialProgramId}
+          onClose={() => setShowProgramsModal(false)}
+          onStartRoutine={handleStartRoutine}
+        />
+      )}
+
+      {showMobilityModal && (
+        <MobilityModal
+          isOpen={showMobilityModal}
+          initialTab={mobilityTab}
+          initialRegion={mobilityRegion}
+          onClose={() => setShowMobilityModal(false)}
+          onInspectExercise={exerciseId => {
+            setInspectExerciseId(exerciseId);
+            setActiveTab('exercises');
+          }}
+        />
+      )}
+
+      {showIntervalTimer && (
+        <IntervalTimerModal
+          isOpen={showIntervalTimer}
+          onClose={() => setShowIntervalTimer(false)}
+        />
+      )}
 
       {/* Mobile-First Bottom Dock Navigation */}
       <BottomNav

@@ -19,11 +19,12 @@
     "test:phase2": "node scripts/test-phase2-training-system.mjs",
     "test:phase4": "node scripts/test-phase4-gamification.mjs",
     "test:search": "node --experimental-strip-types scripts/test-fuzzy-search.mjs",
-    "test": "npm run test:exercises && npm run test:generator && npm run test:fidelity && npm run test:biomechanics && npm run test:phase5 && npm run test:phase2 && npm run test:phase4 && npm run test:search && npm run test:privacy",
+    "test": "npm run test:exercises && npm run test:generator && npm run test:fidelity && npm run test:biomechanics && npm run test:phase5 && npm run test:phase2 && npm run test:phase4 && npm run test:search && npm run test:refs && npm run test:privacy",
     "ship": "node scripts/ship.cjs",
     "push": "node scripts/ship.cjs",
     "sync": "node scripts/ship.cjs",
-    "commit": "node scripts/ship.cjs"
+    "commit": "node scripts/ship.cjs",
+    "test:refs": "node scripts/test-data-references.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.4",

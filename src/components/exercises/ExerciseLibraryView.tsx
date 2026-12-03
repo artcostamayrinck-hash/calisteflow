@@ -8,6 +8,7 @@ import { ExerciseGalleryModal } from '../visuals/figure/ExerciseGalleryModal';
 import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
 import { BiomechanicsInspectorModal } from '../visuals/figure/BiomechanicsInspectorModal';
 import { MuscleInspectorModal } from '../visuals/figure/MuscleInspectorModal';
+import { ExerciseCompareModal } from './ExerciseCompareModal';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
@@ -39,11 +40,14 @@ import {
   Flame,
   Target,
   Compass,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 interface ExerciseLibraryViewProps {
   initialExerciseId?: string | null;
   onSelectExerciseToSwap?: (exercise: Exercise) => void;
+  onActiveExerciseChange?: (exerciseId: string | null) => void;
+  onOpenMobility?: () => void;
 }
 
 type ModalTab = 'como_fazer' | 'erros' | 'regressoes' | 'progressoes' | 'variacoes' | 'adaptacoes' | 'revisao';
@@ -203,7 +207,9 @@ function sortExerciseGroup(list: Exercise[], muscles: MuscleGroup[], isPrimaryGr
 
 export const ExerciseLibraryView = ({
   initialExerciseId = null,
-  onSelectExerciseToSwap
+  onSelectExerciseToSwap,
+  onActiveExerciseChange,
+  onOpenMobility,
 }: ExerciseLibraryViewProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPattern, setSelectedPattern] = useState<MovementPattern | 'Todos'>('Todos');
@@ -234,6 +240,7 @@ export const ExerciseLibraryView = ({
     return { aquecimento: aq, treino: tr, alongamento: al };
   }, []);
   const [selectedDifficulty, setSelectedDifficulty] = useState<ExerciseDifficulty | 'Todos'>('Todos');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<'Todos' | 'Pull' | 'Push' | 'Legs' | 'Core' | 'Skills'>('Todos');
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType | 'Todos'>('Todos');
   const [selectedJointSafety, setSelectedJointSafety] = useState<'punho' | 'ombro' | 'joelho' | 'lombar' | 'sem-equipamento' | 'Todos'>('Todos');
   const [selectedMuscles, setSelectedMuscles] = useState<MuscleGroup[]>([]);
@@ -277,6 +284,12 @@ export const ExerciseLibraryView = ({
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [showBiomechanicsModal, setShowBiomechanicsModal] = useState<boolean>(false);
   const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
+  const [showCompareModal, setShowCompareModal] = useState<boolean>(false);
+  const [compareLeftId, setCompareLeftId] = useState<string | null>(null);
+
+  useEffect(() => {
+    onActiveExerciseChange?.(selectedExercise?.id ?? null);
+  }, [selectedExercise, onActiveExerciseChange]);
 
   const handleToggleFavorite = (e: React.MouseEvent, exerciseId: string) => {
     e.stopPropagation();
@@ -309,6 +322,13 @@ export const ExerciseLibraryView = ({
       }
       if (quickFilter === 'recentes' && !recentIds.includes(ex.id)) {
         return false;
+      }
+      if (selectedCategoryFilter !== 'Todos') {
+        if (selectedCategoryFilter === 'Skills') {
+          if (ex.category !== 'Skill' && ex.padrao !== 'skills') return false;
+        } else if (ex.category !== selectedCategoryFilter) {
+          return false;
+        }
       }
 
       if (query) {
@@ -423,6 +443,7 @@ export const ExerciseLibraryView = ({
     selectedPattern,
     selectedWarmupJoint,
     selectedStretchTarget,
+    selectedCategoryFilter,
     selectedDifficulty,
     selectedEquipment,
     selectedJointSafety,
@@ -567,6 +588,11 @@ export const ExerciseLibraryView = ({
                 <Timer className="w-3 h-3 text-cyan-400" /> {ex.cadencia}
               </span>
             )}
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800/80 text-slate-300 border border-white/5 capitalize">
+              {ex.equipamento && ex.equipamento.length > 0 && !ex.equipamento.every(eq => eq === 'nenhum')
+                ? ex.equipamento.filter(eq => eq !== 'nenhum').join(', ')
+                : 'Peso corporal'}
+            </span>
           </div>
           
           {/* Botão Favorito D2 */}
@@ -895,6 +921,32 @@ export const ExerciseLibraryView = ({
             <Activity className="w-3.5 h-3.5 text-emerald-400" />
             <span>Atlas Muscular</span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.triggerHaptic([25]);
+              setCompareLeftId('pushup');
+              setShowCompareModal(true);
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/[0.06] text-cyan-300 border border-white/10 hover:bg-white/[0.1] flex items-center gap-1.5 shrink-0 active:scale-95 transition"
+            title="Comparar dois exercícios lado a lado"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Comparar</span>
+          </button>
+          {onOpenMobility && (
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.triggerHaptic([25]);
+                onOpenMobility();
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
+            >
+              <Activity className="w-3.5 h-3.5 text-teal-400" />
+              <span>Mobilidade 3–5 min</span>
+            </button>
+          )}
         </div>
 
         {/* Sub-Filtros Contextuais por Fase */}
@@ -1076,6 +1128,33 @@ export const ExerciseLibraryView = ({
                     }`}
                   >
                     {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Categoria */}
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                Categoria:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(['Todos', 'Pull', 'Push', 'Legs', 'Core', 'Skills'] as const).map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      setSelectedCategoryFilter(cat);
+                      if (cat !== 'Todos' && selectedPhase !== 'treino') {
+                        setSelectedPhase('treino');
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                      selectedCategoryFilter === cat
+                        ? 'bg-emerald-500 text-slate-950 font-bold'
+                        : 'bg-white/[0.05] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {cat}
                   </button>
                 ))}
               </div>
@@ -1339,13 +1418,27 @@ export const ExerciseLibraryView = ({
                   {selectedExercise.name}
                 </h2>
               </div>
-              <button
-                onClick={() => setSelectedExercise(null)}
-                className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="Fechar"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareLeftId(selectedExercise.id);
+                    setShowCompareModal(true);
+                  }}
+                  className="px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-cyan-300 flex items-center gap-1 min-h-[40px]"
+                  title="Comparar com outra variação"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Comparar</span>
+                </button>
+                <button
+                  onClick={() => setSelectedExercise(null)}
+                  className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  aria-label="Fechar"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Abas Superiores de Navegação */}
@@ -1778,6 +1871,14 @@ export const ExerciseLibraryView = ({
           handleNavigateToExerciseId(id, 'como_fazer');
         }}
         onClose={() => setInspectedMuscle(null)}
+      />
+
+      {/* Comparador Lado a Lado de Variações */}
+      <ExerciseCompareModal
+        isOpen={showCompareModal}
+        initialLeftId={compareLeftId}
+        onClose={() => setShowCompareModal(false)}
+        onOpenExerciseDetails={id => handleNavigateToExerciseId(id, 'como_fazer')}
       />
     </div>
   );

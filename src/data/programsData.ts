@@ -473,5 +473,81 @@ export const STRUCTURED_PROGRAMS: StructuredProgram[] = [
       },
     ],
   },
+
+  // ========================================================
+  // 7. EVOLUÇÃO NAS PARALELAS EM 6 SEMANAS
+  // ========================================================
+  {
+    id: 'prog_dips_6w',
+    title: 'Evolução nas Paralelas em 6 Semanas',
+    subtitle: 'Força de empurrar vertical, tríceps e estabilidade escapular',
+    description: 'Progressão estruturada desde suporte isométrico e mergulho no banco até séries completas e profundas em barras paralelas.',
+    category: 'forca',
+    recommendedLevel: 'Iniciante',
+    durationWeeks: 6,
+    sessionsPerWeek: 3,
+    targetGoal: 'forca',
+    presentation: 'As paralelas constroem peitoral inferior, tríceps e ombros estáveis. Evolua com depressão escapular ativa e controle excêntrico seguro.',
+    objective: 'Conquistar séries de 8 a 12 mergulhos estritos em barras paralelas com cotovelos a 90°.',
+    completionCriteria: [
+      'Sustentar 30s de suporte alto nas paralelas com escápulas deprimidas',
+      'Completar 3 séries de 8 mergulhos estritos sem balanço',
+    ],
+    bannerGradient: 'from-sky-600 via-cyan-600 to-teal-700',
+    icon: '📐',
+    weeks: [
+      {
+        weekNumber: 1,
+        theme: 'Estabilidade de Suporte & Banco Controlado',
+        weeklyGoals: ['Sustentar suporte alto sem encolher ombros', 'Dominar mergulho no banco'],
+        sessions: [
+          {
+            id: 'p7_w1_s1',
+            sessionNumber: 1,
+            dayLabel: 'Segunda-feira',
+            title: 'Fundação de Suporte & Escápulas',
+            focus: 'Estabilização & Tríceps',
+            estimatedMinutes: 22,
+            exercises: [
+              { exerciseId: 'dip-banco-chao', sets: 3, repsOrHold: '10 reps', restSeconds: 60, notes: 'Ombros longe das orelhas' },
+              { exerciseId: 'flexao-inclinada', sets: 3, repsOrHold: '10 reps', restSeconds: 60 },
+              { exerciseId: 'plank', sets: 3, repsOrHold: '35s', restSeconds: 45 },
+            ],
+          },
+          {
+            id: 'p7_w1_s2',
+            sessionNumber: 2,
+            dayLabel: 'Quarta-feira',
+            title: 'Controle Excêntrico no Fundo',
+            focus: 'Amplitude Segura',
+            estimatedMinutes: 22,
+            exercises: [
+              { exerciseId: 'dip-banco-chao', sets: 4, repsOrHold: '12 reps', restSeconds: 60 },
+              { exerciseId: 'diamondpushup', sets: 3, repsOrHold: '6 reps', restSeconds: 75 },
+            ],
+          },
+        ],
+      },
+      {
+        weekNumber: 6,
+        theme: 'Consolidação em Paralelas Estritas',
+        weeklyGoals: ['Séries sólidas de mergulho em paralelas'],
+        sessions: [
+          {
+            id: 'p7_w6_s1',
+            sessionNumber: 16,
+            dayLabel: 'Segunda-feira',
+            title: 'Séries Estritas em Paralelas',
+            focus: 'Força Completa',
+            estimatedMinutes: 25,
+            exercises: [
+              { exerciseId: 'dip', sets: 4, repsOrHold: '8 reps', restSeconds: 90, notes: 'Desça até braços paralelos ao solo' },
+              { exerciseId: 'pikepushup', sets: 3, repsOrHold: '8 reps', restSeconds: 75 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
 

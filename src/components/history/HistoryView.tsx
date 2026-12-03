@@ -1,11 +1,15 @@
 import { useState, useRef, useMemo } from 'react';
-import type { WorkoutSession, WorkoutStats, PersonalRecord, AdaptiveProgressionSuggestion } from '../../types';
+import type { WorkoutSession, WorkoutStats, PersonalRecord, AdaptiveProgressionSuggestion, TrainingDiaryEntry, DiaryFeeling } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
 import {
   getPersonalRecords,
   computeAdaptiveProgressionSuggestions,
   saveAdaptiveProgressionDecision,
+  getDiaryEntries,
+  saveDiaryEntry,
+  deleteDiaryEntry,
 } from '../../utils/storage';
+import { getAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { soundManager } from '../../utils/audio';
 import {
   Trophy,
@@ -28,6 +32,7 @@ import {
   ArrowRight,
   Check,
   Filter,
+  BookOpen,
 } from 'lucide-react';
 
 interface HistoryViewProps {
@@ -45,9 +50,17 @@ export const HistoryView = ({
   onNavigateToRoutines,
   onImportBackup,
 }: HistoryViewProps) => {
-  const [activeTab, setActiveTab] = useState<'sessoes' | 'recordes' | 'progressoes'>('sessoes');
+  const [activeTab, setActiveTab] = useState<'sessoes' | 'evolucao' | 'recordes' | 'diario' | 'progressoes'>('sessoes');
   const [periodFilter, setPeriodFilter] = useState<'todos' | '7dias' | '30dias' | 'mes'>('todos');
   const [exerciseFilter, setExerciseFilter] = useState<string>('todos');
+  const weightUnit = getAppSettings().weightUnit || 'kg';
+
+  const [diaryEntries, setDiaryEntries] = useState<TrainingDiaryEntry[]>(getDiaryEntries);
+  const [diaryFeeling, setDiaryFeeling] = useState<DiaryFeeling>('bom');
+  const [diaryObs, setDiaryObs] = useState('');
+  const [diaryDiff, setDiaryDiff] = useState('');
+  const [diaryImprov, setDiaryImprov] = useState('');
+  const [diaryGoals, setDiaryGoals] = useState('');
 
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [showVolumeAnalytics, setShowVolumeAnalytics] = useState<boolean>(true);
@@ -138,6 +151,69 @@ export const HistoryView = ({
 
   const sortedMuscles = Object.entries(muscleVolumeMap).sort((a, b) => b[1] - a[1]);
   const maxMuscleSets = sortedMuscles.length > 0 ? sortedMuscles[0][1] : 1;
+
+  // Evolução: Comparativo semanal, mensal e série das últimas 6 semanas
+  const evolutionAnalytics = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 86400000;
+    const sumPeriod = (minMs: number, maxMs: number) => {
+      const list = history.filter(s => {
+        const t = new Date(s.endTime || s.startTime).getTime();
+        return t >= minMs && t < maxMs;
+      });
+      return {
+        workouts: list.length,
+        minutes: Math.round(list.reduce((acc, s) => acc + (s.durationSeconds || 0), 0) / 60),
+        sets: list.reduce((acc, s) => acc + (s.totalSetsCompleted || 0), 0),
+      };
+    };
+
+    const weekCur = sumPeriod(now - 7 * dayMs, now + dayMs);
+    const weekPrev = sumPeriod(now - 14 * dayMs, now - 7 * dayMs);
+
+    const dNow = new Date();
+    const monthStart = new Date(dNow.getFullYear(), dNow.getMonth(), 1).getTime();
+    const prevMonthStart = new Date(dNow.getFullYear(), dNow.getMonth() - 1, 1).getTime();
+    const monthCur = sumPeriod(monthStart, now + dayMs);
+    const monthPrev = sumPeriod(prevMonthStart, monthStart);
+
+    const weeksChart = Array.from({ length: 6 }, (_, i) => {
+      const idxFromNow = 5 - i;
+      const end = now - idxFromNow * 7 * dayMs + dayMs;
+      const start = end - 7 * dayMs;
+      const data = sumPeriod(start, end);
+      return {
+        label: idxFromNow === 0 ? 'Atual' : `-${idxFromNow}s`,
+        ...data,
+      };
+    });
+
+    const maxChartSets = Math.max(1, ...weeksChart.map(w => w.sets));
+    return { weekCur, weekPrev, monthCur, monthPrev, weeksChart, maxChartSets };
+  }, [history]);
+
+  const handleSaveDiary = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!diaryObs.trim()) return;
+    soundManager.triggerHaptic([30]);
+    const nowIso = new Date().toISOString();
+    const next = saveDiaryEntry({
+      id: `diary-${Date.now()}`,
+      date: nowIso.split('T')[0],
+      feeling: diaryFeeling,
+      observations: diaryObs.trim(),
+      difficulties: diaryDiff.trim() || undefined,
+      improvements: diaryImprov.trim() || undefined,
+      personalGoals: diaryGoals.trim() || undefined,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    setDiaryEntries(next);
+    setDiaryObs('');
+    setDiaryDiff('');
+    setDiaryImprov('');
+    setDiaryGoals('');
+  };
 
   // Set of dates with completed workouts (YYYY-MM-DD)
   const workoutDatesSet = new Set(
@@ -321,15 +397,15 @@ export const HistoryView = ({
         </div>
       )}
 
-      {/* Tabs de Navegação: Sessões, Recordes Pessoais, Progressão Adaptativa */}
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-950/70 border border-white/10 glass-panel">
+      {/* Tabs de Navegação: Sessões, Evolução, Recordes Pessoais, Diário, Progressão */}
+      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-950/70 border border-white/10 glass-panel overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => {
             soundManager.triggerHaptic([15]);
             setActiveTab('sessoes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
             activeTab === 'sessoes'
               ? 'bg-emerald-500 text-slate-950 font-black shadow-md glow-emerald'
               : 'text-slate-400 hover:text-white'
@@ -343,16 +419,48 @@ export const HistoryView = ({
           type="button"
           onClick={() => {
             soundManager.triggerHaptic([15]);
+            setActiveTab('evolucao');
+          }}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
+            activeTab === 'evolucao'
+              ? 'bg-cyan-400 text-slate-950 font-black shadow-md'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>Evolução</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([15]);
             setActiveTab('recordes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
             activeTab === 'recordes'
               ? 'bg-amber-400 text-slate-950 font-black shadow-md glow-amber'
               : 'text-slate-400 hover:text-white'
           }`}
         >
           <Trophy className="w-3.5 h-3.5" />
-          <span>Recordes (PRs) ({Object.keys(personalRecords).length})</span>
+          <span>PRs ({Object.keys(personalRecords).length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.triggerHaptic([15]);
+            setActiveTab('diario');
+          }}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
+            activeTab === 'diario'
+              ? 'bg-teal-400 text-slate-950 font-black shadow-md'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>Diário ({diaryEntries.length})</span>
         </button>
 
         <button
@@ -361,14 +469,14 @@ export const HistoryView = ({
             soundManager.triggerHaptic([15]);
             setActiveTab('progressoes');
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 relative ${
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 relative ${
             activeTab === 'progressoes'
               ? 'bg-purple-500 text-white font-black shadow-md glow-purple'
               : 'text-slate-400 hover:text-white'
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
-          <span>Progressão Adaptativa</span>
+          <span>Progressão</span>
           {adaptiveSuggestions.filter(s => !s.accepted && !s.dismissed).length > 0 && (
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
           )}
@@ -728,7 +836,7 @@ export const HistoryView = ({
                                       {s.completedReps
                                         ? `${s.completedReps} reps`
                                         : `${s.completedSeconds || 0}s`}
-                                      {s.weightKg ? ` (+${s.weightKg}kg)` : ''}
+                                      {s.weightKg ? ` (+${formatWeightValue(s.weightKg, weightUnit)})` : ''}
                                     </span>
                                   ))}
                                 </div>
@@ -762,6 +870,190 @@ export const HistoryView = ({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ================= ABA EVOLUÇÃO & COMPARAÇÃO DE PERÍODOS ================= */}
+      {activeTab === 'evolucao' && (
+        <div className="space-y-4 animate-in fade-in duration-150">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              {
+                title: 'Comparativo Semanal (Últimos 7d vs 7d anteriores)',
+                cur: evolutionAnalytics.weekCur,
+                prev: evolutionAnalytics.weekPrev,
+              },
+              {
+                title: 'Comparativo Mensal (Este mês vs Mês passado)',
+                cur: evolutionAnalytics.monthCur,
+                prev: evolutionAnalytics.monthPrev,
+              },
+            ].map(cmp => {
+              const diffWorkouts = cmp.cur.workouts - cmp.prev.workouts;
+              const diffSets = cmp.cur.sets - cmp.prev.sets;
+              return (
+                <div key={cmp.title} className="glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-cyan-300">{cmp.title}</h3>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-2.5 rounded-2xl bg-white/[0.03] border border-white/5">
+                      <span className="text-[10px] text-slate-400 block">Treinos</span>
+                      <span className="text-lg font-mono font-black text-white">{cmp.cur.workouts}</span>
+                      <span className={`text-[10px] block font-bold ${diffWorkouts >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        {diffWorkouts >= 0 ? `+${diffWorkouts}` : diffWorkouts} vs ant.
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-2xl bg-white/[0.03] border border-white/5">
+                      <span className="text-[10px] text-slate-400 block">Séries</span>
+                      <span className="text-lg font-mono font-black text-emerald-400">{cmp.cur.sets}</span>
+                      <span className={`text-[10px] block font-bold ${diffSets >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        {diffSets >= 0 ? `+${diffSets}` : diffSets} vs ant.
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-2xl bg-white/[0.03] border border-white/5">
+                      <span className="text-[10px] text-slate-400 block">Tempo</span>
+                      <span className="text-lg font-mono font-black text-cyan-300">{cmp.cur.minutes}m</span>
+                      <span className="text-[10px] text-slate-400 block">ant: {cmp.prev.minutes}m</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-emerald-400" /> Gráfico de Volume Semanal (Últimas 6 Semanas)
+            </h3>
+            <div className="grid grid-cols-6 gap-2 items-end h-36 pt-4">
+              {evolutionAnalytics.weeksChart.map(w => {
+                const hPct = Math.max(8, Math.round((w.sets / evolutionAnalytics.maxChartSets) * 100));
+                return (
+                  <div key={w.label} className="flex flex-col items-center gap-1 h-full justify-end">
+                    <span className="text-[10px] font-mono text-emerald-300 font-bold">{w.sets}s</span>
+                    <div className="w-full max-w-[38px] bg-slate-900 rounded-t-xl h-full flex items-end overflow-hidden border border-white/5">
+                      <div
+                        className="w-full bg-gradient-to-t from-emerald-500 to-cyan-400 rounded-t-xl transition-all"
+                        style={{ height: `${hPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] text-slate-400 font-bold">{w.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ABA DIÁRIO DE TREINAMENTO ================= */}
+      {activeTab === 'diario' && (
+        <div className="space-y-4 animate-in fade-in duration-150">
+          <form onSubmit={handleSaveDiary} className="glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3">
+            <h3 className="text-sm font-black text-white flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-teal-400" /> Novo Registro no Diário Pessoal
+            </h3>
+
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { id: 'otimo', label: 'Ótimo' },
+                { id: 'bom', label: 'Bom' },
+                { id: 'moderado', label: 'Moderado' },
+                { id: 'cansado', label: 'Cansado' },
+                { id: 'desconforto', label: 'Desconforto' },
+              ] as const).map(f => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setDiaryFeeling(f.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
+                    diaryFeeling === f.id ? 'bg-teal-400 text-slate-950 font-black' : 'bg-white/5 text-slate-400'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={2}
+              required
+              value={diaryObs}
+              onChange={e => setDiaryObs(e.target.value)}
+              placeholder="Observações e sensações do treino..."
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-white/10 text-xs text-slate-100"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={diaryDiff}
+                onChange={e => setDiaryDiff(e.target.value)}
+                placeholder="Dificuldades encontradas"
+                className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-100"
+              />
+              <input
+                type="text"
+                value={diaryImprov}
+                onChange={e => setDiaryImprov(e.target.value)}
+                placeholder="Melhorias percebidas"
+                className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-100"
+              />
+              <input
+                type="text"
+                value={diaryGoals}
+                onChange={e => setDiaryGoals(e.target.value)}
+                placeholder="Objetivos pessoais"
+                className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-100"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs min-h-[44px]"
+            >
+              Salvar Registro no Diário
+            </button>
+          </form>
+
+          {diaryEntries.length > 0 ? (
+            <div className="space-y-2.5">
+              {diaryEntries.map(entry => (
+                <div key={entry.id} className="glass-card rounded-2xl p-4 border border-white/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[11px] font-mono text-slate-400">{entry.date}</span>
+                      <span className="px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 text-[10px] font-black uppercase">
+                        {entry.feeling}
+                      </span>
+                      {entry.workoutTitle && (
+                        <span className="text-xs font-bold text-slate-200">{entry.workoutTitle}</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDiaryEntries(deleteDiaryEntry(entry.id))}
+                      aria-label="Excluir registro do diário"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">{entry.observations}</p>
+                  {entry.difficulties && (
+                    <p className="text-[11px] text-amber-300"><strong>Dificuldades:</strong> {entry.difficulties}</p>
+                  )}
+                  {entry.improvements && (
+                    <p className="text-[11px] text-emerald-300"><strong>Melhorias:</strong> {entry.improvements}</p>
+                  )}
+                  {entry.personalGoals && (
+                    <p className="text-[11px] text-cyan-300"><strong>Objetivo:</strong> {entry.personalGoals}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center glass-card rounded-3xl border border-white/10 text-xs text-slate-400">
+              Seu diário pessoal ainda está vazio. Registre acima sensações, dificuldades e metas reais.
+            </div>
+          )}
         </div>
       )}
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { Routine, WorkoutSession, WorkoutExerciseRecord, MuscleGroup, ActiveWorkoutBackup, Exercise, PersonalRecord } from '../../types';
 import { EXERCISES_DATABASE, getExerciseById } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
-import { getAppSettings, saveAppSettings } from '../../utils/appSettings';
+import { getAppSettings, saveAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { saveActiveWorkoutBackup, clearActiveWorkoutBackup, checkAndRecordPR } from '../../utils/storage';
 import { speechVoice } from '../../utils/speechVoice';
 import { ExercisePostureVisual } from '../visuals/ExercisePostureVisual';
@@ -103,6 +103,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Voice narration & audio coach state
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => getAppSettings().voiceEnabled);
+  const [weightUnit] = useState<'kg' | 'lb'>(() => getAppSettings().weightUnit || 'kg');
   const [speechSpeed, setSpeechSpeed] = useState<number>(() => speechVoice.getSpeed());
 
   useEffect(() => {
@@ -1690,7 +1691,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                       -2
                     </button>
                     <span className="font-mono font-extrabold text-xs text-emerald-400 min-w-14 text-center tabular-nums">
-                      {currentWeightKg > 0 ? `+${currentWeightKg}kg` : '0kg (Livre)'}
+                      {currentWeightKg > 0 ? `+${formatWeightValue(currentWeightKg, weightUnit)}` : `0 ${weightUnit} (Livre)`}
                     </span>
                     <button
                       type="button"

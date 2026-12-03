@@ -12,6 +12,7 @@ import type {
   StrengthAssessment,
   SkillStatus,
   AdaptiveProgressionSuggestion,
+  TrainingDiaryEntry,
 } from '../types';
 import type { AppSettings } from './appSettings';
 import { getAppSettings, saveAppSettings } from './appSettings';
@@ -34,6 +35,9 @@ const STORAGE_KEYS = {
   LAST_BACKUP_EXPORT: 'calistheflow_last_backup_export_date_v1',
   SAFARI_BANNER_DISMISSED: 'calistheflow_safari_banner_dismissed_v1',
   FAVORITES: 'calistheflow_favorites_v1',
+  FAVORITE_PROGRAMS: 'calistheflow_favorite_programs_v1',
+  FAVORITE_MOBILITY: 'calistheflow_favorite_mobility_v1',
+  TRAINING_DIARY: 'calistheflow_diary_v1',
   RECENTS: 'calistheflow_recents_v1',
   PERSONAL_RECORDS: 'calistheflow_prs_v1',
   STRENGTH_ASSESSMENTS: 'calistheflow_strength_assessments_v1',
@@ -550,10 +554,51 @@ export const setSafariBannerDismissed = (dismissed: boolean): void => {
 
 // (FullBackupBundle e rotinas de exportação/importação definidas ao final do arquivo)
 
-// ================= D2: FAVORITES & RECENTS =================
-export const getFavoriteExerciseIds = (): string[] => {
+// ================= D2: FAVORITES (EXERCISES, PROGRAMS & MOBILITY) & RECENTS =================
+function readStringList(key: string): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.FAVORITES);
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function toggleStringListItem(key: string, id: string): string[] {
+  try {
+    const current = readStringList(key);
+    const updated = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
+    localStorage.setItem(key, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return [];
+  }
+}
+
+export const getFavoriteExerciseIds = (): string[] => readStringList(STORAGE_KEYS.FAVORITES);
+
+export const toggleFavoriteExercise = (exerciseId: string): string[] =>
+  toggleStringListItem(STORAGE_KEYS.FAVORITES, exerciseId);
+
+export const isFavoriteExercise = (exerciseId: string): boolean =>
+  getFavoriteExerciseIds().includes(exerciseId);
+
+export const getFavoriteProgramIds = (): string[] => readStringList(STORAGE_KEYS.FAVORITE_PROGRAMS);
+
+export const toggleFavoriteProgram = (programId: string): string[] =>
+  toggleStringListItem(STORAGE_KEYS.FAVORITE_PROGRAMS, programId);
+
+export const getFavoriteMobilityIds = (): string[] => readStringList(STORAGE_KEYS.FAVORITE_MOBILITY);
+
+export const toggleFavoriteMobility = (routineId: string): string[] =>
+  toggleStringListItem(STORAGE_KEYS.FAVORITE_MOBILITY, routineId);
+
+// ================= DIÁRIO PESSOAL DE TREINAMENTO =================
+export const getDiaryEntries = (): TrainingDiaryEntry[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.TRAINING_DIARY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -562,21 +607,29 @@ export const getFavoriteExerciseIds = (): string[] => {
   }
 };
 
-export const toggleFavoriteExercise = (exerciseId: string): string[] => {
+export const saveDiaryEntry = (entry: TrainingDiaryEntry): TrainingDiaryEntry[] => {
   try {
-    const current = getFavoriteExerciseIds();
-    const exists = current.includes(exerciseId);
-    const updated = exists ? current.filter(id => id !== exerciseId) : [...current, exerciseId];
-    localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated));
+    const current = getDiaryEntries();
+    const idx = current.findIndex(e => e.id === entry.id);
+    const updated =
+      idx >= 0
+        ? current.map((e, i) => (i === idx ? { ...entry, updatedAt: new Date().toISOString() } : e))
+        : [entry, ...current];
+    localStorage.setItem(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
     return updated;
   } catch {
-    return [];
+    return getDiaryEntries();
   }
 };
 
-export const isFavoriteExercise = (exerciseId: string): boolean => {
-  const current = getFavoriteExerciseIds();
-  return current.includes(exerciseId);
+export const deleteDiaryEntry = (entryId: string): TrainingDiaryEntry[] => {
+  try {
+    const updated = getDiaryEntries().filter(e => e.id !== entryId);
+    localStorage.setItem(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return getDiaryEntries();
+  }
 };
 
 export const getRecentExerciseIds = (): string[] => {
@@ -830,6 +883,9 @@ export interface FullBackupBundle {
   journeyProgress: UserJourneyProgress;
   personalRecords?: Record<string, PersonalRecord>;
   favorites?: string[];
+  favoritePrograms?: string[];
+  favoriteMobility?: string[];
+  diaryEntries?: TrainingDiaryEntry[];
   recents?: string[];
   strengthAssessments?: StrengthAssessment[];
   skillTreeProgress?: Record<string, SkillStatus>;
@@ -860,6 +916,9 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
     journeyProgress: getUserJourneyProgress(),
     personalRecords: getPersonalRecords(),
     favorites: getFavoriteExerciseIds(),
+    favoritePrograms: getFavoriteProgramIds(),
+    favoriteMobility: getFavoriteMobilityIds(),
+    diaryEntries: getDiaryEntries(),
     recents: getRecentExerciseIds(),
     strengthAssessments: getStrengthAssessments(),
     skillTreeProgress: getSkillTreeProgress(),
@@ -974,9 +1033,18 @@ export const importFullBackupBundle = (
       localStorage.setItem(STORAGE_KEYS.PERSONAL_RECORDS, JSON.stringify(bundle.personalRecords));
     }
 
-    // 7. Favoritos
+    // 7. Favoritos (exercícios, programas e mobilidade) e Diário
     if (Array.isArray(bundle.favorites)) {
       localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(bundle.favorites));
+    }
+    if (Array.isArray(bundle.favoritePrograms)) {
+      localStorage.setItem(STORAGE_KEYS.FAVORITE_PROGRAMS, JSON.stringify(bundle.favoritePrograms));
+    }
+    if (Array.isArray(bundle.favoriteMobility)) {
+      localStorage.setItem(STORAGE_KEYS.FAVORITE_MOBILITY, JSON.stringify(bundle.favoriteMobility));
+    }
+    if (Array.isArray(bundle.diaryEntries)) {
+      localStorage.setItem(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(bundle.diaryEntries));
     }
 
     // 8. Recentes

@@ -3,6 +3,7 @@ import type { WorkoutSession, MuscleGroup } from '../../types';
 import { MUSCLE_LABELS } from '../../data/exercisesData';
 import { Trophy, Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { saveDiaryEntry } from '../../utils/storage';
 
 interface WorkoutSummaryModalProps {
   session: WorkoutSession;
@@ -15,6 +16,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
 }) => {
   const [perceivedEffort, setPerceivedEffort] = useState<number>(session.perceivedEffort || 7);
   const [notes, setNotes] = useState<string>(session.userNotes || '');
+  const [improvements, setImprovements] = useState<string>('');
   const [jointDiscomfort, setJointDiscomfort] = useState<string[]>(
     (session.jointPainFeedback as string[]) || []
   );
@@ -42,10 +44,27 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   };
 
   const handleFinish = () => {
+    const trimmedNotes = notes.trim();
+    const trimmedImprovements = improvements.trim();
+    if (trimmedNotes || trimmedImprovements || jointDiscomfort.length > 0) {
+      const nowIso = new Date().toISOString();
+      saveDiaryEntry({
+        id: `diary-${session.id}`,
+        date: nowIso.split('T')[0],
+        workoutSessionId: session.id,
+        workoutTitle: session.routineTitle,
+        feeling: jointDiscomfort.length > 0 ? 'desconforto' : perceivedEffort >= 8 ? 'moderado' : 'bom',
+        observations: trimmedNotes || `Treino concluído (RPE ${perceivedEffort}/10).`,
+        difficulties: jointDiscomfort.length > 0 ? `Desconforto citado: ${jointDiscomfort.join(', ')}` : undefined,
+        improvements: trimmedImprovements || undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
     onSaveAndClose({
       ...session,
       perceivedEffort,
-      userNotes: notes.trim(),
+      userNotes: trimmedNotes,
       jointPainFeedback: jointDiscomfort.length > 0 ? (jointDiscomfort as any) : undefined,
     });
   };
@@ -220,17 +239,31 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         </div>
 
         {/* Workout Notes */}
-        <div>
-          <label className="block text-xs font-bold text-slate-300 mb-1">
-            Anotações do Treino (opcional)
-          </label>
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder="Como foi a sensação? Algum recorde pessoal conquistado?"
-            className="w-full px-3.5 py-2 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-          />
+        <div className="space-y-2.5">
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              Anotações do Treino (opcional)
+            </label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Como foi a sensação? Algum ponto técnico observado?"
+              className="w-full px-3.5 py-2 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              Melhoria percebida ou foco futuro (salvo no Diário)
+            </label>
+            <input
+              type="text"
+              value={improvements}
+              onChange={e => setImprovements(e.target.value)}
+              placeholder="Ex: Cotovelos mais estáveis na última série"
+              className="w-full px-3.5 py-2 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-emerald-500"
+            />
+          </div>
         </div>
         </div>
 
