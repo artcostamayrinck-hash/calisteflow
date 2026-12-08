@@ -379,6 +379,9 @@ export function App() {
         </div>
       </header>
 
+      {/* PWA Update Banner: faixa sticky abaixo do header, em fluxo */}
+      <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
+
       {/* Safari 7-Day Inactivity & Proactive Storage Banner */}
       <StorageRobustnessBanner workoutCount={history.length} />
 
@@ -490,9 +493,6 @@ export function App() {
           />
         )}
       </main>
-
-      {/* PWA Update Banner no rodapé, acima do dock - não sobrepõe alvos */}
-      <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
 
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (

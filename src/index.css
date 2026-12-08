@@ -171,12 +171,12 @@
 
 /* Safe Area & Dock Layout Utilities: reserva a altura real do dock + banner ativo */
 .safe-dock-pb {
-  padding-bottom: calc(var(--dock-top-offset, calc(7.5rem + env(safe-area-inset-bottom, 1rem))) + var(--banner-space, 0px));
+  padding-bottom: var(--dock-top-offset, calc(7.5rem + env(safe-area-inset-bottom, 1rem)));
 }
 
 /* Home compacta: usa a altura real medida do dock */
 .home-dock-pb {
-  padding-bottom: calc(var(--dock-top-offset, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--banner-space, 0px));
+  padding-bottom: var(--dock-top-offset, calc(6.5rem + env(safe-area-inset-bottom, 0px)));
 }
 
 .touch-target-48 {
