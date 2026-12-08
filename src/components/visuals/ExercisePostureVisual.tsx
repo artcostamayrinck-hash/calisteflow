@@ -357,7 +357,7 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
       <div className="p-3 sm:p-4 space-y-2.5 border-t border-slate-800/60">
         <div
           className="flex items-start gap-2.5"
-          aria-live={isPlaying ? 'off' : 'polite'}
+          aria-live="polite"
         >
           <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
             {activeStep.step}

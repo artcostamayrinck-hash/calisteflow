@@ -152,7 +152,7 @@ export const WeeklyPlannerView = ({
             <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest bg-emerald-500 text-slate-950">
               Treino de Hoje ({todayPlan.shortName})
             </span>
-            <h3 className="text-lg font-black text-slate-100">{todayPlan.name}</h3>
+            <h2 className="text-lg font-black text-slate-100">{todayPlan.name}</h2>
             <div className="flex items-center gap-3 text-xs text-slate-300 font-mono">
               <span className="flex items-center gap-1 text-emerald-400">
                 <Clock className="w-3.5 h-3.5" /> ~{todayPlan.targetDurationMinutes} min

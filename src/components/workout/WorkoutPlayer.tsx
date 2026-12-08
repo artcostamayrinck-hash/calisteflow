@@ -157,6 +157,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   // Quick notice banner
   const [quickNotice, setQuickNotice] = useState<string | null>(null);
 
+  // Anúncios curtos para leitores de tela (descanso e troca de exercício).
+  const [srAnnouncement, setSrAnnouncement] = useState<string>('');
+
   // Unlocked progressions to recommend
   const [unlockedProgressions, setUnlockedProgressions] = useState<Array<{ from: string; to: string; toName: string }>>([]);
 
@@ -325,6 +328,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
     setPhase('rest');
+    setSrAnnouncement(`Descanso de ${restTime} segundos iniciado.`);
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
@@ -389,6 +393,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
     setPhase('rest');
+    setSrAnnouncement(`Descanso de ${restTime} segundos iniciado.`);
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
@@ -669,6 +674,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         soundManager.playSuccessChime();
         soundManager.triggerHaptic([200, 100, 200, 100, 400]);
         speechVoice.speak('Descanso concluído! Prepare-se para a próxima série.');
+        setSrAnnouncement('Descanso concluído. Prepare-se para a próxima série.');
         setRestTargetTimestamp(null);
         setShowRestDoneAlert(true);
         setIsRestTimerRunning(false);
@@ -702,6 +708,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         const target = isIsometric
           ? (currentRoutineExercise.targetHoldSeconds || currentExerciseData.defaultHoldSeconds || 30)
           : (currentRoutineExercise.targetReps || currentExerciseData.defaultReps || 10);
+        setSrAnnouncement(
+          `Exercício ${exerciseIndex + 1} de ${activeRoutine.exercises.length}: ${currentExerciseData.name}. Série ${setIndex + 1} de ${currentRoutineExercise.sets}.`
+        );
         speechVoice.speakExerciseIntro(
           currentExerciseData.name,
           isIsometric,
@@ -931,6 +940,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           : 'bg-[#060913] text-slate-100'
       }`}
     >
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {srAnnouncement}
+      </div>
+
       {/* Top HUD Bar */}
       <header
         className={`px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 border-b flex items-center justify-between gap-2 shrink-0 w-full min-w-0 ${
@@ -1813,6 +1826,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
+                  role="timer"
+                  aria-label={`Descanso: ${restSecondsLeft} segundos restantes`}
                   className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums transition-transform ${
                     restSecondsLeft <= 3
                       ? 'text-rose-500 scale-110 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]'

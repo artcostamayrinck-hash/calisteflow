@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
 import {
   getStoredRoutines,
@@ -21,10 +21,8 @@ import { HomeView } from './components/home/HomeView';
 import { RoutineListView } from './components/routines/RoutineListView';
 import { RoutineDetailModal } from './components/routines/RoutineDetailModal';
 import { RoutineEditorModal } from './components/routines/RoutineEditorModal';
-import { WorkoutPlayer } from './components/workout/WorkoutPlayer';
 import { WorkoutSummaryModal } from './components/workout/WorkoutSummaryModal';
-import { ExerciseLibraryView } from './components/exercises/ExerciseLibraryView';
-import { HistoryView } from './components/history/HistoryView';
+import { StorageHealthBanner } from './components/pwa/StorageHealthBanner';
 import { WeeklyPlannerView } from './components/planner/WeeklyPlannerView';
 import { OnboardingModal } from './components/planner/OnboardingModal';
 import { HealthDisclaimerModal } from './components/safety/HealthDisclaimerModal';
@@ -43,6 +41,25 @@ import { MobilityModal } from './components/mobility/MobilityModal';
 import { IntervalTimerModal } from './components/workout/IntervalTimerModal';
 import { ShieldCheck, Search, Timer } from 'lucide-react';
 import logoImg from './assets/img/logo.png';
+
+// Telas pesadas carregadas sob demanda para reduzir o JS da primeira dobra.
+const WorkoutPlayer = lazy(() =>
+  import('./components/workout/WorkoutPlayer').then(m => ({ default: m.WorkoutPlayer }))
+);
+const ExerciseLibraryView = lazy(() =>
+  import('./components/exercises/ExerciseLibraryView').then(m => ({ default: m.ExerciseLibraryView }))
+);
+const HistoryView = lazy(() =>
+  import('./components/history/HistoryView').then(m => ({ default: m.HistoryView }))
+);
+
+function ViewFallback() {
+  return (
+    <div className="py-16 text-center text-xs font-semibold text-slate-400" role="status">
+      Carregando...
+    </div>
+  );
+}
 
 function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
   if (typeof window === 'undefined') return { tab: 'home', exerciseId: null };
@@ -385,6 +402,9 @@ export function App() {
       {/* Safari 7-Day Inactivity & Proactive Storage Banner */}
       <StorageRobustnessBanner workoutCount={history.length} />
 
+      {/* Aviso de dados corrompidos ou sem espaço, com restauração */}
+      <StorageHealthBanner />
+
       {/* Crash Recovery Notification Banner */}
       {activeBackup && !isPlayerFullscreen && (
         <div className="bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 border-b border-amber-500/30 px-4 py-2.5 backdrop-blur-md">
@@ -416,6 +436,7 @@ export function App() {
 
       {/* Main Tab Content View */}
       <main className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
+        <Suspense fallback={<ViewFallback />}>
         {activeTab === 'home' && (
           <HomeView
             stats={stats}
@@ -492,16 +513,19 @@ export function App() {
             onImportBackup={handleImportBackup}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (
-        <WorkoutPlayer
-          routine={activeWorkoutRoutine}
-          onFinishWorkout={handleWorkoutFinished}
-          onExitWorkout={handleExitWorkout}
-          initialBackup={activeBackup}
-        />
+        <Suspense fallback={<ViewFallback />}>
+          <WorkoutPlayer
+            routine={activeWorkoutRoutine}
+            onFinishWorkout={handleWorkoutFinished}
+            onExitWorkout={handleExitWorkout}
+            initialBackup={activeBackup}
+          />
+        </Suspense>
       )}
 
       {/* Routine Detail Modal */}

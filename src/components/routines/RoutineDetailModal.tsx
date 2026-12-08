@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import type { Routine, MuscleGroup } from '../../types';
 import { EXERCISES_DATABASE } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { X, Play, Clock, Dumbbell, Shield, Info, AlertTriangle } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import { useFocusTrap } from '../../utils/useFocusTrap';
 
 interface RoutineDetailModalProps {
   routine: Routine | null;
@@ -18,7 +20,9 @@ export const RoutineDetailModal = ({
   onStart,
   onSelectExerciseToInspect,
 }: RoutineDetailModalProps) => {
+  const panelRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(Boolean(routine), onClose);
+  useFocusTrap(panelRef, Boolean(routine));
 
   if (!routine) return null;
 
@@ -58,7 +62,12 @@ export const RoutineDetailModal = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[min(92dvh,calc(100dvh-2rem))] sm:max-h-[88dvh] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="routine-detail-title"
+        tabIndex={-1}
+        className="w-full max-w-2xl max-h-[min(92dvh,calc(100dvh-2rem))] sm:max-h-[88dvh] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -73,6 +82,7 @@ export const RoutineDetailModal = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Fechar detalhes da rotina"
             className="tap-icon p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
           >
             <X className="w-5 h-5" />
@@ -83,7 +93,7 @@ export const RoutineDetailModal = ({
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Title & Stats */}
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">{routine.title}</h2>
+            <h2 id="routine-detail-title" className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">{routine.title}</h2>
             <p className="text-sm text-slate-400 mt-1 leading-relaxed font-medium">{routine.description}</p>
 
             <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-white/10 text-xs text-slate-300">

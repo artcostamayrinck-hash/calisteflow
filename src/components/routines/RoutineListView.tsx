@@ -190,7 +190,7 @@ export const RoutineListView = ({
       {filteredRoutines.length === 0 && (
         <div className="p-12 text-center glass-card rounded-3xl border border-white/10 space-y-3">
           <Dumbbell className="w-10 h-10 text-slate-600 mx-auto" />
-          <h4 className="text-base font-bold text-slate-200">Nenhuma rotina encontrada</h4>
+          <h2 className="text-base font-bold text-slate-200">Nenhuma rotina encontrada</h2>
           <p className="text-xs text-slate-400 max-w-xs mx-auto">
             Não encontramos rotinas correspondentes ao filtro atual.
           </p>

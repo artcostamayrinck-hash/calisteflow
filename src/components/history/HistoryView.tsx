@@ -370,9 +370,9 @@ export const HistoryView = ({
               <AlertCircle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-100">
+              <h2 className="text-xs sm:text-sm font-bold text-slate-100">
                 Lembrete de Segurança: Faça seu backup mensal
-              </h4>
+              </h2>
               <p className="text-[11px] text-slate-300 mt-0.5">
                 Seus {history.length} treinos estão salvos no aparelho. Baixe o JSON para nunca perder seu histórico.
               </p>
