@@ -107,7 +107,9 @@ function seedHistory() {
 
 const MEASURE = `(() => {
   const vw = innerWidth;
-  const docH = document.documentElement.scrollHeight;
+  const scope = window.__measureRoot || document;
+  const isModal = Boolean(window.__measureRoot);
+  const docH = isModal ? innerHeight : document.documentElement.scrollHeight;
   const isVisible = el => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -118,7 +120,7 @@ const MEASURE = `(() => {
   };
   const label = el => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 46);
 
-  const interactive = Array.from(document.querySelectorAll('button,a,[role="button"],input,select,textarea'))
+  const interactive = Array.from(scope.querySelectorAll('button,a,[role="button"],input,select,textarea'))
     .filter(isVisible)
     .map(el => {
       const r = el.getBoundingClientRect();
@@ -146,6 +148,7 @@ const MEASURE = `(() => {
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return +( (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) ).toFixed(2); };
   const bgOf = el => {
     const layers = [];
+    let base = null;
     let node = el;
     while (node) {
       const s = getComputedStyle(node);
@@ -154,28 +157,22 @@ const MEASURE = `(() => {
         const m = img.match(/rgba?\([^)]+\)|oklch\([^)]+\)|oklab\([^)]+\)|lab\([^)]+\)|#[0-9a-fA-F]{6}/);
         if (m) {
           const c = parseRGB(m[0]);
-          if (c && c.a >= 0.99) return c;
+          if (c && c.a >= 0.99) { base = c; break; }
         }
       }
       const c = parseRGB(s.backgroundColor);
-      if (c && c.a > 0.01) {
-        layers.push(c);
-        if (c.a >= 0.99) break;
-      }
+      if (c && c.a >= 0.99) { base = c; break; }
+      if (c && c.a > 0.01) layers.push(c);
       if (node === document.body) break;
       node = node.parentElement;
     }
-    if (!layers.length) return null;
-    let base = layers[layers.length - 1];
-    if (base.a < 0.99) {
+    if (!base) {
       const bodyColor = parseRGB(getComputedStyle(document.body).backgroundColor);
       base = bodyColor && bodyColor.a >= 0.99 ? bodyColor : { r: 248, g: 250, b: 252, a: 1 };
-    } else {
-      base = { ...base, a: 1 };
     }
-    for (let i = layers.length - 2; i >= 0; i--) {
+    base = { ...base, a: 1 };
+    for (let i = layers.length - 1; i >= 0; i--) {
       const top = layers[i];
-      if (top.a >= 0.99) { base = { ...top, a: 1 }; continue; }
       base = {
         r: Math.round(top.r * top.a + base.r * (1 - top.a)),
         g: Math.round(top.g * top.a + base.g * (1 - top.a)),
@@ -186,7 +183,7 @@ const MEASURE = `(() => {
     return base;
   };
 
-  const textNodes = Array.from(document.querySelectorAll('*')).filter(el => {
+  const textNodes = Array.from(scope.querySelectorAll('*')).filter(el => {
     const hasOwnText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
     if (!hasOwnText || !isVisible(el)) return false;
     return true;
@@ -213,12 +210,14 @@ const MEASURE = `(() => {
     if (!bg) { contrastUnknown.push({ text: txt, size, color: s.color }); continue; }
     const r = ratio(fg, bg);
     allRatios.push({ text: txt, size, ratio: r, color: s.color, bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')' });
-    if (r < 4.5) lowContrast.push({ text: txt, size, ratio: r, color: s.color, bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')' });
+    if (r < 4.5) lowContrast.push({ text: txt, size, ratio: r, color: s.color, bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')', bgc: s.backgroundColor, match: el.matches('html.theme-light .bg-slate-950\\\\/85'), cls: String(el.className || '').slice(0, 160), parentCls: String(el.parentElement?.className || '').slice(0, 160) });
   }
 
   return {
     viewport: vw + 'x' + innerHeight,
-    scrollHeight: docH,
+    isModal,
+    scrollHeight: isModal ? scope.scrollHeight : docH,
+    panelClientHeight: isModal ? scope.clientHeight : null,
     horizontalOverflow: document.documentElement.scrollWidth - vw,
     interactiveCount: interactive.length,
     smallTargets,
@@ -248,6 +247,33 @@ const VIEWPORTS = [
   { w: 375, h: 844 },
   { w: 1265, h: 800 },
 ];
+
+const MODALS = [
+  { key: 'rotinas-detalhe', tab: 'rotinas', open: `(() => { const h=document.querySelector('.view-4telas h3'); if(!h) return false; h.click(); return true; })()` },
+  { key: 'rotinas-editor', tab: 'rotinas', open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.includes('Nova Rotina')); if(!b) return false; b.click(); return true; })()` },
+  { key: 'rotinas-share', tab: 'rotinas', open: `(() => { const b=document.querySelector('.view-4telas [aria-label="Compartilhar ficha"]'); if(!b) return false; b.click(); return true; })()` },
+  { key: 'semana-dia', tab: 'semana', open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.trim()==='Editar'); if(!b) return false; b.click(); return true; })()` },
+  { key: 'biblioteca-detalhe', tab: 'biblioteca', open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.includes('Detalhes')); if(!b) return false; b.click(); return true; })()` },
+  { key: 'historico-expandido', tab: 'historico', inline: true, open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.includes('Ver detalhamento')); if(!b) return false; b.click(); return true; })()` },
+];
+
+const SCOPE_SET = `(() => {
+  const overlays = Array.from(document.querySelectorAll('div')).filter(el => {
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return s.position === 'fixed' && r.width > 100 && r.height > 100 && s.visibility !== 'hidden' && Number(s.zIndex) >= 50;
+  });
+  const ov = overlays[overlays.length - 1];
+  if (!ov) return false;
+  const cands = Array.from(ov.querySelectorAll('*')).filter(el => {
+    const s = getComputedStyle(el);
+    return (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2;
+  });
+  window.__measureRoot = cands.sort((a, b) => b.scrollHeight - a.scrollHeight)[0] || ov;
+  return true;
+})()`;
+
+const SCOPE_INLINE = `(() => { window.__measureRoot = document.querySelector('.view-4telas'); return Boolean(window.__measureRoot); })()`;
 
 async function run() {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'caliste-measure-'));
@@ -286,6 +312,7 @@ async function run() {
         await send(ws, 'Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: vp.w < 600 });
         await wait(500);
         for (const tab of TABS) {
+          if (process.env.MODALS_ONLY) break;
           const ok = await evalJs(ws, `(() => { const want=${JSON.stringify(tab.label)}; const b=Array.from(document.querySelectorAll('nav button')).find(x=>x.getAttribute('aria-label')===want) || Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith(want.split(' ')[0])); if(!b) return false; b.click(); return true; })()`);
           if (!ok) throw new Error('tab missing ' + tab.label);
           await wait(450);
@@ -299,6 +326,31 @@ async function run() {
           console.log(`[${theme}] ${tab.key} ${vp.w}x${vp.h}: scroll=${m.scrollHeight} alvos<44=${m.smallTargetCount} texto<12=${m.readingSmallCount} contraste<4.5=${m.lowContrastCount}`);
           if (m.readingSmallCount) console.log('   texto:', m.readingSmall.map(t => `${t.size}px "${t.text}"`).join(' | '));
           if (m.smallTargetCount) console.log('   alvos:', m.smallTargets.map(t => `${t.w}x${t.h} "${t.label}"`).join(' | '));
+        }
+
+        for (const md of MODALS) {
+          const tabDef = TABS.find(t => t.key === md.tab);
+          await evalJs(ws, `window.__measureRoot=null; true`);
+          await send(ws, 'Page.reload');
+          await waitFor(ws, `Boolean(document.querySelector('button[aria-label="Aba Rotinas"]'))`, 25000);
+          await wait(400);
+          const tabOk = await evalJs(ws, `(() => { const want=${JSON.stringify(tabDef.label)}; const b=Array.from(document.querySelectorAll('nav button')).find(x=>x.getAttribute('aria-label')===want) || Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith(want.split(' ')[0])); if(!b) return false; b.click(); return true; })()`);
+          if (!tabOk) throw new Error('modal tab missing ' + md.key);
+          await wait(400);
+          const opened = await evalJs(ws, md.open);
+          await wait(650);
+          const scoped = opened && await evalJs(ws, md.inline ? SCOPE_INLINE : SCOPE_SET);
+          if (!scoped) {
+            console.log(`[${theme}] ${md.key} ${vp.w}x${vp.h}: ABRIU=${opened} escopo=false`);
+            continue;
+          }
+          const mm = await evalJs(ws, MEASURE);
+          await evalJs(ws, `window.__measureRoot=null; true`).catch(() => null);
+          result[theme][md.key] = result[theme][md.key] || {};
+          result[theme][md.key][vp.w + 'x' + vp.h] = mm;
+          console.log(`[${theme}] ${md.key} ${vp.w}x${vp.h}: scroll=${mm.scrollHeight} client=${mm.panelClientHeight} alvos<44=${mm.smallTargetCount} texto<12=${mm.readingSmallCount} contraste<4.5=${mm.lowContrastCount}`);
+          if (mm.readingSmallCount) console.log('   texto:', mm.readingSmall.map(t => `${t.size}px "${t.text}"`).join(' | '));
+          if (mm.smallTargetCount) console.log('   alvos:', mm.smallTargets.map(t => `${t.w}x${t.h} "${t.label}"`).join(' | '));
         }
       }
     }

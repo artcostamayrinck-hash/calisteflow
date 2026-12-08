@@ -410,8 +410,8 @@ html.mode-outdoor :focus-visible {
   font-size: 11px;
 }
 
-/* Piso de toque de 44x44 nestas telas. O icone e o texto mantem o tamanho;
-   cresce apenas a area clicavel. */
+/* Piso de toque de 44x44 nestas telas. A caixa do controle cresce ate 44x44;
+   o tamanho do icone e da fonte nao muda. */
 .view-4telas button,
 .view-4telas a[href],
 .view-4telas [role="button"],
@@ -433,7 +433,7 @@ html.theme-light .view-4telas .bg-white\/15 {
 html.theme-light .view-4telas .text-emerald-200,
 html.theme-light .view-4telas .text-emerald-300,
 html.theme-light .view-4telas .text-emerald-400 {
-  color: #047857 !important;
+  color: #065f46 !important;
 }
 
 html.theme-light .view-4telas .text-teal-200,
@@ -446,7 +446,7 @@ html.theme-light .view-4telas .text-cyan-200,
 html.theme-light .view-4telas .text-cyan-300,
 html.theme-light .view-4telas .text-cyan-300\/80,
 html.theme-light .view-4telas .text-cyan-400 {
-  color: #0e7490 !important;
+  color: #155e75 !important;
 }
 
 html.theme-light .view-4telas .text-amber-200,
@@ -469,8 +469,14 @@ html.theme-light .view-4telas .text-rose-400 {
 }
 
 html.theme-light .view-4telas .text-purple-300,
-html.theme-light .view-4telas .text-violet-300 {
+html.theme-light .view-4telas .text-purple-400,
+html.theme-light .view-4telas .text-violet-300,
+html.theme-light .view-4telas .text-violet-400 {
   color: #6d28d9 !important;
+}
+
+html.theme-light .view-4telas .text-blue-400 {
+  color: #1d4ed8 !important;
 }
 
 html.theme-light .view-4telas .text-sky-300 {
@@ -493,14 +499,32 @@ html.theme-light .view-4telas .bg-slate-800\/80 {
   background-color: #e2e8f0 !important;
 }
 
-html.theme-light .view-4telas .bg-slate-900\/60,
-html.theme-light .view-4telas .bg-slate-900\/70,
-html.theme-light .view-4telas .bg-slate-950\/40,
-html.theme-light .view-4telas .bg-slate-950\/50,
-html.theme-light .view-4telas .bg-slate-950\/60,
-html.theme-light .view-4telas .bg-slate-950\/70,
-html.theme-light .view-4telas .bg-slate-950\/80 {
-  background-color: rgba(226, 232, 240, 0.75) !important;
+/* Superficies escuras translucidas: no tema claro o texto ja e forcado escuro
+   pelas regras globais, entao o fundo tambem precisa clarear. Vale para os
+   modais que sao montados fora do root .view-4telas. */
+html.theme-light .bg-slate-900\/60,
+html.theme-light .bg-slate-900\/70,
+html.theme-light .bg-slate-900\/80,
+html.theme-light .bg-slate-900\/90,
+html.theme-light .bg-slate-950\/40,
+html.theme-light .bg-slate-950\/50,
+html.theme-light .bg-slate-950\/60,
+html.theme-light .bg-slate-950\/70,
+html.theme-light .bg-slate-950\/75,
+html.theme-light .bg-slate-950\/80,
+html.theme-light .bg-slate-950\/85,
+html.theme-light .bg-slate-950\/90,
+html.theme-light .bg-slate-700\/40 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .bg-black\/40,
+html.theme-light .bg-black\/60 {
+  background-color: rgba(226, 232, 240, 0.5) !important;
+}
+
+html.theme-light .view-4telas .bg-emerald-500\/20 {
+  background-color: #d1fae5 !important;
 }
 
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
