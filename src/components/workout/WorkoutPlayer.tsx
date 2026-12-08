@@ -2288,10 +2288,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           onClick={() => setShowExitConfirm(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exit-workout-title"
             className="w-full max-w-sm glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
+            <h3 id="exit-workout-title" className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
               Você pode finalizar e salvar todo o progresso realizado até agora ou descartar esta sessão.
             </p>
@@ -2301,7 +2304,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   setShowExitConfirm(false);
                   handleTriggerFinish();
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
+                className="w-full min-h-11 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
               >
                 Concluir e Salvar no Histórico
               </button>
@@ -2311,13 +2314,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   clearActiveWorkoutBackup();
                   onExitWorkout();
                 }}
-                className="w-full py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
+                className="w-full min-h-11 py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
               >
                 Descartar Sessão e Sair
               </button>
               <button
                 onClick={() => setShowExitConfirm(false)}
-                className="w-full py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
+                className="w-full min-h-11 py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
               >
                 Continuar Treinando
               </button>

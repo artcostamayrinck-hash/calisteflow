@@ -71,7 +71,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
               soundManager.triggerHaptic([20]);
               onClose();
             }}
-            className="p-2 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
+            className="tap-icon p-2 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
             aria-label="Fechar guia de orientações"
           >
             <X className="w-5 h-5" />
@@ -97,7 +97,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                   soundManager.triggerHaptic([20]);
                   setActiveTab(t.id);
                 }}
-                className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 ${isActive
+                className={`min-h-11 py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 ${isActive
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 glow-emerald'
                     : 'text-slate-400 hover:text-slate-200'
                   }`}

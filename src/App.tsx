@@ -14,6 +14,7 @@ import {
   getActiveWorkoutBackup,
   clearActiveWorkoutBackup,
   syncHistoryFromIndexedDB,
+  createAutomaticDataBackup,
 } from './utils/storage';
 import { completeProgramSession } from './utils/gamificationStorage';
 import { idbStorage } from './utils/indexedDb';
@@ -288,6 +289,8 @@ export function App() {
   const handleSaveSummarySession = (finalSession: WorkoutSession) => {
     const updatedHistory = saveWorkoutSession(finalSession);
     setHistory(updatedHistory);
+    // Cópia automática útil: é o estado logo após concluir um treino.
+    createAutomaticDataBackup();
     setSummarySession(null);
 
     // Se o treino finalizado pertencia a um programa ativo, marca a sessão como concluída

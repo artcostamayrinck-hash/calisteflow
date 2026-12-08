@@ -676,7 +676,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   }`}
               >
                 <span
-                  className={`text-[11px] leading-none font-black uppercase ${isToday ? 'text-emerald-400' : 'text-slate-500'
+                  className={`text-[11px] leading-none font-black uppercase ${isToday ? 'text-emerald-400' : 'text-slate-400'
                     }`}
                 >
                   {d.shortName}

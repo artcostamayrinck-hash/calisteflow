@@ -190,12 +190,12 @@ export const RoutineCard = ({
         </div>
 
         {/* Title & Description */}
-        <h3
+        <h2
           onClick={() => onViewDetails(routine)}
           className="text-lg font-extrabold text-slate-100 hover:text-emerald-400 transition cursor-pointer tracking-tight"
         >
           {routine.title}
-        </h3>
+        </h2>
         <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
           {routine.description}
         </p>

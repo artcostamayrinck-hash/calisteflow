@@ -37,18 +37,22 @@ export interface StorageHealthWarning {
 
 /** Rótulos humanos para avisos ao usuário. */
 const KEY_LABELS: Record<string, string> = {
-  calistheflow_routines_v1: 'as rotinas',
-  calistheflow_history_v1: 'o histórico de treinos',
-  calistheflow_weekly_plan_v1: 'o planejamento semanal',
-  calistheflow_user_profile_v1: 'o perfil',
-  calistheflow_active_workout_backup_v1: 'o treino em andamento',
-  calistheflow_diary_v1: 'o diário',
-  calistheflow_favorites_v1: 'os favoritos',
-  calistheflow_recents_v1: 'os exercícios recentes',
-  calistheflow_journey_progress_v1: 'o progresso da jornada',
-  calistheflow_prs_v1: 'os recordes pessoais',
-  calistheflow_settings_v1: 'as configurações',
+  calistheflow_routines_v1: 'rotinas',
+  calistheflow_history_v1: 'histórico de treinos',
+  calistheflow_weekly_plan_v1: 'planejamento semanal',
+  calistheflow_user_profile_v1: 'perfil',
+  calistheflow_active_workout_backup_v1: 'treino em andamento',
+  calistheflow_diary_v1: 'diário',
+  calistheflow_favorites_v1: 'favoritos',
+  calistheflow_recents_v1: 'exercícios recentes',
+  calistheflow_journey_progress_v1: 'progresso da jornada',
+  calistheflow_prs_v1: 'recordes pessoais',
+  calistheflow_settings_v1: 'configurações',
 };
+
+// Avisos desta sessão: o localStorage pode estar cheio ou bloqueado, então o
+// banner também precisa funcionar só com memória.
+let memoryWarnings: StorageHealthWarning[] = [];
 
 function emitStorageWarning(): void {
   try {
@@ -61,32 +65,41 @@ function emitStorageWarning(): void {
 }
 
 function addStorageWarning(warning: Omit<StorageHealthWarning, 'id' | 'createdAt'>): void {
+  const next: StorageHealthWarning = {
+    ...warning,
+    id: `warn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+  };
+  memoryWarnings = [next, ...memoryWarnings].slice(0, 10);
   try {
     const raw = localStorage.getItem(STORAGE_WARNINGS_KEY);
     const existing = raw ? (JSON.parse(raw) as StorageHealthWarning[]) : [];
-    const next: StorageHealthWarning = {
-      ...warning,
-      id: `warn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      createdAt: new Date().toISOString(),
-    };
     localStorage.setItem(STORAGE_WARNINGS_KEY, JSON.stringify([next, ...existing].slice(0, 10)));
   } catch {
-    // Se nem o aviso couber, ainda tentamos avisar em memória pela tela.
+    // Sem espaço: o aviso fica só em memória e o banner ainda abre nesta sessão.
   }
   emitStorageWarning();
 }
 
 export function getStorageHealthWarnings(): StorageHealthWarning[] {
+  let stored: StorageHealthWarning[] = [];
   try {
     const raw = localStorage.getItem(STORAGE_WARNINGS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    stored = Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    // usa apenas a memória
   }
+  const seen = new Set<string>();
+  return [...memoryWarnings, ...stored].filter(w => {
+    if (seen.has(w.id)) return false;
+    seen.add(w.id);
+    return true;
+  }).slice(0, 10);
 }
 
 export function dismissStorageHealthWarnings(): void {
+  memoryWarnings = [];
   try {
     localStorage.removeItem(STORAGE_WARNINGS_KEY);
   } catch {
@@ -111,8 +124,8 @@ export function writeAppStorage(key: string, value: string): boolean {
       kind: isQuota ? 'quota' : 'corrupt',
       key,
       message: isQuota
-        ? `Sem espaço no aparelho para salvar ${KEY_LABELS[key] || 'os dados'}.`
-        : `Não foi possível salvar ${KEY_LABELS[key] || 'os dados'} neste aparelho.`,
+        ? `Sem espaço no aparelho para salvar os dados de ${KEY_LABELS[key] || 'treino'}.`
+        : `Não foi possível salvar os dados de ${KEY_LABELS[key] || 'treino'} neste aparelho.`,
     });
     return false;
   }
@@ -142,7 +155,7 @@ export function readAppStorageJson<T>(key: string, fallback: T): T {
         kind: 'corrupt',
         key,
         quarantineKey,
-        message: `${KEY_LABELS[key] || 'Um dado salvo'} estava corrompido. Guardamos uma cópia em quarentena.`,
+        message: `Os dados de ${KEY_LABELS[key] || 'um item salvo'} estavam corrompidos. Guardamos uma cópia em quarentena.`,
       });
     }
     return fallback;

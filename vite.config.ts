@@ -17,6 +17,24 @@ function versionedServiceWorkerPlugin() {
         const buildHash = Date.now().toString(36);
         const cacheVersion = `calisteflow-v4.2.0-${buildHash}`;
         content = content.replace(/const CACHE_NAME = ['"][^'"]+['"];/, `const CACHE_NAME = '${cacheVersion}';`);
+
+        // Precacheia todos os assets emitidos, inclusive os chunks sob demanda,
+        // para o app continuar abrindo Biblioteca, Histórico e Player offline.
+        const assetsDir = path.resolve(__root, 'dist/assets');
+        const assetFiles: string[] = [];
+        const walk = (dir: string) => {
+          if (!fs.existsSync(dir)) return;
+          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (!entry.name.endsWith('.map')) {
+              assetFiles.push('/' + path.relative(path.resolve(__root, 'dist'), full).split(path.sep).join('/'));
+            }
+          }
+        };
+        walk(assetsDir);
+        const injected = assetFiles.sort().map(file => `  ${JSON.stringify(file)},`).join('\n');
+        content = content.replace('/* __PRECACHE_MANIFEST__ */', injected);
         fs.writeFileSync(swDistPath, content, 'utf-8');
         console.log(`[SW-Plugin] Injected versioned CACHE_NAME: ${cacheVersion}`);
       }
@@ -33,6 +51,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    manifest: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

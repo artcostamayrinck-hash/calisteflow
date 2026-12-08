@@ -1,42 +1,38 @@
 /**
  * CalisteFlow Service Worker
  * Versão do Cache: calisteflow-v4.2.0 (atualizado dinamicamente no build)
- * Escopo: /calisteflow/
+ * Escopo: raiz do site (Vercel)
  *
  * Estratégia de Cache:
- * - HTML / Navegação: Network-First com fallback para cache offline (/calisteflow/index.html)
- * - Assets estáticos (/calisteflow/assets/*): Cache-First com fallback para rede
- * - Recursos estáticos raiz e ícones (manifest, ícones transparentes com ?v=4 e favicons): Stale-While-Revalidate
- * - Não recarrega o app no meio de um treino ativo (skipWaiting só sob comando do usuário)
+ * - HTML / Navegação: Network-First com fallback para cache offline (/index.html)
+ * - Assets compilados (/assets/*): Cache-First, incluindo os chunks sob demanda
+ *   que o build injeta em PRECACHE_ASSETS.
+ * - Recursos estáticos raiz e ícones: Stale-While-Revalidate
+ * - Não recarrega o app no meio de um treino ativo (skipWaiting só sob comando)
  */
 
 const CACHE_NAME = 'calisteflow-v4.2.0';
 
-// Lista de arquivos fundamentais para inicialização offline no escopo /calisteflow/
+// Arquivos fundamentais + todos os assets emitidos, injetados no build.
 const PRECACHE_ASSETS = [
-  '/calisteflow/',
-  '/calisteflow/index.html',
-  '/calisteflow/manifest.json',
-  '/calisteflow/assets/img/favicon.ico?v=4',
-  '/calisteflow/assets/img/favicon-32x32.png?v=4',
-  '/calisteflow/assets/img/favicon-16x16.png?v=4',
-  '/calisteflow/assets/img/apple-touch-icon.png?v=4',
-  '/calisteflow/assets/img/icon-192.png?v=4',
-  '/calisteflow/assets/img/icon-512.png?v=4',
-  '/calisteflow/assets/img/icon-maskable-512.png?v=4',
-  '/calisteflow/assets/img/logo-512.png?v=4',
-  '/calisteflow/assets/img/logo-256.png?v=4',
-  '/calisteflow/assets/img/logo.png',
-  '/calisteflow/favicon.ico?v=4',
-  '/calisteflow/favicon-32x32.png?v=4',
-  '/calisteflow/favicon-16x16.png?v=4',
-  '/calisteflow/apple-touch-icon.png?v=4',
-  '/calisteflow/icon-192.png?v=4',
-  '/calisteflow/icon-512.png?v=4',
-  '/calisteflow/icon-maskable-512.png?v=4',
-  '/calisteflow/logo-512.png?v=4',
-  '/calisteflow/logo.png',
-  '/calisteflow/privacy.html',
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/assets/img/favicon.ico?v=4',
+  '/assets/img/favicon-32x32.png?v=4',
+  '/assets/img/favicon-16x16.png?v=4',
+  '/assets/img/apple-touch-icon.png?v=4',
+  '/favicon.ico?v=4',
+  '/favicon-32x32.png?v=4',
+  '/favicon-16x16.png?v=4',
+  '/apple-touch-icon.png?v=4',
+  '/icon-192.png?v=4',
+  '/icon-512.png?v=4',
+  '/icon-maskable-512.png?v=4',
+  '/logo-512.png?v=4',
+  '/logo.png',
+  '/privacy.html',
+  /* __PRECACHE_MANIFEST__ */
 ];
 
 // Instalação do Service Worker
@@ -58,7 +54,7 @@ self.addEventListener('install', (event) => {
       return results;
     })
   );
-  // Não chamamos skipWaiting() imediatamente para preservar o estado de treinos em andamento
+  // Não chamamos skipWaiting() imediatamente para preservar treinos em andamento.
 });
 
 // Ativação e limpeza de versões antigas
@@ -82,12 +78,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Ignorar requisições que não sejam GET ou sejam para extensões do navegador
   if (req.method !== 'GET' || url.protocol.startsWith('chrome-extension')) {
     return;
   }
 
-  // 1. Navegação (Documento HTML principal) -> Network-First com fallback para cache offline
+  // 1. Navegação -> Network-First com fallback para cache offline
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -99,14 +94,13 @@ self.addEventListener('fetch', (event) => {
           return networkRes;
         })
         .catch(async () => {
-          // Offline fallback
           const cached = await caches.match(req);
           if (cached) return cached;
 
-          const cachedHome = await caches.match('/calisteflow/index.html');
+          const cachedHome = await caches.match('/index.html');
           if (cachedHome) return cachedHome;
 
-          const cachedScope = await caches.match('/calisteflow/');
+          const cachedScope = await caches.match('/');
           if (cachedScope) return cachedScope;
 
           return caches.match('./index.html');
