@@ -500,26 +500,27 @@ html.theme-light .view-4telas .bg-slate-800\/80 {
 }
 
 /* Superficies escuras translucidas: no tema claro o texto ja e forcado escuro
-   pelas regras globais, entao o fundo tambem precisa clarear. Vale para os
-   modais que sao montados fora do root .view-4telas. */
-html.theme-light .bg-slate-900\/60,
-html.theme-light .bg-slate-900\/70,
-html.theme-light .bg-slate-900\/80,
-html.theme-light .bg-slate-900\/90,
-html.theme-light .bg-slate-950\/40,
-html.theme-light .bg-slate-950\/50,
-html.theme-light .bg-slate-950\/60,
-html.theme-light .bg-slate-950\/70,
-html.theme-light .bg-slate-950\/75,
-html.theme-light .bg-slate-950\/80,
-html.theme-light .bg-slate-950\/85,
-html.theme-light .bg-slate-950\/90,
-html.theme-light .bg-slate-700\/40 {
+   pelas regras globais, entao o fundo tambem precisa clarear. Fica escopado a
+   .view-4telas porque os modais desta entrega carregam essa raiz; as demais
+   telas do app seguem o tema como estavam. */
+html.theme-light .view-4telas .bg-slate-900\/60,
+html.theme-light .view-4telas .bg-slate-900\/70,
+html.theme-light .view-4telas .bg-slate-900\/80,
+html.theme-light .view-4telas .bg-slate-900\/90,
+html.theme-light .view-4telas .bg-slate-950\/40,
+html.theme-light .view-4telas .bg-slate-950\/50,
+html.theme-light .view-4telas .bg-slate-950\/60,
+html.theme-light .view-4telas .bg-slate-950\/70,
+html.theme-light .view-4telas .bg-slate-950\/75,
+html.theme-light .view-4telas .bg-slate-950\/80,
+html.theme-light .view-4telas .bg-slate-950\/85,
+html.theme-light .view-4telas .bg-slate-950\/90,
+html.theme-light .view-4telas .bg-slate-700\/40 {
   background-color: #e2e8f0 !important;
 }
 
-html.theme-light .bg-black\/40,
-html.theme-light .bg-black\/60 {
+html.theme-light .view-4telas .bg-black\/40,
+html.theme-light .view-4telas .bg-black\/60 {
   background-color: rgba(226, 232, 240, 0.5) !important;
 }
 
