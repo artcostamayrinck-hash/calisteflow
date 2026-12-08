@@ -169,25 +169,15 @@
   animation: shimmer 3s infinite;
 }
 
-/* Safe Area & Dock Layout Utilities */
+/* Safe Area & Dock Layout Utilities: reserva a altura real do dock + banner ativo */
 .safe-dock-pb {
-  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 1rem));
+  padding-bottom: calc(var(--dock-top-offset, calc(7.5rem + env(safe-area-inset-bottom, 1rem))) + var(--banner-space, 0px));
 }
 
-/* Home compacta: dock de 100 px + área segura */
+/* Home compacta: usa a altura real medida do dock */
 .home-dock-pb {
-  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--dock-top-offset, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--banner-space, 0px));
 }
-
-/* Desktop: dock estático no fim do fluxo, então o padding de dock do conteúdo é dispensável */
-@media (min-width: 1024px) {
-  .home-dock-pb,
-  .safe-dock-pb {
-    padding-bottom: 0;
-  }
-}
-
-/* Banner de atualização no fluxo, acima do dock (var medida no BottomNav) */
 
 .touch-target-48 {
   min-height: 48px;

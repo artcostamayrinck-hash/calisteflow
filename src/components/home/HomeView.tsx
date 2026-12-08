@@ -898,7 +898,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* ── MOBILIDADE (uma linha, Punhos e Ombros mantidos) ── */}
       <div className="h-12 px-2 rounded-2xl glass-card border border-teal-500/20 flex items-center gap-1.5" style={{ direction: 'ltr' }}>
         <Activity className="w-4 h-4 text-teal-400 shrink-0 ml-1" aria-hidden="true" />
-        <span className="text-xs font-bold text-slate-200 truncate flex-1">Mobilidade 3–5 min</span>
+        <span className="text-xs font-bold text-slate-200 truncate flex-1 whitespace-nowrap">Mobilidade<span className="hidden sm:inline"> 3–5 min</span></span>
         {([
           { label: 'Punhos', region: 'punhos' as MobilityRegionId },
           { label: 'Ombros', region: 'ombros' as MobilityRegionId },

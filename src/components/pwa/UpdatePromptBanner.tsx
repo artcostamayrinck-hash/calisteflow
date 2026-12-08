@@ -30,6 +30,16 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
   // REGRA DE OURO: Nunca exibir ou aplicar atualização enquanto o usuário está em um treino ativo
   const visible = hasUpdate && !isWorkoutActive;
 
+  // Reserva a altura do banner no padding do conteúdo enquanto ele existe.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (visible) root.style.setProperty('--banner-space', '4rem');
+    else root.style.removeProperty('--banner-space');
+    return () => {
+      root.style.removeProperty('--banner-space');
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   const handleApplyUpdate = () => {
@@ -40,8 +50,8 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
 
   return (
     <div
-      className="update-prompt-banner w-full max-w-md mx-auto px-3 animate-in slide-in-from-bottom-4 duration-300"
-      style={{ paddingBottom: 'calc(var(--dock-top-offset, 6.5rem) + 0.5rem)' }}
+      className="update-prompt-banner fixed left-3 right-20 sm:right-3 z-40 max-w-md mx-auto animate-in slide-in-from-bottom-4 duration-300"
+      style={{ bottom: 'calc(var(--dock-top-offset, 6.5rem) + 0.5rem)' }}
     >
       <div className="h-14 px-3 rounded-2xl glass-panel border border-emerald-500/40 bg-slate-950/95 shadow-2xl flex items-center justify-between gap-2">
         <p className="text-xs font-bold text-slate-100 truncate">Nova versão pronta</p>

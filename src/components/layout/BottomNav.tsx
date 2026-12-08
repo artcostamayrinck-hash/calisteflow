@@ -24,8 +24,10 @@ export const BottomNav = ({
     const el = dockRef.current;
     if (!el) return;
     const measure = () => {
-      const offset = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top));
+      const rect = el.getBoundingClientRect();
+      const offset = Math.max(0, Math.round(window.innerHeight - rect.top));
       document.documentElement.style.setProperty('--dock-top-offset', `${offset}px`);
+      document.documentElement.style.setProperty('--dock-h', `${Math.round(rect.height)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -45,7 +47,7 @@ export const BottomNav = ({
   };
 
   return (
-    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center lg:static lg:bottom-auto lg:z-auto lg:pt-2 lg:pb-4">
+    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center">
       {/* Active Workout Floating Banner */}
       {activeWorkoutRoutineTitle && onResumeWorkout && (
         <div className="w-full max-w-sm mb-2 pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
