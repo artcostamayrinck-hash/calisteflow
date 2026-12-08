@@ -391,4 +391,125 @@ html.mode-outdoor :focus-visible {
   }
 }
 
+/*
+ * Legibilidade das telas Rotinas, Semana, Biblioteca e Historico:
+ * piso de 12 px para texto de leitura. Micro-rotulo curto em caixa alta
+ * continua em 11 px, a mesma excecao ja aplicada na Home.
+ */
+.view-4telas .text-\[8px\],
+.view-4telas .text-\[9px\],
+.view-4telas .text-\[10px\],
+.view-4telas .text-\[11px\] {
+  font-size: 12px;
+}
+
+.view-4telas .uppercase.text-\[8px\],
+.view-4telas .uppercase.text-\[9px\],
+.view-4telas .uppercase.text-\[10px\],
+.view-4telas .uppercase.text-\[11px\] {
+  font-size: 11px;
+}
+
+/* Piso de toque de 44x44 nestas telas. O icone e o texto mantem o tamanho;
+   cresce apenas a area clicavel. */
+.view-4telas button,
+.view-4telas a[href],
+.view-4telas [role="button"],
+.view-4telas input,
+.view-4telas select,
+.view-4telas textarea {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Tema claro: pilula ativa com fundo branco translucido sumia (texto branco
+   sobre branco). Escurece o fundo mantendo o texto branco legivel. */
+html.theme-light .view-4telas .bg-white\/15 {
+  background-color: rgba(15, 23, 42, 0.72);
+}
+
+/* Tema claro: acentos claros do tema escuro somem sobre superficies claras.
+   Mesma familia de correcao ja usada na Home, aplicada so a estas 4 telas. */
+html.theme-light .view-4telas .text-emerald-200,
+html.theme-light .view-4telas .text-emerald-300,
+html.theme-light .view-4telas .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.theme-light .view-4telas .text-teal-200,
+html.theme-light .view-4telas .text-teal-300,
+html.theme-light .view-4telas .text-teal-400 {
+  color: #0f766e !important;
+}
+
+html.theme-light .view-4telas .text-cyan-200,
+html.theme-light .view-4telas .text-cyan-300,
+html.theme-light .view-4telas .text-cyan-300\/80,
+html.theme-light .view-4telas .text-cyan-400 {
+  color: #0e7490 !important;
+}
+
+html.theme-light .view-4telas .text-amber-200,
+html.theme-light .view-4telas .text-amber-200\/90,
+html.theme-light .view-4telas .text-amber-300,
+html.theme-light .view-4telas .text-amber-300\/80,
+html.theme-light .view-4telas .text-amber-300\/90,
+html.theme-light .view-4telas .text-amber-400,
+html.theme-light .view-4telas .text-yellow-300 {
+  color: #854d0e !important;
+}
+
+html.theme-light .view-4telas .text-orange-300 {
+  color: #c2410c !important;
+}
+
+html.theme-light .view-4telas .text-rose-300,
+html.theme-light .view-4telas .text-rose-400 {
+  color: #be123c !important;
+}
+
+html.theme-light .view-4telas .text-purple-300,
+html.theme-light .view-4telas .text-violet-300 {
+  color: #6d28d9 !important;
+}
+
+html.theme-light .view-4telas .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+html.theme-light .view-4telas .text-indigo-300 {
+  color: #4338ca !important;
+}
+
+html.theme-light .view-4telas .text-lime-300 {
+  color: #4d7c0f !important;
+}
+
+/* Chips escuros continuam escuros no tema escuro; no claro viram superficie
+   clara para o texto slate tambem escurecido seguir legivel. */
+html.theme-light .view-4telas .bg-slate-800,
+html.theme-light .view-4telas .bg-slate-700,
+html.theme-light .view-4telas .bg-slate-800\/80 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .view-4telas .bg-slate-900\/60,
+html.theme-light .view-4telas .bg-slate-900\/70,
+html.theme-light .view-4telas .bg-slate-950\/40,
+html.theme-light .view-4telas .bg-slate-950\/50,
+html.theme-light .view-4telas .bg-slate-950\/60,
+html.theme-light .view-4telas .bg-slate-950\/70,
+html.theme-light .view-4telas .bg-slate-950\/80 {
+  background-color: rgba(226, 232, 240, 0.75) !important;
+}
+
+/* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
+.view-4telas .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.theme-light .view-4telas .text-slate-500 {
+  color: #475569 !important;
+}
+
 

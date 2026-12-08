@@ -119,7 +119,7 @@ export const WeeklyPlannerView = ({
     .map(mv => mv.muscle);
 
   return (
-    <div className="space-y-6 safe-dock-pb">
+    <div className="view-4telas space-y-6 safe-dock-pb">
       {/* Hero Header Banner */}
       <div className="relative glass-card rounded-3xl p-5 sm:p-7 overflow-hidden border border-white/10 shadow-2xl">
         <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
@@ -178,7 +178,7 @@ export const WeeklyPlannerView = ({
 
       {/* Preset Quick Templates */}
       <div className="space-y-2">
-        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block px-1">
+        <span className="text-xs font-black uppercase tracking-wider text-slate-400 block px-1">
           Divisões Rápidas Prontas:
         </span>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -367,7 +367,7 @@ export const WeeklyPlannerView = ({
 
             {/* Blocks sequence preview */}
             <div className="space-y-2.5 pt-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">
                 Exercícios Programados ({activeDayPlan.blocks.reduce((acc, b) => acc + b.exercises.length, 0)}):
               </span>
 
