@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import {
+import { register } from 'node:module';
+
+register('./ts-extension-hook.mjs', import.meta.url);
+
+const {
   getRecentDiscomfort,
   buildJointSafeRoutine,
   countAdaptableExercises,
   findJointAlternative,
-} from '../src/utils/jointAdaptation.ts';
+} = await import('../src/utils/jointAdaptation.ts');
 
 const now = new Date('2026-12-03T12:00:00.000Z').getTime();
 const daysAgo = days => new Date(now - days * 86400000).toISOString();

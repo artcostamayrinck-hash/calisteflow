@@ -379,9 +379,6 @@ export function App() {
         </div>
       </header>
 
-      {/* PWA Update Banner - Protegido contra recarga em treino ativo */}
-      <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
-
       {/* Safari 7-Day Inactivity & Proactive Storage Banner */}
       <StorageRobustnessBanner workoutCount={history.length} />
 
@@ -399,13 +396,13 @@ export function App() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleResumeActiveBackup}
-                className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition active:scale-95 shadow-md shadow-amber-500/20"
+                className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition active:scale-95 shadow-md shadow-amber-500/20"
               >
                 Retomar Treino
               </button>
               <button
                 onClick={handleDismissActiveBackup}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-300 font-semibold text-xs transition"
+                className="min-h-11 px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-300 font-semibold text-xs transition"
               >
                 Descartar
               </button>
@@ -493,6 +490,9 @@ export function App() {
           />
         )}
       </main>
+
+      {/* PWA Update Banner no rodapé, acima do dock - não sobrepõe alvos */}
+      <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
 
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (

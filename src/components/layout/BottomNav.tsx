@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Dumbbell, BookOpen, Trophy, Play, CalendarDays, Home } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 
@@ -16,13 +17,35 @@ export const BottomNav = ({
   activeWorkoutRoutineTitle,
   onResumeWorkout,
 }: BottomNavProps) => {
+  const dockRef = useRef<HTMLDivElement>(null);
+
+  // Expõe a altura real do dock para o banner de atualização ancorar sem chutar px.
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const measure = () => {
+      const offset = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top));
+      document.documentElement.style.setProperty('--dock-top-offset', `${offset}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, []);
+
   const handleTabClick = (tab: NavTab) => {
     soundManager.triggerHaptic([30]);
     onTabChange(tab);
   };
 
   return (
-    <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center">
+    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center lg:static lg:bottom-auto lg:z-auto lg:pt-2 lg:pb-4">
       {/* Active Workout Floating Banner */}
       {activeWorkoutRoutineTitle && onResumeWorkout && (
         <div className="w-full max-w-sm mb-2 pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -31,7 +54,7 @@ export const BottomNav = ({
               soundManager.triggerHaptic([50]);
               onResumeWorkout();
             }}
-            className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-xl shadow-emerald-500/25 active:scale-98 transition glow-emerald"
+            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-xl shadow-emerald-500/25 active:scale-98 transition glow-emerald"
           >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">

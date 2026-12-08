@@ -20,7 +20,6 @@ import {
   ArrowRight,
   Activity,
   Download,
-  RotateCcw,
   ShieldAlert,
   X,
   Database,
@@ -86,8 +85,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // D10: Detecção de Treino Perdido de Ontem
   const [dismissedReschedule, setDismissedReschedule] = useState(() => {
     try {
-      const key = `calistheflow_yesterday_notice_${new Date().toISOString().slice(0, 10)}`;
-      return localStorage.getItem(key) === '1';
+      // Data local, igual à gravação em todayDateStr (evita divergência UTC 21h-23h em SP)
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return localStorage.getItem(`calistheflow_yesterday_notice_${day}`) === '1';
     } catch {
       return false;
     }
@@ -282,9 +283,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <h1
                 className={`${lt ? 'text-3xl' : 'text-2xl'} font-black text-slate-100 tracking-tight leading-none mt-1`}
               >
-                Vamos{' '}
-                <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                  treinar?
+                {hasTodayWorkout ? <>Vamos{' '}</> : <>Dia de{' '}</>}
+                <span className="home-hero-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                  {hasTodayWorkout ? 'treinar?' : 'descanso'}
                 </span>
               </h1>
             </div>
@@ -322,7 +323,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     value={settings.userName || ''}
                     onChange={e => updateSetting('userName', e.target.value)}
                     placeholder="Ex: Arthur"
-                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-100 placeholder:text-slate-500"
+                    className="w-full min-h-11 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-100 placeholder:text-slate-500"
                   />
                 </label>
                 <div className="flex items-center justify-between gap-2 pt-1">
@@ -333,7 +334,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         key={unit}
                         type="button"
                         onClick={() => updateSetting('weightUnit', unit)}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold uppercase ${
+                        className={`min-h-11 min-w-11 px-3 py-1 rounded-lg text-[11px] font-bold uppercase ${
                           settings.weightUnit === unit ? 'bg-cyan-500 text-slate-950 font-black' : 'bg-white/5 text-slate-400'
                         }`}
                       >
@@ -420,7 +421,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       key={s}
                       type="button"
                       onClick={() => updateSetting('defaultRestSeconds', s)}
-                      className={`flex-1 py-1 rounded-lg text-xs font-bold transition ${
+                      className={`flex-1 min-h-11 py-1 rounded-lg text-xs font-bold transition ${
                         (settings.defaultRestSeconds || 60) === s
                           ? 'bg-cyan-500 text-slate-950 font-black shadow'
                           : 'bg-white/5 text-slate-400 hover:text-white'
@@ -443,7 +444,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       type="button"
                       aria-pressed={settings.weekStartsOn === option.value}
                       onClick={() => updateSetting('weekStartsOn', option.value)}
-                      className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${
+                      className={`flex-1 min-h-11 py-2 rounded-lg text-xs font-bold transition ${
                         settings.weekStartsOn === option.value
                           ? 'bg-cyan-500 text-slate-950'
                           : 'bg-white/5 text-slate-400 hover:text-white'
@@ -595,7 +596,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   type="button"
                   onClick={() => setDismissedDeload(true)}
                   aria-label="Dispensar sugestão de deload"
-                  className="text-slate-400 hover:text-white p-1"
+                  className="text-slate-400 hover:text-white min-h-11 min-w-11 flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -610,7 +611,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDismissedDeload(true)}
-                  className="text-xs text-teal-300 hover:underline font-bold"
+                  className="inline-flex items-center min-h-11 px-1 text-xs text-teal-300 hover:underline font-bold"
                 >
                   Entendido
                 </button>
@@ -646,7 +647,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     setActiveBackup(null);
                   }}
                   aria-label="Descartar treino salvo"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -658,7 +659,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     soundManager.triggerHaptic([50]);
                     onStartRoutine(activeBackup.routine);
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-11 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   Continuar Treino
@@ -670,7 +671,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     clearActiveWorkoutBackup();
                     setActiveBackup(null);
                   }}
-                  className="py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
+                  className="min-h-11 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
                 >
                   Descartar
                 </button>
@@ -753,7 +754,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Semana Atual
             </h2>
             <p className="text-xs text-slate-400 font-medium truncate">
-              {completedThisWeek}/{totalActiveDays} treinos • {fmtMinSec(stats.totalMinutes * 60)}
+              {completedThisWeek}/{totalActiveDays} treinos • {stats.totalMinutes > 0 ? fmtMinSec(stats.totalMinutes * 60) : '0 min'}
             </p>
           </div>
           <button
@@ -807,12 +808,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Aviso de ontem: linha neutra, depois da semana e antes dos atalhos */}
       {showRescheduleNotice && yesterdayPlan && (
-        <div className="h-[52px] px-2 rounded-2xl bg-slate-900/60 border border-white/10 flex items-center gap-2" style={{ direction: 'ltr' }}>
-          <div className="w-8 h-8 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center shrink-0">
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <p className="min-w-0 flex-1 text-sm font-semibold text-slate-200 truncate">
-            Ontem: {yesterdayPlan.name} não registrado
+        <div className="notice-bar h-[52px] px-3 rounded-2xl bg-slate-900/60 border border-white/10 flex items-center gap-2" style={{ direction: 'ltr' }}>
+          <p className="min-w-0 flex-1 text-xs sm:text-sm font-semibold text-slate-200 truncate">
+            Ontem: {yesterdayPlan.name.split(/[:(•]/)[0].trim()} não registrado
           </p>
           <button
             type="button"
@@ -821,7 +819,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               dismissRescheduleNotice();
               onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
             }}
-            className="min-h-11 px-3 rounded-xl bg-white/[0.06] text-emerald-300 font-bold text-xs active:scale-95 transition shrink-0"
+            className="min-h-11 px-2.5 rounded-xl bg-white/[0.06] text-emerald-300 font-bold text-xs active:scale-95 transition shrink-0"
           >
             Fazer hoje
           </button>
@@ -883,7 +881,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-slate-100 truncate">{lastSession.routineTitle}</p>
             <p className="text-xs text-slate-400 truncate">
-              {new Date(lastSession.endTime || lastSession.startTime).toLocaleDateString('pt-BR')} • {fmtMinSec(lastSession.durationSeconds)} • {stats.totalWorkouts} treinos
+              {new Date(lastSession.endTime || lastSession.startTime).toLocaleDateString('pt-BR')} • {fmtMinSec(lastSession.durationSeconds)} • {stats.totalWorkouts} {stats.totalWorkouts === 1 ? 'treino' : 'treinos'}
             </p>
           </div>
           <button
@@ -921,8 +919,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           type="button"
           onClick={() => onOpenMobility?.('todas', 'mobilidade')}
           aria-label="Ver as 7 regiões de mobilidade"
-          className="min-h-11 min-w-11 rounded-xl text-teal-400 hover:text-teal-300 flex items-center justify-center shrink-0"
+          className="min-h-11 min-w-11 px-2 rounded-xl text-teal-400 hover:text-teal-300 flex items-center justify-center gap-1 shrink-0"
         >
+          <span className="text-xs font-bold">Todas</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

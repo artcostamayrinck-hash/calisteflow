@@ -79,7 +79,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
                     Aviso do Safari iOS
                   </span>
                   {!storagePersisted && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+                    <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
                       Armazenamento transitório
                     </span>
                   )}
@@ -91,14 +91,14 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
                 <div className="flex flex-wrap items-center gap-2 pt-1.5">
                   <button
                     onClick={() => setShowIosInstallGuide(prev => !prev)}
-                    className="text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-500/20 hover:bg-amber-500/30 px-3 py-1 rounded-xl transition flex items-center gap-1.5"
+                    className="min-h-11 text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-500/20 hover:bg-amber-500/30 px-3 py-1 rounded-xl transition flex items-center gap-1.5"
                   >
                     <PlusSquare className="w-3.5 h-3.5" />
                     <span>Como Adicionar à Tela de Início</span>
                   </button>
                   <button
                     onClick={handleDownloadBackup}
-                    className="text-xs font-bold text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-xl transition flex items-center gap-1.5"
+                    className="min-h-11 text-xs font-bold text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-xl transition flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Baixar Backup</span>
@@ -109,7 +109,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
 
             <button
               onClick={handleDismissSafari}
-              className="p-1 rounded-lg text-slate-400 hover:text-white shrink-0"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white shrink-0"
               title="Entendi e fechar"
             >
               <X className="w-4 h-4" />
@@ -164,7 +164,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
               <p className="text-xs font-bold text-slate-100">
                 Seus treinos são preciosos! Que tal salvar uma cópia de segurança?
               </p>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 {workoutCount} treinos registrados no dispositivo
               </span>
             </div>
@@ -173,14 +173,14 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadBackup}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow"
+              className="min-h-11 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow"
             >
               <Download className="w-3 h-3" />
               <span>Salvar Backup</span>
             </button>
             <button
               onClick={() => setShowBackupReminder(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white"
               title="Lembrar mais tarde"
             >
               <X className="w-4 h-4" />

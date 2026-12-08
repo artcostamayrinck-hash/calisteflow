@@ -97,6 +97,13 @@ export interface JointSafeRoutineResult {
   swaps: JointSwap[];
 }
 
+/** Alternativas reais para a articulação (ignora o próprio exercício). */
+function jointAlternatives(source: Exercise, joint: JointKey): string[] {
+  const alternatives = source.adaptacoes?.[joint];
+  if (!alternatives) return [];
+  return alternatives.filter(id => id !== source.id);
+}
+
 /** Primeira alternativa do exercício que alivia uma das articulações indicadas. */
 export function findJointAlternative(
   exerciseId: string,
@@ -105,20 +112,24 @@ export function findJointAlternative(
   const source = getExerciseById(exerciseId);
   if (!source) return null;
 
+  // Só entra na troca a articulação que o exercício declara carregar
+  // (adaptacoes[joint] com outra opção). Autorreferência não conta como carga.
+  const declaredJoints = joints.filter(joint => jointAlternatives(source, joint).length > 0);
+
   for (const joint of joints) {
-    const alternatives = source.adaptacoes?.[joint];
-    if (!alternatives || alternatives.length === 0) continue;
-    for (const altId of alternatives) {
-      if (altId === exerciseId) continue;
+    for (const altId of jointAlternatives(source, joint)) {
       const alternative = getExerciseById(altId);
       if (alternative) return { exercise: alternative, joint };
     }
   }
 
-  const regressionId = source.regressoes?.find(id => id !== exerciseId);
-  if (regressionId) {
-    const alternative = getExerciseById(regressionId);
-    if (alternative) return { exercise: alternative, joint: joints[0] };
+  // Regressão só como fallback, nunca reclassificando exercício sem carga articular.
+  if (declaredJoints.length > 0) {
+    const regressionId = source.regressoes?.find(id => id !== exerciseId);
+    if (regressionId) {
+      const alternative = getExerciseById(regressionId);
+      if (alternative) return { exercise: alternative, joint: declaredJoints[0] };
+    }
   }
 
   return null;
