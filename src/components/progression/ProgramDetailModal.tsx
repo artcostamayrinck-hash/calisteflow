@@ -96,7 +96,7 @@ export const ProgramDetailModal: React.FC<ProgramDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl glass-panel border border-white/10 rounded-3xl shadow-2xl flex flex-col max-h-[min(94dvh,calc(100dvh-2rem))] overflow-hidden bg-slate-950/95"
+        className="light-scope w-full max-w-2xl glass-panel border border-white/10 rounded-3xl shadow-2xl flex flex-col max-h-[min(94dvh,calc(100dvh-2rem))] overflow-hidden bg-slate-950/95"
         onClick={e => e.stopPropagation()}
       >
         {/* Banner Hero */}
@@ -104,7 +104,7 @@ export const ProgramDetailModal: React.FC<ProgramDetailModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Fechar programa"
-            className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition active:scale-95 cursor-pointer z-10"
+            className="tap-icon absolute top-4 right-4 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition active:scale-95 cursor-pointer z-10"
           >
             <X className="w-5 h-5" />
           </button>
@@ -183,7 +183,7 @@ export const ProgramDetailModal: React.FC<ProgramDetailModalProps> = ({
                       soundManager.triggerHaptic([15]);
                       setSelectedWeek(w.weekNumber);
                     }}
-                    className={`py-2 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 cursor-pointer ${
+                    className={`tap-target py-2 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 cursor-pointer ${
                       isSelected
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-md'
                         : weekDone
@@ -248,7 +248,7 @@ export const ProgramDetailModal: React.FC<ProgramDetailModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleLaunchSession(session)}
-                                className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition shadow-md glow-emerald cursor-pointer flex items-center gap-1.5"
+                                className="tap-target py-2 px-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition shadow-md glow-emerald cursor-pointer flex items-center gap-1.5"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
                                 <span>Treinar</span>

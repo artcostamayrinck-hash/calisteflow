@@ -541,6 +541,70 @@ html.theme-light .view-4telas .bg-emerald-500\/20 {
   background-color: #d1fae5 !important;
 }
 
+/* Piso de toque reutilizavel fora das 4 telas principais. */
+.tap-icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tap-target {
+  min-height: 44px;
+}
+
+/* Tema claro nas telas fora das 4 principais: escopo por classe no container. */
+html.theme-light .light-scope .text-white {
+  color: #0f172a !important;
+}
+
+html.theme-light .light-scope .bg-slate-950\/80,
+html.theme-light .light-scope .bg-slate-950\/70,
+html.theme-light .light-scope .bg-slate-950\/60,
+html.theme-light .light-scope .bg-slate-950\/50,
+html.theme-light .light-scope .bg-slate-900\/80,
+html.theme-light .light-scope .bg-slate-900\/60 {
+  background-color: #f1f5f9 !important;
+}
+
+html.theme-light .light-scope .bg-black\/20,
+html.theme-light .view-4telas .bg-black\/20 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .light-scope .bg-white\/5,
+html.theme-light .light-scope .bg-white\/10 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .light-scope .text-amber-300,
+html.theme-light .light-scope .text-amber-300\/90,
+html.theme-light .light-scope .text-amber-300\/80 {
+  color: #92400e !important;
+}
+
+html.theme-light .light-scope .text-emerald-300,
+html.theme-light .light-scope .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.theme-light .light-scope .text-slate-500 {
+  color: #475569 !important;
+}
+
+html.theme-light .light-scope .text-emerald-300,
+html.theme-light .light-scope .text-emerald-400 {
+  color: #064e3b !important;
+}
+
+html.theme-light .light-scope.player-surface {
+  background: #f8fafc !important;
+  background-image: none !important;
+}
+
+html.theme-light .light-scope .bg-slate-800,
+html.theme-light .light-scope .bg-slate-700 {
+  background-color: #e2e8f0 !important;
+}
+
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
 .view-4telas .text-slate-500 {
   color: #94a3b8;

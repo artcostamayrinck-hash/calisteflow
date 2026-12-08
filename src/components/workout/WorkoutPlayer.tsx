@@ -925,7 +925,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden select-none box-border ${
+      className={`light-scope player-surface fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden select-none box-border ${
         isOutdoorMode
           ? 'bg-black text-white'
           : 'bg-[#060913] text-slate-100'
@@ -1335,15 +1335,22 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight truncate">
                   {currentExerciseData ? currentExerciseData.name : currentRoutineExercise.exerciseId}
                 </h2>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-400 mt-0.5" aria-label="Série, repetições e descanso">
+                  <span>Série {setIndex + 1}/{currentRoutineExercise.sets}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>{isIsometric ? `${currentRoutineExercise.targetHoldSeconds || 30}s` : `${currentRoutineExercise.targetReps || currentExerciseData?.defaultReps || 10} reps`}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>Descanso {currentRoutineExercise.restSeconds || 60}s</span>
+                </div>
                 {currentRoutineExercise.notes && (
-                  <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium truncate">
+                  <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium whitespace-normal break-words">
                     💡 {currentRoutineExercise.notes}
                   </p>
                 )}
                 {currentExerciseData?.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
-                  <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
-                    <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                    <span className="truncate">{currentExerciseData.safetyCautions[0]}</span>
+                  <div className="flex items-start gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
+                    <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="whitespace-normal break-words">{currentExerciseData.safetyCautions[0]}</span>
                   </div>
                 )}
               </div>
@@ -1398,9 +1405,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {/* Quick Notice / Celebration Banner */}
             {quickNotice && (
               <div className="w-full bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold p-3 rounded-2xl shadow-xl flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-2">
-                <div className="flex items-center gap-2 truncate">
-                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="truncate">{quickNotice}</span>
+                <div className="flex items-start gap-2 min-w-0">
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span className="whitespace-normal break-words">{quickNotice}</span>
                 </div>
                 <button type="button" onClick={() => setQuickNotice(null)} className="text-slate-400 hover:text-white shrink-0">
                   <X className="w-4 h-4" />
@@ -2033,7 +2040,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             type="button"
             onClick={() => {
               soundManager.triggerHaptic([30]);
-              handleTriggerFinish();
+              setShowExitConfirm(true);
             }}
             className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition glow-emerald"
             aria-label="Finalizar Treino"

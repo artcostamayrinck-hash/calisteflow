@@ -142,6 +142,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     !hasTrainedYesterday &&
     !hasTrainedToday &&
     !dismissedReschedule &&
+    history.length > 0 &&
     Boolean(yesterdayPlan);
 
   // D15: Sugestão de Deload após 4 semanas intensas seguidas
@@ -575,110 +576,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Aviso de ontem migrou para depois do cartão Semana */}
 
-          {/* D15: Alerta Inteligente de Semana de Deload */}
-          {isDeloadRecommended && !dismissedDeload && (
-            <div className="p-4 rounded-3xl bg-teal-500/10 border border-teal-500/30 space-y-2.5 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="w-4 h-4 text-teal-300" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-black uppercase tracking-wider text-teal-300 block">
-                      Recuperação & Supercompensação
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-100">
-                      Sugestão de Semana de Deload
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDismissedDeload(true)}
-                  aria-label="Dispensar sugestão de deload"
-                  className="text-slate-400 hover:text-white min-h-11 min-w-11 flex items-center justify-center"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                Você acumulou 4 semanas consecutivas de treinos regulares! Uma <strong>Semana de Deload</strong> (reduzir 30-40% do volume de séries mantendo o plano) previne inflamação nos tendões e acelera ganhos de força.
-              </p>
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-xs text-teal-400 italic font-semibold">
-                  Pare se houver dor aguda articular.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDismissedDeload(true)}
-                  className="inline-flex items-center min-h-11 px-1 text-xs text-teal-300 hover:underline font-bold"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* CONTINUAR TREINO EM ANDAMENTO (RESUME BANNER) */}
-          {activeBackup && (
-            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/10 border border-emerald-500/50 shadow-xl shadow-emerald-950/30 space-y-3 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
-                    <Play className="w-5 h-5 fill-current" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400 block">
-                      Treino em Andamento
-                    </span>
-                    <h3 className="text-sm sm:text-base font-black text-slate-100">
-                      {activeBackup.routine.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Exercício {activeBackup.exerciseIndex + 1} de {activeBackup.routine.exercises.length} • {Math.floor(activeBackup.totalElapsedSeconds / 60)} min decorridos
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    clearActiveWorkoutBackup();
-                    setActiveBackup(null);
-                  }}
-                  aria-label="Descartar treino salvo"
-                  className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([50]);
-                    onStartRoutine(activeBackup.routine);
-                  }}
-                  className="flex-1 min-h-11 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Continuar Treino
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([20]);
-                    clearActiveWorkoutBackup();
-                    setActiveBackup(null);
-                  }}
-                  className="min-h-11 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
-                >
-                  Descartar
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* TODAY's WORKOUT – Primary CTA */}
           {hasTodayWorkout ? (
             <div className="space-y-2">
@@ -834,47 +731,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* ── ATALHOS RÁPIDOS DE ACESSO ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" style={{ direction: 'ltr' }}>
-        <button
-          type="button"
-          onClick={() => onOpenSearch?.()}
-          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/35 text-left transition active:scale-95 flex flex-col justify-center"
-        >
-          <span className="text-[11px] leading-tight font-black uppercase text-cyan-400 block">Busca Global</span>
-          <span className="text-xs font-bold text-slate-100 truncate block">Encontrar Conteúdo</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpenPrograms?.()}
-          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
-        >
-          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">
-            {activeProgramInfo ? 'Em Andamento' : '7 Programas'}
-          </span>
-          <span className="text-xs font-bold text-slate-100 truncate block">
-            {activeProgramInfo ? activeProgramInfo.title : 'Programas Guiados'}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigateTo('exercises')}
-          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
-        >
-          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">Biblioteca</span>
-          <span className="text-xs font-bold text-slate-100 truncate block">208 Exercícios</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpenTimer?.()}
-          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-teal-500/35 text-left transition active:scale-95 flex flex-col justify-center"
-        >
-          <span className="text-[11px] leading-tight font-black uppercase text-teal-400 block">Temporizador</span>
-          <span className="text-xs font-bold text-slate-100 truncate block">Cronômetro Livre</span>
-        </button>
-      </div>
-
-      {/* ── ÚLTIMO TREINO (uma linha) ── */}
+      {/* ── TREINO (uma linha) ── */}
       {lastSession && (
         <div className="h-20 px-3 rounded-3xl glass-card border border-white/10 flex items-center gap-3" style={{ direction: 'ltr' }}>
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
@@ -894,37 +751,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
       )}
-
-      {/* ── MOBILIDADE (uma linha, Punhos e Ombros mantidos) ── */}
-      <div className="h-12 px-2 rounded-2xl glass-card border border-teal-500/20 flex items-center gap-1.5" style={{ direction: 'ltr' }}>
-        <Activity className="w-4 h-4 text-teal-400 shrink-0 ml-1" aria-hidden="true" />
-        <span className="text-xs font-bold text-slate-200 truncate flex-1 whitespace-nowrap">Mobilidade<span className="hidden sm:inline"> 3–5 min</span></span>
-        {([
-          { label: 'Punhos', region: 'punhos' as MobilityRegionId },
-          { label: 'Ombros', region: 'ombros' as MobilityRegionId },
-        ]).map(item => (
-          <button
-            key={item.region}
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([20]);
-              onOpenMobility?.(item.region, 'mobilidade');
-            }}
-            className="min-h-11 px-2 rounded-xl bg-white/[0.04] border border-white/5 hover:border-teal-500/30 text-xs font-bold text-slate-200 active:scale-95 transition shrink-0"
-          >
-            {item.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => onOpenMobility?.('todas', 'mobilidade')}
-          aria-label="Ver as 7 regiões de mobilidade"
-          className="min-h-11 min-w-11 px-2 rounded-xl text-teal-400 hover:text-teal-300 flex items-center justify-center gap-1 shrink-0"
-        >
-          <span className="text-xs font-bold">Todas</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
 
       {/* ── QUICK-START ROUTINES ── */}
       {routines.length > 0 && (
@@ -970,7 +796,183 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* ── ONBOARDING PROMPT (if no plan configured) ── */}
+            {/* FERRAMENTAS FORA DA PRIMEIRA TELA */}
+{/* CONTINUAR TREINO EM ANDAMENTO (RESUME BANNER) */}
+          {activeBackup && (
+            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/10 border border-emerald-500/50 shadow-xl shadow-emerald-950/30 space-y-3 animate-in fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
+                    <Play className="w-5 h-5 fill-current" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400 block">
+                      Treino em Andamento
+                    </span>
+                    <h3 className="text-sm sm:text-base font-black text-slate-100">
+                      {activeBackup.routine.title}
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Exercício {activeBackup.exerciseIndex + 1} de {activeBackup.routine.exercises.length} • {Math.floor(activeBackup.totalElapsedSeconds / 60)} min decorridos
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([20]);
+                    clearActiveWorkoutBackup();
+                    setActiveBackup(null);
+                  }}
+                  aria-label="Descartar treino salvo"
+                  className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([50]);
+                    onStartRoutine(activeBackup.routine);
+                  }}
+                  className="flex-1 min-h-11 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  Continuar Treino
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.triggerHaptic([20]);
+                    clearActiveWorkoutBackup();
+                    setActiveBackup(null);
+                  }}
+                  className="min-h-11 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* D15: Alerta Inteligente de Semana de Deload */}
+          {isDeloadRecommended && !dismissedDeload && (
+            <div className="p-4 rounded-3xl bg-teal-500/10 border border-teal-500/30 space-y-2.5 animate-in fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
+                    <ShieldAlert className="w-4 h-4 text-teal-300" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-wider text-teal-300 block">
+                      Recuperação & Supercompensação
+                    </span>
+                    <h3 className="text-xs font-bold text-slate-100">
+                      Sugestão de Semana de Deload
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDismissedDeload(true)}
+                  aria-label="Dispensar sugestão de deload"
+                  className="text-slate-400 hover:text-white min-h-11 min-w-11 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed font-medium">
+                Você acumulou 4 semanas consecutivas de treinos regulares! Uma <strong>Semana de Deload</strong> (reduzir 30-40% do volume de séries mantendo o plano) previne inflamação nos tendões e acelera ganhos de força.
+              </p>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-xs text-teal-400 italic font-semibold">
+                  Pare se houver dor aguda articular.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDismissedDeload(true)}
+                  className="inline-flex items-center min-h-11 px-1 text-xs text-teal-300 hover:underline font-bold"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ATALHOS RÁPIDOS DE ACESSO */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" style={{ direction: 'ltr' }}>
+        <button
+          type="button"
+          onClick={() => onOpenSearch?.()}
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/35 text-left transition active:scale-95 flex flex-col justify-center"
+        >
+          <span className="text-[11px] leading-tight font-black uppercase text-cyan-400 block">Busca Global</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">Encontrar Conteúdo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenPrograms?.()}
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
+        >
+          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">
+            {activeProgramInfo ? 'Em Andamento' : '7 Programas'}
+          </span>
+          <span className="text-xs font-bold text-slate-100 truncate block">
+            {activeProgramInfo ? activeProgramInfo.title : 'Programas Guiados'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigateTo('exercises')}
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
+        >
+          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">Biblioteca</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">208 Exercícios</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenTimer?.()}
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-teal-500/35 text-left transition active:scale-95 flex flex-col justify-center"
+        >
+          <span className="text-[11px] leading-tight font-black uppercase text-teal-400 block">Temporizador</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">Cronômetro Livre</span>
+        </button>
+      </div>
+
+      {/* MOBILIDADE (uma linha, Punhos e Ombros mantidos) */}
+      <div className="h-12 px-2 rounded-2xl glass-card border border-teal-500/20 flex items-center gap-1.5" style={{ direction: 'ltr' }}>
+        <Activity className="w-4 h-4 text-teal-400 shrink-0 ml-1" aria-hidden="true" />
+        <span className="text-xs font-bold text-slate-200 truncate flex-1 whitespace-nowrap">Mobilidade<span className="hidden sm:inline"> 3–5 min</span></span>
+        {([
+          { label: 'Punhos', region: 'punhos' as MobilityRegionId },
+          { label: 'Ombros', region: 'ombros' as MobilityRegionId },
+        ]).map(item => (
+          <button
+            key={item.region}
+            type="button"
+            onClick={() => {
+              soundManager.triggerHaptic([20]);
+              onOpenMobility?.(item.region, 'mobilidade');
+            }}
+            className="min-h-11 px-2 rounded-xl bg-white/[0.04] border border-white/5 hover:border-teal-500/30 text-xs font-bold text-slate-200 active:scale-95 transition shrink-0"
+          >
+            {item.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => onOpenMobility?.('todas', 'mobilidade')}
+          aria-label="Ver as 7 regiões de mobilidade"
+          className="min-h-11 min-w-11 px-2 rounded-xl text-teal-400 hover:text-teal-300 flex items-center justify-center gap-1 shrink-0"
+        >
+          <span className="text-xs font-bold">Todas</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* ONBOARDING PROMPT (if no plan configured) */}
       {weeklyPlan.days.every(d => !d.isActive) && (
         <div
           className="glass-card rounded-3xl border border-emerald-500/20 p-5 space-y-3 text-center"

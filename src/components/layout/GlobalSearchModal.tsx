@@ -107,7 +107,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar pesquisa global"
-            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
+            className="tap-icon p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -133,7 +133,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     onClose();
                     onSelectExercise(ex.id);
                   }}
-                  className="w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-emerald-500/10 border border-white/5 flex items-center justify-between text-left"
+                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-emerald-500/10 border border-white/5 flex items-center justify-between text-left"
                 >
                   <span className="text-xs font-bold text-slate-100">{ex.name}</span>
                   <span className="text-[10px] text-slate-400">{ex.difficulty} • {ex.category}</span>
@@ -155,7 +155,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     onClose();
                     onSelectProgram(p.id);
                   }}
-                  className="w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-cyan-500/10 border border-white/5 flex items-center justify-between text-left"
+                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-cyan-500/10 border border-white/5 flex items-center justify-between text-left"
                 >
                   <span className="text-xs font-bold text-slate-100">{p.title}</span>
                   <span className="text-[10px] text-slate-400">{p.durationWeeks} sem • {p.recommendedLevel}</span>

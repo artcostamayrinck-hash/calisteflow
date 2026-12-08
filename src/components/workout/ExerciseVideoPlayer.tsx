@@ -131,7 +131,7 @@ export const ExerciseVideoPlayer: React.FC<ExerciseVideoPlayerProps> = ({
   return (
     <>
       <div
-        className={`w-full glass-card border border-white/10 rounded-2xl overflow-hidden shadow-xl transition-all duration-300 relative select-none ${
+        className={`light-scope w-full glass-card border border-white/10 rounded-2xl overflow-hidden shadow-xl transition-all duration-300 relative select-none ${
           isCollapsed ? 'py-3 px-3.5' : 'p-3 sm:p-4'
         } ${className}`}
       >

@@ -310,7 +310,7 @@ export function App() {
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 min-h-11">
           {/* Logo Brand Link */}
           <a
-            href="/calisteflow/"
+            href="/"
             onClick={(e) => {
               if (!e.metaKey && !e.ctrlKey) {
                 e.preventDefault();

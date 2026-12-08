@@ -96,7 +96,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-md glass-panel bg-slate-950 border border-white/15 rounded-3xl shadow-2xl p-5 space-y-5 outline-none"
+        className="light-scope w-full max-w-md glass-panel bg-slate-950 border border-white/15 rounded-3xl shadow-2xl p-5 space-y-5 outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -110,7 +110,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
             type="button"
             onClick={onClose}
             aria-label="Fechar cronômetro"
-            className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
+            className="tap-icon p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -139,7 +139,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
                 max={cfg.max}
                 value={cfg.val}
                 onChange={e => cfg.set(Math.max(cfg.min, Math.min(cfg.max, Number(e.target.value) || cfg.min)))}
-                className="w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-slate-100 font-mono font-bold text-sm"
+                className="tap-target w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-slate-100 font-mono font-bold text-sm"
               />
             </label>
           ))}
