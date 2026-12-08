@@ -59,7 +59,7 @@ export const BottomNav = ({
           }`}
         >
           <Dumbbell className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'routines' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Rotinas</span>
+          <span className="text-xs tracking-wide">Rotinas</span>
           {activeTab === 'routines' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -76,7 +76,7 @@ export const BottomNav = ({
           }`}
         >
           <CalendarDays className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'planner' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Semana</span>
+          <span className="text-xs tracking-wide">Semana</span>
           {activeTab === 'planner' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -97,7 +97,7 @@ export const BottomNav = ({
           >
             <Home className="w-5 h-5 stroke-[2.2]" />
           </div>
-          <span className={`text-[10px] tracking-wide mt-0.5 ${activeTab === 'home' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>Home</span>
+          <span className={`text-xs tracking-wide mt-0.5 ${activeTab === 'home' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>Home</span>
         </button>
 
         {/* Exercícios */}
@@ -111,7 +111,7 @@ export const BottomNav = ({
           }`}
         >
           <BookOpen className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'exercises' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Exercícios</span>
+          <span className="text-xs tracking-wide">Exercícios</span>
           {activeTab === 'exercises' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -128,7 +128,7 @@ export const BottomNav = ({
           }`}
         >
           <Trophy className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'history' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Progresso</span>
+          <span className="text-xs tracking-wide">Progresso</span>
           {activeTab === 'history' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}

@@ -306,8 +306,8 @@ export function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
       {/* Top Main Navigation Header */}
-      <header className="sticky top-0 z-30 bg-[#020617]/95 border-b border-white/[0.08] px-4 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-3 sm:px-6 backdrop-blur-2xl">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-[#020617]/95 border-b border-white/[0.08] px-3 sm:px-6 py-[11.5px] backdrop-blur-2xl">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 min-h-11">
           {/* Logo Brand Link */}
           <a
             href="/calisteflow/"
@@ -318,7 +318,7 @@ export function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group active:scale-95 transition"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group active:scale-95 transition min-h-11"
             aria-label="CalisteFlow"
           >
             <img
@@ -326,25 +326,25 @@ export function App() {
               alt="CalisteFlow"
               width="57"
               height="40"
-              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
               loading="eager"
             />
             <div>
               <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-100 flex items-center">
                 Caliste<span className="text-cyan-400">Flow</span>
               </span>
-              <span className="hidden sm:block text-[10px] text-slate-400 -mt-0.5 font-medium">
+              <span className="hidden sm:block text-xs text-slate-400 -mt-0.5 font-medium">
                 Rotinas de Calistenia & Postura
               </span>
             </div>
           </a>
 
           {/* Header Quick Status */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowGlobalSearch(true)}
-              className="flex items-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 py-1.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-[36px]"
+              className="flex items-center justify-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-11 min-w-11"
               aria-label="Pesquisa global"
               title="Buscar exercícios, rotinas, programas e mobilidade"
             >
@@ -354,7 +354,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setShowIntervalTimer(true)}
-              className="flex items-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 py-1.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-[36px]"
+              className="flex items-center justify-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-11 min-w-11"
               aria-label="Abrir cronômetro configurável"
               title="Cronômetro configurável de intervalos"
             >
@@ -363,14 +363,15 @@ export function App() {
             <button
               type="button"
               onClick={() => setIsSafeExecutionOpen(true)}
-              className="flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald min-h-[36px]"
+              className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald min-h-11 min-w-11"
               title="Guia de Execução Segura & Biomecânica"
+              aria-label="Guia de execução segura e biomecânica"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span className="hidden sm:inline font-bold">Segurança</span>
             </button>
 
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 glow-emerald animate-pulse" />
               <span>Offline & Local</span>
             </div>
@@ -424,7 +425,6 @@ export function App() {
             onStartRoutine={handleStartRoutine}
             onNavigateTo={tab => setActiveTab(tab)}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
-            onOpenSafeExecution={() => setIsSafeExecutionOpen(true)}
             onOpenPrograms={() => {
               setInitialProgramId(null);
               setShowProgramsModal(true);
