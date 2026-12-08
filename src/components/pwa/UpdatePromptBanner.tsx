@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { soundManager } from '../../utils/audio';
 import { pwaManager } from '../../utils/pwaManager';
-import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 
 interface UpdatePromptBannerProps {
   isWorkoutActive?: boolean;
@@ -21,8 +21,16 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
     };
   }, []);
 
+  useEffect(() => {
+    if (!hasUpdate) return;
+    const timer = window.setTimeout(() => setHasUpdate(false), 20000);
+    return () => window.clearTimeout(timer);
+  }, [hasUpdate]);
+
   // REGRA DE OURO: Nunca exibir ou aplicar atualização enquanto o usuário está em um treino ativo
-  if (!hasUpdate || isWorkoutActive) return null;
+  const visible = hasUpdate && !isWorkoutActive;
+
+  if (!visible) return null;
 
   const handleApplyUpdate = () => {
     soundManager.triggerHaptic([30, 50]);
@@ -31,33 +39,22 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
   };
 
   return (
-    <div className="fixed top-16 left-4 right-4 z-40 max-w-md mx-auto animate-in slide-in-from-top-4 duration-300">
-      <div className="p-3.5 rounded-2xl glass-panel border border-emerald-500/40 bg-slate-950/95 shadow-2xl flex items-center justify-between gap-3 glow-emerald">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 animate-spin" />
-          </div>
-          <div>
-            <span className="text-[10px] uppercase font-bold text-emerald-400 block tracking-wider">
-              Atualização Pronta
-            </span>
-            <p className="text-xs font-bold text-slate-100">
-              Nova versão disponível do CalisteFlow
-            </p>
-          </div>
-        </div>
+    <div className="update-prompt-banner sticky top-[68px] z-20 w-full max-w-4xl mx-auto px-3 sm:px-6">
+      <div className="h-14 px-3 rounded-2xl glass-panel border border-emerald-500/40 bg-slate-950/95 shadow-2xl flex items-center justify-between gap-2">
+        <p className="text-xs font-bold text-slate-100 truncate">Nova versão pronta</p>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={handleApplyUpdate}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center gap-1 active:scale-95 transition shadow"
+            className="min-h-11 min-w-11 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 active:scale-95 transition shadow"
           >
-            <RefreshCw className="w-3 h-3" />
+            <RefreshCw className="w-3.5 h-3.5" />
             <span>Atualizar</span>
           </button>
           <button
             onClick={() => setHasUpdate(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+            className="min-h-11 min-w-11 rounded-xl text-slate-400 hover:text-white flex items-center justify-center"
+            aria-label="Ignorar atualização nesta sessão"
             title="Ignorar por enquanto"
           >
             <X className="w-4 h-4" />

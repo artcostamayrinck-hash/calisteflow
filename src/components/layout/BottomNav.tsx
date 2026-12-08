@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Dumbbell, BookOpen, Trophy, Play, CalendarDays, Home } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 
@@ -16,13 +17,37 @@ export const BottomNav = ({
   activeWorkoutRoutineTitle,
   onResumeWorkout,
 }: BottomNavProps) => {
+  const dockRef = useRef<HTMLDivElement>(null);
+
+  // Expõe a altura real do dock para o banner de atualização ancorar sem chutar px.
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const offset = Math.max(0, Math.round(window.innerHeight - rect.top));
+      document.documentElement.style.setProperty('--dock-top-offset', `${offset}px`);
+      document.documentElement.style.setProperty('--dock-h', `${Math.round(rect.height)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, []);
+
   const handleTabClick = (tab: NavTab) => {
     soundManager.triggerHaptic([30]);
     onTabChange(tab);
   };
 
   return (
-    <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center">
+    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center">
       {/* Active Workout Floating Banner */}
       {activeWorkoutRoutineTitle && onResumeWorkout && (
         <div className="w-full max-w-sm mb-2 pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -31,7 +56,7 @@ export const BottomNav = ({
               soundManager.triggerHaptic([50]);
               onResumeWorkout();
             }}
-            className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-xl shadow-emerald-500/25 active:scale-98 transition glow-emerald"
+            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-xl shadow-emerald-500/25 active:scale-98 transition glow-emerald"
           >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">
@@ -59,7 +84,7 @@ export const BottomNav = ({
           }`}
         >
           <Dumbbell className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'routines' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Rotinas</span>
+          <span className="text-xs tracking-wide">Rotinas</span>
           {activeTab === 'routines' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -76,7 +101,7 @@ export const BottomNav = ({
           }`}
         >
           <CalendarDays className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'planner' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Semana</span>
+          <span className="text-xs tracking-wide">Semana</span>
           {activeTab === 'planner' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -97,7 +122,7 @@ export const BottomNav = ({
           >
             <Home className="w-5 h-5 stroke-[2.2]" />
           </div>
-          <span className={`text-[10px] tracking-wide mt-0.5 ${activeTab === 'home' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>Home</span>
+          <span className={`text-xs tracking-wide mt-0.5 ${activeTab === 'home' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>Home</span>
         </button>
 
         {/* Exercícios */}
@@ -111,7 +136,7 @@ export const BottomNav = ({
           }`}
         >
           <BookOpen className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'exercises' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Exercícios</span>
+          <span className="text-xs tracking-wide">Exercícios</span>
           {activeTab === 'exercises' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}
@@ -128,7 +153,7 @@ export const BottomNav = ({
           }`}
         >
           <Trophy className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'history' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] tracking-wide">Progresso</span>
+          <span className="text-xs tracking-wide">Progresso</span>
           {activeTab === 'history' && (
             <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
           )}

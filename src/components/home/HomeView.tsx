@@ -14,15 +14,12 @@ import {
   Clock,
   ChevronRight,
   Dumbbell,
-  TrendingUp,
   Sparkles,
   Settings,
   CheckCircle2,
   ArrowRight,
-  ShieldCheck,
   Activity,
   Download,
-  RotateCcw,
   ShieldAlert,
   X,
   Database,
@@ -41,7 +38,6 @@ interface HomeViewProps {
   onStartRoutine: (routine: Routine) => void;
   onNavigateTo: (tab: 'routines' | 'planner' | 'exercises' | 'history') => void;
   onOpenOnboarding: () => void;
-  onOpenSafeExecution?: () => void;
   onOpenPrograms?: () => void;
   onOpenMobility?: (region?: MobilityRegionId | 'todas', tab?: 'mobilidade' | 'preparacao' | 'postura') => void;
   onOpenSearch?: () => void;
@@ -54,11 +50,6 @@ function getDayGreeting(): string {
   if (h < 12) return 'Bom dia';
   if (h < 18) return 'Boa tarde';
   return 'Boa noite';
-}
-
-/** Day-of-week number → short name */
-function todayShortName(): string {
-  return ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][new Date().getDay()];
 }
 
 /** Format seconds → "Xm Ys" */
@@ -76,7 +67,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartRoutine,
   onNavigateTo,
   onOpenOnboarding,
-  onOpenSafeExecution,
   onOpenPrograms,
   onOpenMobility,
   onOpenSearch,
@@ -93,7 +83,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
   // D10: Detecção de Treino Perdido de Ontem
-  const [dismissedReschedule, setDismissedReschedule] = useState(false);
+  const [dismissedReschedule, setDismissedReschedule] = useState(() => {
+    try {
+      // Data local, igual à gravação em todayDateStr (evita divergência UTC 21h-23h em SP)
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return localStorage.getItem(`calistheflow_yesterday_notice_${day}`) === '1';
+    } catch {
+      return false;
+    }
+  });
   // D15: Detecção de Semana de Deload
   const [dismissedDeload, setDismissedDeload] = useState(false);
 
@@ -118,7 +117,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return str === yesterdayDateStr;
   });
 
-  const showRescheduleNotice = wasYesterdayActive && !hasTrainedYesterday && !dismissedReschedule && Boolean(yesterdayPlan);
+  const todayDateStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
+  const hasTrainedToday = history.some(s => {
+    const d = new Date(s.endTime || s.startTime);
+    const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return str === todayDateStr;
+  });
+
+  const dismissRescheduleNotice = () => {
+    setDismissedReschedule(true);
+    try {
+      localStorage.setItem(`calistheflow_yesterday_notice_${todayDateStr}`, '1');
+    } catch {
+      // sem localStorage, dispensa só nesta sessão
+    }
+  };
+
+  const showRescheduleNotice =
+    wasYesterdayActive &&
+    !hasTrainedYesterday &&
+    !hasTrainedToday &&
+    !dismissedReschedule &&
+    Boolean(yesterdayPlan);
 
   // D15: Sugestão de Deload após 4 semanas intensas seguidas
   const isDeloadRecommended = (() => {
@@ -235,12 +259,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div
-      className={`space-y-5 safe-dock-pb ${lt ? 'text-base' : ''}`}
+      className={`space-y-3 home-dock-pb ${lt ? 'text-base' : ''}`}
       style={lhm ? { direction: 'rtl' } : undefined}
     >
       {/* ── HERO SECTION ── */}
       <div
-        className="relative rounded-3xl overflow-hidden glass-card border border-white/10 shadow-2xl p-5 sm:p-6"
+        className="relative rounded-3xl overflow-hidden glass-card border border-white/10 shadow-2xl p-4 min-h-[224px]"
         style={{ direction: 'ltr' }} // always LTR inside hero
       >
         {/* Background decorative blobs */}
@@ -251,28 +275,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <div className="relative z-10">
           {/* Greeting + Settings toggle */}
-          <div className={`flex items-start justify-between mb-4 ${lhm ? 'flex-row-reverse' : ''}`}>
-            <div className="flex items-center gap-3 sm:gap-3.5">
-              <img
-                src="./assets/img/logo-512.png"
-                alt="CalisteFlow"
-                width="48"
-                height="48"
-                className="w-10 sm:w-12 h-auto object-contain shrink-0"
-              />
-              <div>
-                <p className={`${lt ? 'text-sm' : 'text-xs'} text-slate-400 font-medium`}>
-                  {getDayGreeting()}{settings.userName?.trim() ? `, ${settings.userName.trim()}` : ''} 👋
-                </p>
-                <h1
-                  className={`${lt ? 'text-3xl' : 'text-2xl sm:text-3xl'} font-black text-slate-100 tracking-tight leading-none mt-0.5`}
-                >
-                  Vamos{' '}
-                  <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                    treinar?
-                  </span>
-                </h1>
-              </div>
+          <div className={`flex items-start justify-between mb-3 ${lhm ? 'flex-row-reverse' : ''}`}>
+            <div className="min-w-0">
+              <p className={`${lt ? 'text-base' : 'text-sm'} text-slate-400 font-medium`}>
+                {getDayGreeting()}{settings.userName?.trim() ? `, ${settings.userName.trim()}` : ''} 👋
+              </p>
+              <h1
+                className={`${lt ? 'text-3xl' : 'text-2xl'} font-black text-slate-100 tracking-tight leading-none mt-1`}
+              >
+                {hasTodayWorkout ? <>Vamos{' '}</> : <>Dia de{' '}</>}
+                <span className="home-hero-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                  {hasTodayWorkout ? 'treinar?' : 'descanso'}
+                </span>
+              </h1>
             </div>
 
             <button
@@ -280,7 +295,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 soundManager.triggerHaptic([15]);
                 setShowSettings(s => !s);
               }}
-              className="p-2.5 rounded-2xl glass-card border border-white/10 text-slate-400 hover:text-white active:scale-90 transition shrink-0 mt-0.5"
+              className="w-11 h-11 flex items-center justify-center rounded-2xl glass-card border border-white/10 text-slate-400 hover:text-white active:scale-90 transition shrink-0"
               aria-label="Preferências de exibição"
             >
               <Settings className="w-4 h-4" />
@@ -294,7 +309,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               style={{ direction: 'ltr' }}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Preferências do Aplicativo
                 </p>
               </div>
@@ -308,7 +323,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     value={settings.userName || ''}
                     onChange={e => updateSetting('userName', e.target.value)}
                     placeholder="Ex: Arthur"
-                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-100 placeholder:text-slate-500"
+                    className="w-full min-h-11 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-100 placeholder:text-slate-500"
                   />
                 </label>
                 <div className="flex items-center justify-between gap-2 pt-1">
@@ -319,7 +334,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         key={unit}
                         type="button"
                         onClick={() => updateSetting('weightUnit', unit)}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold uppercase ${
+                        className={`min-h-11 min-w-11 px-3 py-1 rounded-lg text-[11px] font-bold uppercase ${
                           settings.weightUnit === unit ? 'bg-cyan-500 text-slate-950 font-black' : 'bg-white/5 text-slate-400'
                         }`}
                       >
@@ -330,7 +345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               </div>
 
-              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <h3 className="pt-1 text-xs font-black uppercase tracking-wider text-slate-500">
                 Acessibilidade e experiência
               </h3>
 
@@ -359,7 +374,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 >
                   <div className="text-left">
                     <span className="text-xs font-bold block">{label}</span>
-                    <span className="text-[10px] text-slate-400">{desc}</span>
+                    <span className="text-xs text-slate-400">{desc}</span>
                   </div>
                   <div
                     className={`w-8 h-4.5 rounded-full transition-colors relative shrink-0 ${settings[key] ? 'bg-emerald-500' : 'bg-white/15'
@@ -374,13 +389,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ))}
 
               {/* Tema Visual (Escuro / Claro Sol / Auto / Alto Contraste) */}
-              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <h3 className="pt-1 text-xs font-black uppercase tracking-wider text-slate-500">
                 Aparência
               </h3>
               <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
                 <div>
                   <span className="text-xs font-bold text-slate-200 block">Tema da Interface</span>
-                  <span className="text-[10px] text-slate-400">Escuro padrão, Claro de alta legibilidade ao sol, Automático ou Alto Contraste (WCAG AAA)</span>
+                  <span className="text-xs text-slate-400">Escuro padrão, Claro de alta legibilidade ao sol, Automático ou Alto Contraste (WCAG AAA)</span>
                 </div>
                 <ThemeSelector
                   currentTheme={settings.theme}
@@ -389,7 +404,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               {/* Tempo Padrão de Descanso entre Séries */}
-              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <h3 className="pt-1 text-xs font-black uppercase tracking-wider text-slate-500">
                 Treino e timer
               </h3>
               <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
@@ -406,7 +421,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       key={s}
                       type="button"
                       onClick={() => updateSetting('defaultRestSeconds', s)}
-                      className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition ${
+                      className={`flex-1 min-h-11 py-1 rounded-lg text-xs font-bold transition ${
                         (settings.defaultRestSeconds || 60) === s
                           ? 'bg-cyan-500 text-slate-950 font-black shadow'
                           : 'bg-white/5 text-slate-400 hover:text-white'
@@ -429,7 +444,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       type="button"
                       aria-pressed={settings.weekStartsOn === option.value}
                       onClick={() => updateSetting('weekStartsOn', option.value)}
-                      className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition ${
+                      className={`flex-1 min-h-11 py-2 rounded-lg text-xs font-bold transition ${
                         settings.weekStartsOn === option.value
                           ? 'bg-cyan-500 text-slate-950'
                           : 'bg-white/5 text-slate-400 hover:text-white'
@@ -442,10 +457,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               {/* Backup & Restauração de Dados */}
-              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <h3 className="pt-1 text-xs font-black uppercase tracking-wider text-slate-500">
                 Dados e privacidade
               </h3>
-              <p className="px-1 text-[10px] leading-relaxed text-slate-400">
+              <p className="px-1 text-xs leading-relaxed text-slate-400">
                 Seus treinos e preferências ficam armazenados neste dispositivo. Exporte um backup para manter uma cópia ou transferir seus dados.
               </p>
               <button
@@ -460,7 +475,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <Database className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div>
                     <span className="text-xs font-bold text-slate-100 block">Backup & Restauração (JSON)</span>
-                    <span className="text-[10px] text-emerald-300/80">
+                    <span className="text-xs text-emerald-300/80">
                       Exportar ou importar treinos, rotinas e recordes offline
                     </span>
                   </div>
@@ -473,7 +488,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               >
                 <span>
                   <span className="text-xs font-bold text-slate-100 block">Política de Privacidade</span>
-                  <span className="text-[10px] text-slate-400">Armazenamento, rede, backups e exclusão</span>
+                  <span className="text-xs text-slate-400">Armazenamento, rede, backups e exclusão</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </a>
@@ -491,18 +506,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <Trash2 className="w-4 h-4 text-rose-300" />
                   <span>
                     <span className="text-xs font-bold text-slate-100 block">Excluir dados deste dispositivo</span>
-                    <span className="text-[10px] text-slate-400">Apaga histórico, perfil e preferências locais</span>
+                    <span className="text-xs text-slate-400">Apaga histórico, perfil e preferências locais</span>
                   </span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-rose-300" />
               </button>
               {showDeleteDataConfirmation && (
                 <div id="delete-local-data-confirmation" className="p-3 rounded-xl border border-rose-500/35 bg-rose-500/10 space-y-3">
-                  <p className="text-[11px] leading-relaxed text-slate-200">
+                  <p className="text-xs leading-relaxed text-slate-200">
                     Esta ação apaga seu histórico, rotinas personalizadas, progresso, perfil e preferências salvos neste navegador. Não pode ser desfeita; exporte um backup antes. Rotinas padrão, instalação e arquivos offline do app permanecem.
                   </p>
                   {deleteDataError && (
-                    <p role="alert" className="text-[11px] leading-relaxed text-rose-200">
+                    <p role="alert" className="text-xs leading-relaxed text-rose-200">
                       {deleteDataError}
                     </p>
                   )}
@@ -528,7 +543,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
 
               {/* D18: Guia de Instalação PWA */}
-              <h3 className="pt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <h3 className="pt-1 text-xs font-black uppercase tracking-wider text-slate-500">
                 Sobre
               </h3>
               <button
@@ -543,13 +558,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <Download className="w-4 h-4 text-emerald-400" />
                   <div>
                     <span className="text-xs font-bold text-slate-200 block">Como Instalar no Celular</span>
-                    <span className="text-[10px] text-slate-400">Guia passo a passo para iPhone e Android</span>
+                    <span className="text-xs text-slate-400">Guia passo a passo para iPhone e Android</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
 
-              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400 px-1">
+              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs text-slate-400 px-1">
                 <span>Versão do CalisteFlow</span>
                 <span className="font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
                   v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0'}
@@ -558,56 +573,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
 
-          {/* D10: Card de Reagendamento de Treino Perdido de Ontem */}
-          {showRescheduleNotice && yesterdayPlan && (
-            <div className="p-4 rounded-3xl bg-amber-500/10 border border-amber-500/30 space-y-3 animate-in fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
-                    <RotateCcw className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
-                      Treino Pendente de Ontem
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-100">
-                      Você não registrou: {yesterdayPlan.name}
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDismissedReschedule(true)}
-                  aria-label="Dispensar aviso de reagendamento"
-                  className="text-slate-400 hover:text-white p-1"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
-                Este aviso vem do seu planejamento; não é uma sessão concluída e não altera seu histórico. Deseja realizar a rotina hoje?
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([35]);
-                    onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md glow-amber active:scale-95 transition"
-                >
-                  Fazer Treino de Ontem Agora
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDismissedReschedule(true)}
-                  className="py-2.5 px-3 rounded-xl bg-white/5 text-slate-400 hover:text-white font-bold text-xs active:scale-95 transition"
-                >
-                  Dispensar
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Aviso de ontem migrou para depois do cartão Semana */}
 
           {/* D15: Alerta Inteligente de Semana de Deload */}
           {isDeloadRecommended && !dismissedDeload && (
@@ -618,7 +584,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <ShieldAlert className="w-4 h-4 text-teal-300" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-teal-300 block">
+                    <span className="text-xs font-black uppercase tracking-wider text-teal-300 block">
                       Recuperação & Supercompensação
                     </span>
                     <h3 className="text-xs font-bold text-slate-100">
@@ -630,22 +596,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   type="button"
                   onClick={() => setDismissedDeload(true)}
                   aria-label="Dispensar sugestão de deload"
-                  className="text-slate-400 hover:text-white p-1"
+                  className="text-slate-400 hover:text-white min-h-11 min-w-11 flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-medium">
+              <p className="text-xs text-slate-300 leading-relaxed font-medium">
                 Você acumulou 4 semanas consecutivas de treinos regulares! Uma <strong>Semana de Deload</strong> (reduzir 30-40% do volume de séries mantendo o plano) previne inflamação nos tendões e acelera ganhos de força.
               </p>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[10px] text-teal-400 italic font-semibold">
+                <span className="text-xs text-teal-400 italic font-semibold">
                   Pare se houver dor aguda articular.
                 </span>
                 <button
                   type="button"
                   onClick={() => setDismissedDeload(true)}
-                  className="text-xs text-teal-300 hover:underline font-bold"
+                  className="inline-flex items-center min-h-11 px-1 text-xs text-teal-300 hover:underline font-bold"
                 >
                   Entendido
                 </button>
@@ -662,7 +628,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <Play className="w-5 h-5 fill-current" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400 block">
                       Treino em Andamento
                     </span>
                     <h3 className="text-sm sm:text-base font-black text-slate-100">
@@ -681,7 +647,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     setActiveBackup(null);
                   }}
                   aria-label="Descartar treino salvo"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -693,7 +659,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     soundManager.triggerHaptic([50]);
                     onStartRoutine(activeBackup.routine);
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-11 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-md hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   Continuar Treino
@@ -705,7 +671,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     clearActiveWorkoutBackup();
                     setActiveBackup(null);
                   }}
-                  className="py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
+                  className="min-h-11 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-bold text-xs active:scale-95 transition cursor-pointer"
                 >
                   Descartar
                 </button>
@@ -715,17 +681,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* TODAY's WORKOUT – Primary CTA */}
           {hasTodayWorkout ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold text-emerald-400 uppercase tracking-wider`}>
-                  Treino de hoje • {todayShortName()}
-                </span>
-              </div>
-
+            <div className="space-y-2">
               <button
                 onClick={handleStartTodayWorkout}
-                className={`w-full min-h-[64px] flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-2xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition ${noMotion ? '' : 'animate-pulse-ring'
+                className={`w-full min-h-[64px] flex items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-2xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition ${noMotion ? '' : 'animate-pulse-ring'
                   } glow-emerald`}
                 aria-label={`Iniciar treino: ${todayPlan?.name}`}
               >
@@ -734,7 +693,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <Play className="w-5 h-5 fill-current" />
                   </div>
                   <div className="text-left">
-                    <span className={`${lt ? 'text-base' : 'text-sm'} font-black block leading-tight`}>
+                    <span className={`${lt ? 'text-lg' : 'text-base'} font-black block leading-tight`}>
                       Treinar Agora
                     </span>
                     <span className="text-xs font-semibold opacity-80 block">
@@ -748,7 +707,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {/* Quick workout shortcut */}
               <button
                 onClick={handleStartQuickWorkout}
-                className="w-full min-h-[48px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl glass-card border border-white/10 text-slate-200 hover:border-white/20 transition active:scale-98"
+                className="w-full min-h-11 flex items-center justify-center gap-2.5 py-2 px-4 rounded-2xl glass-card border border-white/10 text-slate-200 hover:border-white/20 transition active:scale-98"
               >
                 <Zap className="w-4 h-4 text-amber-400" />
                 <span className={`${lt ? 'text-sm' : 'text-xs'} font-bold`}>
@@ -765,7 +724,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Hoje é dia de descanso ativo.
                 </p>
                 {nextActiveDay && (
-                  <p className={`${lt ? 'text-xs' : 'text-[11px]'} text-slate-400`}>
+                  <p className={`${lt ? 'text-sm' : 'text-xs'} text-slate-400`}>
                     Próximo treino: <strong className="text-emerald-400">{nextActiveDay.dayName}</strong>{' '}
                     — {nextActiveDay.name}
                   </p>
@@ -787,298 +746,224 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* ── WEEKLY OVERVIEW ── */}
-      <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
-          <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
+      <div className="glass-card rounded-3xl border border-white/10 p-2 space-y-1.5" style={{ direction: 'ltr' }}>
+        <div className={`h-11 flex items-center justify-between gap-2 ${lhm ? 'flex-row-reverse' : ''}`}>
+          <div className="min-w-0">
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Calendar className="w-4 h-4 text-teal-400" />
               Semana Atual
             </h2>
-            <button
-              onClick={() => onNavigateTo('planner')}
-              className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition"
-            >
-              Ver plano <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <p className="text-xs text-slate-400 font-medium truncate">
+              {completedThisWeek}/{totalActiveDays} treinos • {stats.totalMinutes > 0 ? fmtMinSec(stats.totalMinutes * 60) : '0 min'}
+            </p>
           </div>
-
-          {/* Day pills */}
-          <div className="grid grid-cols-7 gap-1">
-            {weeklyPlan.days.map(d => {
-              const isToday = d.dayOfWeek === todayDayNum;
-              const done = thisWeekCompletedDays.has(d.dayOfWeek);
-              return (
-                <div
-                  key={d.dayOfWeek}
-                  className={`flex flex-col items-center gap-1 py-2 rounded-xl transition ${isToday
-                      ? 'bg-emerald-500/20 border border-emerald-500/50'
-                      : 'border border-white/5'
-                    }`}
-                >
-                  <span
-                    className={`text-[10px] font-black uppercase ${isToday ? 'text-emerald-400' : 'text-slate-500'
-                      }`}
-                  >
-                    {d.shortName}
-                  </span>
-                  <div
-                    className={`w-3 h-3 rounded-full ${done
-                        ? 'bg-emerald-400'
-                        : d.isActive
-                          ? isToday
-                            ? 'bg-emerald-400 animate-pulse'
-                            : 'bg-emerald-500/40'
-                          : 'bg-white/10'
-                      }`}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Week stats row */}
-          <div className={`grid grid-cols-2 gap-2 pt-1 ${lhm ? 'flex-row-reverse' : ''}`}>
-            {[
-              {
-                icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />,
-                value: `${completedThisWeek}/${totalActiveDays}`,
-                label: 'treinos',
-              },
-              {
-                icon: <Clock className="w-4 h-4 text-teal-400" />,
-                value: fmtMinSec(stats.totalMinutes * 60),
-                label: 'tempo total',
-              },
-            ].map((s, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center gap-0.5 p-2.5 rounded-2xl glass-card border border-white/5"
-              >
-                {s.icon}
-                <span
-                  className={`${lt ? 'text-base' : 'text-sm'} font-black font-mono text-slate-100 leading-tight mt-0.5`}
-                >
-                  {s.value}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">{s.label}</span>
-              </div>
-            ))}
-          </div>
+          <button
+            onClick={() => onNavigateTo('planner')}
+            className="min-h-11 px-2 -mr-2 text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition shrink-0"
+          >
+            Ver plano <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
+        {/* Day pills */}
+        <div className="grid grid-cols-7 gap-1">
+          {weeklyPlan.days.map(d => {
+            const isToday = d.dayOfWeek === todayDayNum;
+            const done = thisWeekCompletedDays.has(d.dayOfWeek);
+            return (
+              <div
+                key={d.dayOfWeek}
+                className={`h-9 flex flex-col items-center justify-center gap-0.5 rounded-xl transition ${isToday
+                    ? 'bg-emerald-500/20 border border-emerald-500/50'
+                    : 'border border-white/5'
+                  }`}
+              >
+                <span
+                  className={`text-[11px] leading-none font-black uppercase ${isToday ? 'text-emerald-400' : 'text-slate-500'
+                    }`}
+                >
+                  {d.shortName}
+                </span>
+                <div
+                  className={`w-2.5 h-2.5 rounded-full ${done
+                      ? 'bg-emerald-400'
+                      : d.isActive
+                        ? isToday
+                          ? 'bg-emerald-400 animate-pulse'
+                          : 'bg-emerald-500/40'
+                        : 'bg-white/10'
+                    }`}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="h-4 text-xs text-slate-400 truncate">
+          {nextActiveDay
+            ? <>Próximo: <strong className="text-emerald-400">{nextActiveDay.shortName} · {nextActiveDay.name}</strong></>
+            : 'Sem próximo treino ativo'}
+        </p>
+      </div>
+
+      {/* Aviso de ontem: linha neutra, depois da semana e antes dos atalhos */}
+      {showRescheduleNotice && yesterdayPlan && (
+        <div className="notice-bar h-[52px] px-3 rounded-2xl bg-slate-900/60 border border-white/10 flex items-center gap-2" style={{ direction: 'ltr' }}>
+          <p className="min-w-0 flex-1 text-xs sm:text-sm font-semibold text-slate-200 truncate">
+            Ontem: {yesterdayPlan.name.split(/[:(•]/)[0].trim()} não registrado
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.triggerHaptic([35]);
+              dismissRescheduleNotice();
+              onStartRoutine(convertDayPlanToRoutine(yesterdayPlan));
+            }}
+            className="min-h-11 px-2.5 rounded-xl bg-white/[0.06] text-emerald-300 font-bold text-xs active:scale-95 transition shrink-0"
+          >
+            Fazer hoje
+          </button>
+          <button
+            type="button"
+            onClick={dismissRescheduleNotice}
+            aria-label="Dispensar aviso de ontem"
+            className="min-h-11 min-w-11 rounded-xl text-slate-400 hover:text-white flex items-center justify-center shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* ── ATALHOS RÁPIDOS DE ACESSO ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" style={{ direction: 'ltr' }}>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" style={{ direction: 'ltr' }}>
         <button
           type="button"
           onClick={() => onOpenSearch?.()}
-          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/35 text-left transition active:scale-95"
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-cyan-500/35 text-left transition active:scale-95 flex flex-col justify-center"
         >
-          <span className="text-[10px] font-black uppercase text-cyan-400 block">Busca Global</span>
-          <span className="text-xs font-bold text-slate-100 mt-0.5 block">Encontrar Conteúdo</span>
+          <span className="text-[11px] leading-tight font-black uppercase text-cyan-400 block">Busca Global</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">Encontrar Conteúdo</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenPrograms?.()}
-          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95"
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
         >
-          <span className="text-[10px] font-black uppercase text-emerald-400 block">
+          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">
             {activeProgramInfo ? 'Em Andamento' : '7 Programas'}
           </span>
-          <span className="text-xs font-bold text-slate-100 mt-0.5 block truncate">
+          <span className="text-xs font-bold text-slate-100 truncate block">
             {activeProgramInfo ? activeProgramInfo.title : 'Programas Guiados'}
           </span>
         </button>
         <button
           type="button"
           onClick={() => onNavigateTo('exercises')}
-          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95"
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-emerald-500/35 text-left transition active:scale-95 flex flex-col justify-center"
         >
-          <span className="text-[10px] font-black uppercase text-emerald-400 block">Biblioteca</span>
-          <span className="text-xs font-bold text-slate-100 mt-0.5 block">208 Exercícios</span>
+          <span className="text-[11px] leading-tight font-black uppercase text-emerald-400 block">Biblioteca</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">208 Exercícios</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenTimer?.()}
-          className="p-3 rounded-2xl glass-card border border-white/10 hover:border-teal-500/35 text-left transition active:scale-95"
+          className="h-14 px-2.5 rounded-2xl glass-card border border-white/10 hover:border-teal-500/35 text-left transition active:scale-95 flex flex-col justify-center"
         >
-          <span className="text-[10px] font-black uppercase text-teal-400 block">Temporizador</span>
-          <span className="text-xs font-bold text-slate-100 mt-0.5 block">Cronômetro Livre</span>
+          <span className="text-[11px] leading-tight font-black uppercase text-teal-400 block">Temporizador</span>
+          <span className="text-xs font-bold text-slate-100 truncate block">Cronômetro Livre</span>
         </button>
       </div>
 
-      {/* ── ÚLTIMO TREINO & EVOLUÇÃO RECENTE ── */}
+      {/* ── ÚLTIMO TREINO (uma linha) ── */}
       {lastSession && (
-        <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-2.5" style={{ direction: 'ltr' }}>
-          <div className="flex items-center justify-between">
-            <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              Último Treino & Atividade Recente
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTo('history')}
-              className="text-xs text-emerald-400 hover:underline font-bold flex items-center gap-1"
-            >
-              Ver Evolução <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+        <div className="h-20 px-3 rounded-3xl glass-card border border-white/10 flex items-center gap-3" style={{ direction: 'ltr' }}>
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-slate-100 truncate">{lastSession.routineTitle}</p>
+            <p className="text-xs text-slate-400 truncate">
+              {new Date(lastSession.endTime || lastSession.startTime).toLocaleDateString('pt-BR')} • {fmtMinSec(lastSession.durationSeconds)} • {stats.totalWorkouts} {stats.totalWorkouts === 1 ? 'treino' : 'treinos'}
+            </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/5 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-100 truncate">{lastSession.routineTitle}</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {new Date(lastSession.endTime || lastSession.startTime).toLocaleDateString('pt-BR')} • {fmtMinSec(lastSession.durationSeconds)} • {lastSession.totalSetsCompleted} séries
-              </p>
-            </div>
-            <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 text-[10px] font-black shrink-0">
-              {stats.totalWorkouts} treinos
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* ── NEXT WORKOUT PREVIEW ── */}
-      {nextActiveDay && (
-        <div className="glass-card rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
-          <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
-            <TrendingUp className="w-4 h-4 text-cyan-400" />
-            Próximo Treino
-          </h2>
-
-          <div
-            className={`flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/5 ${lhm ? 'flex-row-reverse' : ''
-              }`}
+          <button
+            type="button"
+            onClick={() => onNavigateTo('history')}
+            aria-label="Ver evolução"
+            className="min-h-11 min-w-11 rounded-xl text-emerald-400 hover:text-emerald-300 flex items-center justify-center shrink-0"
           >
-            <div>
-              <p className={`${lt ? 'text-sm' : 'text-xs'} font-bold text-slate-200`}>
-                {nextActiveDay.dayName} — {nextActiveDay.name}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {nextActiveDay.targetDurationMinutes} min •{' '}
-                {nextActiveDay.focuses.slice(0, 3).join(', ')}
-              </p>
-            </div>
-            <button
-              onClick={() => onNavigateTo('planner')}
-              className="p-2.5 rounded-xl glass-card border border-white/10 text-slate-400 hover:text-white active:scale-90 transition shrink-0"
-              aria-label="Ver plano semanal"
-            >
-              <Calendar className="w-4 h-4" />
-            </button>
-          </div>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* ── ATALHO PARA POSTURA & MOBILIDADE ARTICULAR ── */}
-      <div className="glass-card rounded-3xl border border-teal-500/20 p-4 sm:p-5 space-y-3" style={{ direction: 'ltr' }}>
-          <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
-            <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
-              <Activity className="w-4 h-4 text-teal-400" />
-              Postura & Mobilidade Articular (3–5 min)
-            </h2>
-            <button
-              type="button"
-              onClick={() => onOpenMobility?.('todas', 'mobilidade')}
-              className="text-xs text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1 active:scale-95 transition"
-            >
-              7 Regiões <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              { name: 'Punhos & Mãos', region: 'punhos' as MobilityRegionId, desc: 'Prepara flexão/prancha' },
-              { name: 'Ombros & Escápulas', region: 'ombros' as MobilityRegionId, desc: 'Prepara barra e dips' },
-              { name: 'Cervical & Torácica', region: 'cervical' as MobilityRegionId, desc: 'Pescoço e coluna livres' },
-              { name: 'Quadril & Joelhos', region: 'quadril' as MobilityRegionId, desc: 'Agachamentos e pernas' },
-            ].map(item => (
-              <button
-                key={item.name}
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([20]);
-                  onOpenMobility?.(item.region, 'mobilidade');
-                }}
-                className="p-3 rounded-2xl bg-white/[0.04] hover:bg-teal-500/10 border border-white/5 hover:border-teal-500/30 transition text-left active:scale-95 group"
-              >
-                <p className="text-xs font-bold text-slate-200 group-hover:text-teal-300 transition">
-                  {item.name}
-                </p>
-                <span className="text-[10px] text-slate-400 block mt-0.5">{item.desc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-      {/* ── GENERAL SAFETY GUIDANCE BANNER ── */}
-      {onOpenSafeExecution && (
+      {/* ── MOBILIDADE (uma linha, Punhos e Ombros mantidos) ── */}
+      <div className="h-12 px-2 rounded-2xl glass-card border border-teal-500/20 flex items-center gap-1.5" style={{ direction: 'ltr' }}>
+        <Activity className="w-4 h-4 text-teal-400 shrink-0 ml-1" aria-hidden="true" />
+        <span className="text-xs font-bold text-slate-200 truncate flex-1 whitespace-nowrap">Mobilidade<span className="hidden sm:inline"> 3–5 min</span></span>
+        {([
+          { label: 'Punhos', region: 'punhos' as MobilityRegionId },
+          { label: 'Ombros', region: 'ombros' as MobilityRegionId },
+        ]).map(item => (
+          <button
+            key={item.region}
+            type="button"
+            onClick={() => {
+              soundManager.triggerHaptic([20]);
+              onOpenMobility?.(item.region, 'mobilidade');
+            }}
+            className="min-h-11 px-2 rounded-xl bg-white/[0.04] border border-white/5 hover:border-teal-500/30 text-xs font-bold text-slate-200 active:scale-95 transition shrink-0"
+          >
+            {item.label}
+          </button>
+        ))}
         <button
           type="button"
-          onClick={() => {
-            soundManager.triggerHaptic([30]);
-            onOpenSafeExecution();
-          }}
-          className="w-full p-4 rounded-3xl glass-card border border-emerald-500/20 hover:border-emerald-500/40 bg-emerald-500/5 transition flex items-center justify-between gap-3 text-left active:scale-98"
-          style={{ direction: 'ltr' }}
+          onClick={() => onOpenMobility?.('todas', 'mobilidade')}
+          aria-label="Ver as 7 regiões de mobilidade"
+          className="min-h-11 min-w-11 px-2 rounded-xl text-teal-400 hover:text-teal-300 flex items-center justify-center gap-1 shrink-0"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 glow-emerald">
-              <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400 block">
-                Saúde & Biomecânica
-              </span>
-              <p className="font-bold text-xs sm:text-sm text-slate-100">
-                Guia de orientações gerais (revisão pendente)
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Regra de ouro da dor, móveis em casa e programas por público.
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-5 h-5 text-emerald-400 shrink-0" />
+          <span className="text-xs font-bold">Todas</span>
+          <ArrowRight className="w-4 h-4" />
         </button>
-      )}
+      </div>
 
       {/* ── QUICK-START ROUTINES ── */}
       {routines.length > 0 && (
-        <div className="space-y-3" style={{ direction: 'ltr' }}>
-          <div className={`flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
+        <div className="space-y-2" style={{ direction: 'ltr' }}>
+          <div className={`h-11 flex items-center justify-between ${lhm ? 'flex-row-reverse' : ''}`}>
             <h2 className={`${lt ? 'text-base' : 'text-sm'} font-black text-slate-100 flex items-center gap-2`}>
               <Dumbbell className="w-4 h-4 text-emerald-400" />
               Rotinas Rápidas
             </h2>
             <button
               onClick={() => onNavigateTo('routines')}
-              className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition"
+              className="min-h-11 px-2 -mr-2 text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 active:scale-95 transition"
             >
               Ver todas <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-2">
-            {routines.slice(0, 3).map(routine => (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {routines.slice(0, 3).map((routine, index) => (
               <button
                 key={routine.id}
                 onClick={() => handleStartFromRoutine(routine)}
-                className={`w-full min-h-[56px] flex items-center justify-between gap-3 p-3.5 rounded-2xl glass-card border border-white/5 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition active:scale-98 group ${lhm ? 'flex-row-reverse text-right' : ''
+                className={`${index >= 2 ? 'hidden sm:flex' : 'flex'} w-full h-14 items-center justify-between gap-2 px-2.5 rounded-2xl glass-card border border-white/5 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition active:scale-98 group ${lhm ? 'flex-row-reverse text-right' : ''
                   }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
                     <Sparkles className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="min-w-0 text-left">
-                    <p className={`${lt ? 'text-sm' : 'text-xs'} font-bold text-slate-200 truncate`}>
+                    <p className={`${lt ? 'text-sm' : 'text-sm'} font-bold text-slate-200 truncate`}>
                       {routine.title}
                     </p>
-                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                      {routine.estimatedMinutes} min • {routine.exercises.length} exercícios •{' '}
-                      {routine.difficulty}
+                    <p className="text-xs text-slate-400 font-medium truncate">
+                      {routine.estimatedMinutes} min • {routine.exercises.length} exercícios
                     </p>
                   </div>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/0 group-hover:bg-emerald-500/15 flex items-center justify-center transition shrink-0">
-                  <Play className="w-4 h-4 text-emerald-400 fill-emerald-400 opacity-0 group-hover:opacity-100 transition" />
-                </div>
+                <Play className="w-4 h-4 text-emerald-400 fill-emerald-400 shrink-0" />
               </button>
             ))}
           </div>
@@ -1127,4 +1012,3 @@ export const HomeView: React.FC<HomeViewProps> = ({
     </div>
   );
 };
-

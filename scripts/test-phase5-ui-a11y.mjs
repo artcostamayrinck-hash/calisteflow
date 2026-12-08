@@ -80,7 +80,7 @@ assert(!homeCode.includes('DashboardCustomizerModal'), 'HomeView não deve carre
 assert(homeCode.includes('ThemeSelector'), 'HomeView deve renderizar ThemeSelector');
 assert(homeCode.includes('Treino em Andamento'), 'HomeView deve manter o aviso para retomar o treino');
 assert(homeCode.includes('Semana Atual'), 'HomeView deve manter o resumo semanal');
-assert(homeCode.includes('Postura & Mobilidade'), 'HomeView deve manter os atalhos de mobilidade');
+assert(homeCode.includes('Punhos') && homeCode.includes('Ombros'), 'HomeView deve manter os atalhos de mobilidade de punhos e ombros');
 console.log('  ✓ Preferências visuais e atalhos essenciais validados na HomeView simplificada.\n');
 
 // 5. Verificar WorkoutPlayer com Fullscreen e Audio Coach
