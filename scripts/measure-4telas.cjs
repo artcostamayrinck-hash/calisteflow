@@ -224,6 +224,16 @@ const MEASURE = `(() => {
   return {
     nameCols: Array.from(scope.querySelectorAll('.truncate')).map(el=>({w:+el.getBoundingClientRect().width.toFixed(1),text:(el.textContent||'').trim().slice(0,40)})),
     footerButtons: Array.from(scope.querySelectorAll('button')).filter(b=>/Cancelar|Salvar/.test(b.textContent||'')).map(b=>{const r=b.getBoundingClientRect();return {t:(b.textContent||'').trim().slice(0,20),top:+r.top.toFixed(1),bottom:+r.bottom.toFixed(1),h:+r.height.toFixed(1)};}),
+    fieldBorders: (() => {
+      const fields = Array.from(scope.querySelectorAll('input,select,textarea')).filter(isVisible).filter(el => !['range','checkbox','radio','hidden'].includes(el.type));
+      return fields.map(el => {
+        const cs = getComputedStyle(el);
+        const bc = parseRGB(cs.borderTopColor) || parseRGB(cs.borderLeftColor);
+        const pbg = bgOf(el.parentElement || el);
+        const br = bc && pbg ? ratio(bc, pbg) : null;
+        return { tag: el.tagName.toLowerCase(), type: el.type || '', border: cs.borderTopColor, bw: cs.borderTopWidth, ratio: br, low: br !== null && br < 1.5 };
+      });
+    })(),
     clipped,
     clippedCount: clipped.length,
     viewport: vw + 'x' + innerHeight,

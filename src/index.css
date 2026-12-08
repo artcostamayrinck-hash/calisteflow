@@ -528,6 +528,15 @@ html.theme-light .view-4telas .bg-black\/60 {
   background-color: rgba(226, 232, 240, 0.5) !important;
 }
 
+/* Tema claro: campo com fundo e borda brancos translucidos sumia sobre o painel
+   claro e virava texto solto. Fundo branco solido e borda slate media. */
+html.theme-light .view-4telas input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html.theme-light .view-4telas select,
+html.theme-light .view-4telas textarea {
+  background-color: #ffffff !important;
+  border-color: #94a3b8 !important;
+}
+
 html.theme-light .view-4telas .bg-emerald-500\/20 {
   background-color: #d1fae5 !important;
 }
