@@ -231,7 +231,7 @@ export const WeeklyPlannerView = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {orderedPlanDays.map(day => {
             const isSelected = day.dayOfWeek === selectedDayOfWeek;
             const isToday = day.dayOfWeek === todayDayNum;
@@ -244,7 +244,7 @@ export const WeeklyPlannerView = ({
                   soundManager.triggerHaptic([15]);
                   setSelectedDayOfWeek(day.dayOfWeek);
                 }}
-                className={`py-3 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition active:scale-95 border relative ${
+                className={`tap-icon py-3 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition active:scale-95 border relative ${
                   isSelected
                     ? 'bg-gradient-to-b from-emerald-500 to-teal-600 text-slate-950 border-emerald-300 shadow-xl glow-emerald'
                     : day.isActive
@@ -314,7 +314,7 @@ export const WeeklyPlannerView = ({
                   handleCopyDayTo(target);
                 }}
                 title="Copiar treino deste dia para o próximo dia da semana"
-                className="p-2 rounded-xl glass-card text-slate-300 hover:text-white border border-white/10 text-xs font-bold transition active:scale-95 flex items-center gap-1"
+                className="tap-icon p-2 rounded-xl glass-card text-slate-300 hover:text-white border border-white/10 text-xs font-bold transition active:scale-95 flex items-center gap-1"
                 aria-label="Copiar dia"
               >
                 <Copy className="w-3.5 h-3.5 text-cyan-400" />

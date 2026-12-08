@@ -192,7 +192,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
+            className="tap-icon p-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
           >
             <X className="w-5 h-5" />
           </button>
@@ -243,7 +243,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Duration */}
                   <div>
                     <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">

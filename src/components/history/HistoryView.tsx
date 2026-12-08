@@ -603,7 +603,8 @@ export const HistoryView = ({
                 </h3>
                 <button
                   onClick={() => setShowVolumeAnalytics(!showVolumeAnalytics)}
-                  className="text-xs text-slate-400 hover:text-slate-200"
+                  className="tap-icon text-xs text-slate-400 hover:text-slate-200"
+                  aria-label="Mostrar ou ocultar volume por grupo muscular"
                 >
                   {showVolumeAnalytics ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
@@ -742,7 +743,7 @@ export const HistoryView = ({
                               onDeleteSession(session.id);
                             }
                           }}
-                          className="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition active:scale-95"
+                          className="tap-icon p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition active:scale-95"
                           title="Excluir sessão"
                         >
                           <Trash2 className="w-4 h-4" />

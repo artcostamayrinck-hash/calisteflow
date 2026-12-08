@@ -139,14 +139,15 @@ export const RoutineEditorModal = ({
           </h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
+            className="tap-icon p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSave} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <form onSubmit={handleSave} className="flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
           {/* Title & Description */}
           <div className="space-y-3.5">
             <div>
@@ -273,7 +274,7 @@ export const RoutineEditorModal = ({
                           type="button"
                           disabled={index === 0}
                           onClick={() => handleMoveExercise(index, 'up')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+                          className="tap-icon p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
                           title="Subir"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -282,7 +283,7 @@ export const RoutineEditorModal = ({
                           type="button"
                           disabled={index === exercises.length - 1}
                           onClick={() => handleMoveExercise(index, 'down')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+                          className="tap-icon p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
                           title="Descer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -290,7 +291,7 @@ export const RoutineEditorModal = ({
                         <button
                           type="button"
                           onClick={() => handleRemoveExercise(index)}
-                          className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 ml-1 transition"
+                          className="tap-icon p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 ml-1 transition"
                           title="Remover"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -447,8 +448,10 @@ export const RoutineEditorModal = ({
             </div>
           )}
 
-          {/* Footer Save Actions com Safe Area */}
-          <div className="pt-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] border-t border-white/10 flex items-center justify-end gap-3 shrink-0">
+          </div>
+
+          {/* Footer Save Actions com Safe Area, fora da area rolavel */}
+          <div className="px-4 sm:px-6 pt-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] border-t border-white/10 flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={onClose}

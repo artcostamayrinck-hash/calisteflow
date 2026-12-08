@@ -85,7 +85,7 @@ export const RoutineShareModal: React.FC<RoutineShareModalProps> = ({ routine, o
           <button
             onClick={onClose}
             aria-label="Fechar compartilhamento"
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-95"
+            className="tap-icon w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-95"
           >
             <X className="w-5 h-5" />
           </button>

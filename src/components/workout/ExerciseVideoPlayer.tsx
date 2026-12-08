@@ -205,7 +205,7 @@ export const ExerciseVideoPlayer: React.FC<ExerciseVideoPlayerProps> = ({
                   setIsFullscreen(true);
                 }}
                 title="Expandir visualização"
-                className="p-1 rounded-xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
+                className="tap-icon p-1 rounded-xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
                 aria-label="Expandir ilustração"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ export const ExerciseVideoPlayer: React.FC<ExerciseVideoPlayerProps> = ({
                 setIsCollapsed(!isCollapsed);
               }}
               title={isCollapsed ? 'Expandir demonstração' : 'Recolher demonstração'}
-              className="p-1 rounded-xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
+              className="tap-icon p-1 rounded-xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95"
               aria-label={isCollapsed ? 'Expandir ilustração' : 'Recolher ilustração'}
             >
               {isCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}

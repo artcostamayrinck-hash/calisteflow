@@ -600,7 +600,7 @@ export const ExerciseLibraryView = ({
             type="button"
             onClick={e => handleToggleFavorite(e, ex.id)}
             aria-label={favoriteIds.includes(ex.id) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-            className={`p-2 rounded-xl transition active:scale-90 ${
+            className={`tap-icon p-2 rounded-xl transition active:scale-90 ${
               favoriteIds.includes(ex.id)
                 ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40 glow-amber'
                 : 'text-slate-400 hover:text-white bg-white/5 border border-white/5'
@@ -1411,7 +1411,7 @@ export const ExerciseLibraryView = ({
             {/* Cabeçalho do Modal */}
             <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
               <div className="pr-4">
-                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                <span className="text-xs font-black uppercase tracking-widest text-emerald-400">
                   {selectedExercise.padrao ? MOVEMENT_PATTERN_LABELS[selectedExercise.padrao] || selectedExercise.category : selectedExercise.category} • {selectedExercise.difficulty}
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight leading-snug">
@@ -1425,7 +1425,7 @@ export const ExerciseLibraryView = ({
                     setCompareLeftId(selectedExercise.id);
                     setShowCompareModal(true);
                   }}
-                  className="px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-cyan-300 flex items-center gap-1 min-h-[40px]"
+                  className="tap-icon px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-cyan-300 flex items-center gap-1 min-h-[40px]"
                   title="Comparar com outra variação"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />

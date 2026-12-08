@@ -154,7 +154,7 @@ export const FigureControlsBar: React.FC<FigureControlsBarProps> = ({
             onClick={onRestart}
             aria-label="Reiniciar movimento"
             title="Reiniciar movimento"
-            className="min-h-[36px] w-9 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-sky-300 transition active:scale-95"
+            className="tap-icon min-h-[36px] w-9 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-sky-300 transition active:scale-95"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -164,7 +164,7 @@ export const FigureControlsBar: React.FC<FigureControlsBarProps> = ({
             onClick={cycleSpeed}
             aria-label={`Velocidade de reprodução ${playbackRate}x`}
             title="Alterar velocidade (0.25x, 0.5x, 1.0x, 1.5x)"
-            className={`min-h-[36px] px-2 py-1 rounded-lg border text-[11px] font-mono font-bold transition active:scale-95 ${
+            className={`tap-icon min-h-[36px] px-2 py-1 rounded-lg border text-[11px] font-mono font-bold transition active:scale-95 ${
               playbackRate !== 1.0
                 ? 'bg-amber-500/20 border-amber-500/50 text-amber-200'
                 : 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-300'
@@ -181,7 +181,7 @@ export const FigureControlsBar: React.FC<FigureControlsBarProps> = ({
             onClick={() => onStepFrame(-0.1)}
             aria-label="Retroceder um quadro"
             title="Quadro anterior"
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-300 transition shrink-0"
+            className="tap-icon w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-300 transition shrink-0"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -202,7 +202,7 @@ export const FigureControlsBar: React.FC<FigureControlsBarProps> = ({
             onClick={() => onStepFrame(0.1)}
             aria-label="Avançar um quadro"
             title="Próximo quadro"
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-300 transition shrink-0"
+            className="tap-icon w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-300 transition shrink-0"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

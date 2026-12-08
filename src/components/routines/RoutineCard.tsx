@@ -122,7 +122,7 @@ export const RoutineCard = ({
           <div className="relative">
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
+              className="tap-icon p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition active:scale-95"
               title="Opções"
             >
               <MoreVertical className="w-4 h-4" />
@@ -261,7 +261,7 @@ export const RoutineCard = ({
           {onShare && (
             <button
               onClick={() => onShare(routine)}
-              className="p-2.5 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 active:scale-95 transition"
+              className="tap-icon p-2.5 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 active:scale-95 transition"
               title="Compartilhar ou exportar para PDF"
               aria-label="Compartilhar ficha"
             >

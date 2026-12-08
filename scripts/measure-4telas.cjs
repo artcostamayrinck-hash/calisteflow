@@ -124,7 +124,7 @@ const MEASURE = `(() => {
     .filter(isVisible)
     .map(el => {
       const r = el.getBoundingClientRect();
-      return { tag: el.tagName.toLowerCase(), label: label(el), w: +r.width.toFixed(1), h: +r.height.toFixed(1), top: +r.top.toFixed(1) };
+      return { tag: el.tagName.toLowerCase(), label: label(el), w: +r.width.toFixed(1), h: +r.height.toFixed(1), top: +r.top.toFixed(1), html: el.outerHTML.slice(0, 150) };
     });
   const smallTargets = interactive.filter(t => t.w < 43.9 || t.h < 43.9);
 
@@ -213,7 +213,18 @@ const MEASURE = `(() => {
     if (r < 4.5) lowContrast.push({ text: txt, size, ratio: r, color: s.color, bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')', bgc: s.backgroundColor, match: el.matches('html.theme-light .bg-slate-950\\\\/85'), cls: String(el.className || '').slice(0, 160), parentCls: String(el.parentElement?.className || '').slice(0, 160) });
   }
 
+  const clipped = textNodes.map(el => {
+    const cs = getComputedStyle(el);
+    if (cs.textOverflow === 'ellipsis' || el.classList.contains('truncate')) return null;
+    const over = el.scrollWidth - el.clientWidth;
+    if (over <= 1) return null;
+    return { text: (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 46), over, w: +el.getBoundingClientRect().width.toFixed(1), need: el.scrollWidth, cls: String(el.className || '').slice(0, 80) };
+  }).filter(Boolean);
+
   return {
+    footerButtons: Array.from(scope.querySelectorAll('button')).filter(b=>/Cancelar|Salvar/.test(b.textContent||'')).map(b=>{const r=b.getBoundingClientRect();return {t:(b.textContent||'').trim().slice(0,20),top:+r.top.toFixed(1),bottom:+r.bottom.toFixed(1),h:+r.height.toFixed(1)};}),
+    clipped,
+    clippedCount: clipped.length,
     viewport: vw + 'x' + innerHeight,
     isModal,
     scrollHeight: isModal ? scope.scrollHeight : docH,
@@ -269,7 +280,7 @@ const SCOPE_SET = `(() => {
     const s = getComputedStyle(el);
     return (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2;
   });
-  window.__measureRoot = cands.sort((a, b) => b.scrollHeight - a.scrollHeight)[0] || ov;
+  window.__measureRoot = ov;
   return true;
 })()`;
 
@@ -323,7 +334,7 @@ async function run() {
           }
           result[theme][tab.key] = result[theme][tab.key] || {};
           result[theme][tab.key][vp.w + 'x' + vp.h] = m;
-          console.log(`[${theme}] ${tab.key} ${vp.w}x${vp.h}: scroll=${m.scrollHeight} alvos<44=${m.smallTargetCount} texto<12=${m.readingSmallCount} contraste<4.5=${m.lowContrastCount}`);
+          console.log(`[${theme}] ${tab.key} ${vp.w}x${vp.h}: scroll=${m.scrollHeight} alvos<44=${m.smallTargetCount} texto<12=${m.readingSmallCount} contraste<4.5=${m.lowContrastCount} cortados=${m.clippedCount}`);
           if (m.readingSmallCount) console.log('   texto:', m.readingSmall.map(t => `${t.size}px "${t.text}"`).join(' | '));
           if (m.smallTargetCount) console.log('   alvos:', m.smallTargets.map(t => `${t.w}x${t.h} "${t.label}"`).join(' | '));
         }
@@ -348,7 +359,7 @@ async function run() {
           await evalJs(ws, `window.__measureRoot=null; true`).catch(() => null);
           result[theme][md.key] = result[theme][md.key] || {};
           result[theme][md.key][vp.w + 'x' + vp.h] = mm;
-          console.log(`[${theme}] ${md.key} ${vp.w}x${vp.h}: scroll=${mm.scrollHeight} client=${mm.panelClientHeight} alvos<44=${mm.smallTargetCount} texto<12=${mm.readingSmallCount} contraste<4.5=${mm.lowContrastCount}`);
+          console.log(`[${theme}] ${md.key} ${vp.w}x${vp.h}: scroll=${mm.scrollHeight} client=${mm.panelClientHeight} alvos<44=${mm.smallTargetCount} texto<12=${mm.readingSmallCount} contraste<4.5=${mm.lowContrastCount} cortados=${mm.clippedCount}`);
           if (mm.readingSmallCount) console.log('   texto:', mm.readingSmall.map(t => `${t.size}px "${t.text}"`).join(' | '));
           if (mm.smallTargetCount) console.log('   alvos:', mm.smallTargets.map(t => `${t.w}x${t.h} "${t.label}"`).join(' | '));
         }

@@ -73,7 +73,7 @@ export const RoutineDetailModal = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
+            className="tap-icon p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
           >
             <X className="w-5 h-5" />
           </button>

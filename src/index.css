@@ -410,8 +410,9 @@ html.mode-outdoor :focus-visible {
   font-size: 11px;
 }
 
-/* Piso de toque de 44x44 nestas telas. A caixa do controle cresce ate 44x44;
-   o tamanho do icone e da fonte nao muda. */
+/* Piso de toque de 44 de altura nestas telas. A largura continua sendo a do
+   conteudo, para o flex nao esmagar rotulo de chip ou aba. Botao so de icone
+   recebe .tap-icon e ganha os 44 de largura. */
 .view-4telas button,
 .view-4telas a[href],
 .view-4telas [role="button"],
@@ -419,6 +420,9 @@ html.mode-outdoor :focus-visible {
 .view-4telas select,
 .view-4telas textarea {
   min-height: 44px;
+}
+
+.view-4telas .tap-icon {
   min-width: 44px;
 }
 
@@ -433,7 +437,7 @@ html.theme-light .view-4telas .bg-white\/15 {
 html.theme-light .view-4telas .text-emerald-200,
 html.theme-light .view-4telas .text-emerald-300,
 html.theme-light .view-4telas .text-emerald-400 {
-  color: #065f46 !important;
+  color: #064e3b !important;
 }
 
 html.theme-light .view-4telas .text-teal-200,
