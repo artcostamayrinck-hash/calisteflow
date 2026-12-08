@@ -222,6 +222,7 @@ const MEASURE = `(() => {
   }).filter(Boolean);
 
   return {
+    nameCols: Array.from(scope.querySelectorAll('.truncate')).map(el=>({w:+el.getBoundingClientRect().width.toFixed(1),text:(el.textContent||'').trim().slice(0,40)})),
     footerButtons: Array.from(scope.querySelectorAll('button')).filter(b=>/Cancelar|Salvar/.test(b.textContent||'')).map(b=>{const r=b.getBoundingClientRect();return {t:(b.textContent||'').trim().slice(0,20),top:+r.top.toFixed(1),bottom:+r.bottom.toFixed(1),h:+r.height.toFixed(1)};}),
     clipped,
     clippedCount: clipped.length,

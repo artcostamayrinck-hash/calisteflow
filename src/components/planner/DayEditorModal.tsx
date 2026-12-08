@@ -383,16 +383,16 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                         return (
                           <div
                             key={`${pe.exerciseId}-${idx}`}
-                            className="p-3 rounded-2xl bg-white/[0.04] border border-white/5 flex items-center justify-between gap-3 text-xs"
+                            className="p-3 rounded-2xl bg-white/[0.04] border border-white/5 flex items-center justify-between gap-2.5 sm:gap-3 text-xs"
                           >
-                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                            <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
                               {/* Reorder Buttons */}
                               <div className="flex flex-col gap-0.5">
                                 <button
                                   type="button"
                                   disabled={idx === 0}
                                   onClick={() => moveExercise(block.id, idx, idx - 1)}
-                                  className="text-slate-500 hover:text-white disabled:opacity-20"
+                                  className="tap-icon text-slate-500 hover:text-white disabled:opacity-20"
                                 >
                                   <ChevronUp className="w-3.5 h-3.5" />
                                 </button>
@@ -400,7 +400,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                                   type="button"
                                   disabled={idx === block.exercises.length - 1}
                                   onClick={() => moveExercise(block.id, idx, idx + 1)}
-                                  className="text-slate-500 hover:text-white disabled:opacity-20"
+                                  className="tap-icon text-slate-500 hover:text-white disabled:opacity-20"
                                 >
                                   <ChevronDown className="w-3.5 h-3.5" />
                                 </button>
@@ -430,12 +430,12 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                             </div>
 
                             {/* Actions: Lock & Delete */}
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => toggleExerciseLock(block.id, idx)}
                                 title={pe.locked ? 'Exercício travado' : 'Travar exercício'}
-                                className={`p-2 rounded-xl border transition ${
+                                className={`tap-icon p-2 rounded-xl border transition ${
                                   pe.locked
                                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 glow-amber'
                                     : 'text-slate-400 hover:text-slate-200 border-white/5'
@@ -447,7 +447,7 @@ export const DayEditorModal = ({ day, onSaveDay, onClose }: DayEditorModalProps)
                               <button
                                 type="button"
                                 onClick={() => removeExercise(block.id, idx)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-rose-400 border border-white/5 transition"
+                                className="tap-icon p-2 rounded-xl text-slate-400 hover:text-rose-400 border border-white/5 transition"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>

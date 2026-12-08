@@ -199,7 +199,7 @@ export const RoutineDetailModal = ({
                     {ex && (
                       <button
                         onClick={() => onSelectExerciseToInspect(ex.id)}
-                        className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-white/[0.08] transition shrink-0"
+                        className="tap-icon p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-white/[0.08] transition shrink-0"
                         title="Ver instruções de postura"
                       >
                         <Info className="w-4 h-4" />
