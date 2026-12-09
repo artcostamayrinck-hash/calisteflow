@@ -5,7 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { spawn, execSync } = require('child_process');
+const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
@@ -14,10 +14,8 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
   : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
-  console.log('[player-flow] dist ausente, rodando build...');
-  execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
-}
+const { ensureDist } = require('./ensure-dist.cjs');
+ensureDist('player-flow');
 
 function startServer() {
   const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.json':'application/json', '.webp':'image/webp', '.ico':'image/x-icon', '.txt':'text/plain', '.xml':'application/xml' };

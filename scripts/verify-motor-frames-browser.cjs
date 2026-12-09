@@ -9,11 +9,13 @@ const { spawn } = require('child_process');
 const sharp = require('sharp');
 
 const ROOT = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT, 'dist');
+const { DIST_DIR, ensureDist } = require('./ensure-dist.cjs');
 const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')
   ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
   : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const wait = ms => new Promise(r => setTimeout(r, ms));
+
+ensureDist('frames-render');
 
 const EXERCISES = [
   ['push-horizontal', 'pushup'],
