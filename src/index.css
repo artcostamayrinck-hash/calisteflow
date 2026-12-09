@@ -572,18 +572,21 @@ html.theme-light .light-scope .bg-slate-900\/60 {
 }
 
 /* Acentos claros do player no tema claro: mesma familia ja usada nas 4 telas. */
+html.theme-light .light-scope .text-emerald-100,
 html.theme-light .light-scope .text-emerald-200,
 html.theme-light .light-scope .text-emerald-300,
 html.theme-light .light-scope .text-emerald-400 {
   color: #064e3b !important;
 }
 
+html.theme-light .light-scope .text-teal-100,
 html.theme-light .light-scope .text-teal-200,
 html.theme-light .light-scope .text-teal-300,
 html.theme-light .light-scope .text-teal-400 {
   color: #0f766e !important;
 }
 
+html.theme-light .light-scope .text-cyan-100,
 html.theme-light .light-scope .text-cyan-200,
 html.theme-light .light-scope .text-cyan-300,
 html.theme-light .light-scope .text-cyan-400 {
@@ -599,38 +602,50 @@ html.theme-light .light-scope .text-yellow-300 {
   color: #854d0e !important;
 }
 
+html.theme-light .light-scope .text-orange-200,
 html.theme-light .light-scope .text-orange-300 {
   color: #c2410c !important;
 }
 
+html.theme-light .light-scope .text-rose-100,
 html.theme-light .light-scope .text-rose-200,
 html.theme-light .light-scope .text-rose-300,
 html.theme-light .light-scope .text-rose-400 {
   color: #be123c !important;
 }
 
+html.theme-light .light-scope .text-purple-200,
 html.theme-light .light-scope .text-purple-300,
 html.theme-light .light-scope .text-purple-400,
+html.theme-light .light-scope .text-violet-200,
 html.theme-light .light-scope .text-violet-300,
 html.theme-light .light-scope .text-violet-400 {
   color: #6d28d9 !important;
 }
 
+html.theme-light .light-scope .text-blue-300,
 html.theme-light .light-scope .text-blue-400 {
   color: #1d4ed8 !important;
 }
 
+html.theme-light .light-scope .text-sky-200,
 html.theme-light .light-scope .text-sky-300,
 html.theme-light .light-scope .text-sky-400 {
   color: #0369a1 !important;
 }
 
+html.theme-light .light-scope .text-indigo-200,
 html.theme-light .light-scope .text-indigo-300 {
   color: #4338ca !important;
 }
 
+html.theme-light .light-scope .text-lime-200,
 html.theme-light .light-scope .text-lime-300 {
   color: #4d7c0f !important;
+}
+
+html.theme-light .light-scope .text-yellow-200 {
+  color: #854d0e !important;
 }
 
 html.theme-light .light-scope .bg-black\/20,
@@ -675,6 +690,12 @@ html.theme-light .light-scope.player-surface {
 html.theme-light .light-scope .bg-slate-800,
 html.theme-light .light-scope .bg-slate-700 {
   background-color: #e2e8f0 !important;
+}
+
+/* Tema claro: trilho do interruptor desligado ficava branco translucido sobre
+   painel claro, com o botao branco por cima (1,08:1). Escurece so o trilho. */
+html.theme-light .prefs-panel .bg-white\/15 {
+  background-color: #64748b !important;
 }
 
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */

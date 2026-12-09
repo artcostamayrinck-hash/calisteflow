@@ -306,7 +306,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* Quick settings panel */}
           {showSettings && (
             <div
-              className={`mb-4 p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5 ${noMotion ? '' : 'animate-in fade-in duration-150'}`}
+              className={`prefs-panel mb-4 p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5 ${noMotion ? '' : 'animate-in fade-in duration-150'}`}
               style={{ direction: 'ltr' }}
             >
               <div className="flex items-center justify-between">
