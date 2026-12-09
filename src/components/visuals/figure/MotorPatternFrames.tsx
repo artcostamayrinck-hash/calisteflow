@@ -63,6 +63,17 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                   <>
                     <defs>
                       <marker
+                        id={`${markerId}-casing`}
+                        viewBox="0 0 10 10"
+                        refX="8"
+                        refY="5"
+                        markerWidth="10"
+                        markerHeight="9"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#0b1220" />
+                      </marker>
+                      <marker
                         id={markerId}
                         viewBox="0 0 10 10"
                         refX="8"
@@ -74,6 +85,18 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                         <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399" />
                       </marker>
                     </defs>
+                    {/* Casing escuro: garante leitura do traco sobre pele, fundo claro e escuro. */}
+                    <line
+                      x1={arrow.x1}
+                      y1={arrow.y1}
+                      x2={arrow.x2}
+                      y2={arrow.y2}
+                      stroke="#0b1220"
+                      strokeWidth="18"
+                      strokeLinecap="round"
+                      opacity="0.9"
+                      markerEnd={`url(#${markerId}-casing)`}
+                    />
                     <line
                       x1={arrow.x1}
                       y1={arrow.y1}
@@ -88,15 +111,26 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                   </>
                 ) : (
                   staticMarker && (
-                    <circle
-                      cx={staticMarker.x}
-                      cy={staticMarker.y}
-                      r="20"
-                      fill="none"
-                      stroke="#34d399"
-                      strokeWidth="4"
-                      opacity="0.9"
-                    />
+                    <>
+                      <circle
+                        cx={staticMarker.x}
+                        cy={staticMarker.y}
+                        r="24"
+                        fill="none"
+                        stroke="#0b1220"
+                        strokeWidth="18"
+                        opacity="0.9"
+                      />
+                      <circle
+                        cx={staticMarker.x}
+                        cy={staticMarker.y}
+                        r="24"
+                        fill="none"
+                        stroke="#34d399"
+                        strokeWidth="7"
+                        opacity="0.9"
+                      />
+                    </>
                   )
                 )}
               </svg>
