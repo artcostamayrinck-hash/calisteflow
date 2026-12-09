@@ -8,6 +8,7 @@ import { REFERENCE_POSES_DATA, type RawPoseDef } from './referencePoseData.ts';
 import type { MuscleGroup } from '../../../types/index.ts';
 import type { CameraAngle, VisualMode } from './types.ts';
 import { buildCoronalScene } from './coronalProjection.ts';
+import { JOINT_LIMITS } from './jointLimits.ts';
 import {
   buildTaperedLimbPath,
   buildCalfPath,
@@ -55,8 +56,9 @@ export const pol = (a: Vec2, g: number, l: number): Vec2 =>
  * Limita a distancia pelo alcance e tambem pela dobra minima/maxima do membro:
  * sem isso o cotovelo ou joelho podia fechar sobre si mesmo (0 grau).
  */
-export const MIN_JOINT_ANGLE_DEG = 20;
-export const MAX_JOINT_ANGLE_DEG = 175;
+// ik() atende cotovelo e joelho, entao usa a faixa comum dos dois limites declarados.
+export const MIN_JOINT_ANGLE_DEG = Math.max(JOINT_LIMITS.elbow.min, JOINT_LIMITS.knee.min);
+export const MAX_JOINT_ANGLE_DEG = Math.min(JOINT_LIMITS.elbow.max, JOINT_LIMITS.knee.max);
 
 export function ik(A: Vec2, B: Vec2, l1: number, l2: number, bd: number): Vec2 {
   const dx = B.x - A.x;
