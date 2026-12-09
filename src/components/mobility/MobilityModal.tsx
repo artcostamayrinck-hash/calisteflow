@@ -106,7 +106,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="mobility-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
+      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div

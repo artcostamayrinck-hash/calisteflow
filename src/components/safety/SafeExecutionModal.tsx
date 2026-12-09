@@ -36,7 +36,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300"
+      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300"
       onClick={event => {
         if (event.target === event.currentTarget) onClose();
       }}
