@@ -39,7 +39,7 @@ for (const pattern of MOTOR_PATTERNS) {
 }
 
 const coreTotal = counts['core-flexion'] + counts['core-plank'] + counts['core-lever'];
-assert.equal(coreTotal, 97, `Core deve somar 97, recebido ${coreTotal}`);
+assert.equal(coreTotal, 96, `Core deve somar 96 apos mover a remada para puxar, recebido ${coreTotal}`);
 assert.equal(Object.values(counts).reduce((sum, n) => sum + n, 0), 243, 'Soma dos padroes deve ser 243');
 
 for (const id of ['greatest-stretch', 'spiderman-stretch', 'spiderman_stretch']) {
@@ -49,6 +49,34 @@ for (const id of ['greatest-stretch', 'spiderman-stretch', 'spiderman_stretch'])
   assert.equal(pattern, 'mobility', `Alias ${id} deveria ser mobilidade, recebeu ${pattern}`);
   assert.ok(!pattern.startsWith('pull-'), `Alias ${id} nao pode cair em puxar`);
 }
+
+const pausedRow = EXERCISES_DATABASE.find(item => item.id === 'remada-invertida-pausa');
+assert.ok(pausedRow, 'Remada invertida com pausa ausente do catalogo');
+assert.equal(
+  getMotorPatternId(pausedRow),
+  'pull-horizontal',
+  'Remada invertida com pausa deve ser puxar horizontal, nao prancha'
+);
+
+for (const exercise of EXERCISES_DATABASE) {
+  if (exercise.padrao !== 'puxar-horizontal' && exercise.padrao !== 'puxar-vertical') continue;
+  assert.match(
+    getMotorPatternId(exercise),
+    /^pull-/,
+    `Exercicio de puxar caiu em padrao nao-pull: ${exercise.id} (${exercise.name})`
+  );
+}
+
+assert.throws(
+  () => getMotorPatternId({ id: 'sem-padrao-teste', name: 'Sem Padrao', padrao: 'inexistente' }),
+  /sem padrao motor/i,
+  'Exercicio com padrao desconhecido deve falhar alto, sem fallback silencioso'
+);
+assert.throws(
+  () => getMotorPatternId({ id: 'sem-padrao-ausente', name: 'Sem Padrao Ausente' }),
+  /sem padrao motor/i,
+  'Exercicio sem padrao deve falhar alto, sem fallback silencioso'
+);
 
 console.log('Padroes validos:', MOTOR_PATTERNS.length);
 console.log('Itens:', EXERCISES_DATABASE.length, '| nomes unicos:', byName.size);

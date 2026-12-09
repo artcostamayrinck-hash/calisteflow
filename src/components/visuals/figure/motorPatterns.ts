@@ -40,11 +40,11 @@ export const MOTOR_PATTERN_COUNTS: Record<MotorPatternId, number> = {
   'push-horizontal': 20,
   'push-vertical': 24,
   'pull-vertical': 23,
-  'pull-horizontal': 12,
+  'pull-horizontal': 13,
   squat: 24,
   hinge: 16,
   'core-flexion': 27,
-  'core-plank': 30,
+  'core-plank': 29,
   'core-lever': 40,
   mobility: 27,
 };
@@ -62,7 +62,6 @@ const OVERRIDES: Record<string, MotorPatternId> = {
   'skin-the-cat': 'pull-vertical',
   'back-lever': 'pull-vertical',
   'adv-tuck-back-lever': 'pull-vertical',
-  'remada-invertida-pausa': 'core-plank',
   'bird-dog': 'core-plank',
   'bird-dog-pausa': 'core-plank',
   superman: 'core-plank',
@@ -115,7 +114,9 @@ export function getMotorPatternId(exercise: Exercise): MotorPatternId {
     case 'alongamento':
       return 'mobility';
     default:
-      return splitCore(exercise);
+      throw new Error(
+        `Exercicio sem padrao motor reconhecido: ${exercise.id} (padrao: ${String(exercise.padrao)})`
+      );
   }
 }
 

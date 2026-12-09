@@ -43,28 +43,23 @@ export interface MotorPatternFrameSet {
 
 const cache = new Map<MotorPatternId, MotorPatternFrameSet>();
 
+/** Comprimento minimo da seta em unidades do SVG, para continuar legivel nos card pequenos. */
+export const MIN_ARROW_UNITS = 60;
+
 function shorten(from: Vec2, to: Vec2, padStart = 14, padEnd = 10) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  if (len < 30) {
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-    const dxu = len < 1 ? 0 : ux;
-    const dyu = len < 1 ? -1 : uy;
-    return {
-      x1: mid.x - dxu * 10,
-      y1: mid.y - dyu * 10,
-      x2: mid.x + dxu * 10,
-      y2: mid.y + dyu * 10,
-    };
-  }
+  const len = Math.hypot(dx, dy);
+  const ux = len < 1 ? 0 : dx / len;
+  const uy = len < 1 ? -1 : dy / len;
+  const usable = Math.max(MIN_ARROW_UNITS, len - padStart - padEnd);
+  const midX = (from.x + to.x) / 2;
+  const midY = (from.y + to.y) / 2;
   return {
-    x1: from.x + ux * padStart,
-    y1: from.y + uy * padStart,
-    x2: to.x - ux * padEnd,
-    y2: to.y - uy * padEnd,
+    x1: midX - (ux * usable) / 2,
+    y1: midY - (uy * usable) / 2,
+    x2: midX + (ux * usable) / 2,
+    y2: midY + (uy * usable) / 2,
   };
 }
 

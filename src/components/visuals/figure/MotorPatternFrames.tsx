@@ -85,7 +85,7 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                 />
               </svg>
             )}
-            <span className="absolute bottom-0.5 left-1 text-[10px] font-black text-slate-300">
+            <span className="motor-frame-number absolute bottom-0.5 left-1 text-[10px] font-black text-slate-300">
               {index + 1}
             </span>
           </div>

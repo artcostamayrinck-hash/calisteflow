@@ -260,6 +260,11 @@ html.theme-light .border-slate-700 {
   border-color: #e2e8f0 !important;
 }
 
+/* Numeracao dos quadros motores: o SVG mantem fundo escuro no tema claro. */
+html.theme-light .motor-frame-number {
+  color: #f8fafc !important;
+}
+
 /* Tema de Alto Contraste (WCAG AAA >= 7:1) & Modo Outdoor Luz Solar */
 html.theme-high-contrast body,
 html.mode-outdoor body {

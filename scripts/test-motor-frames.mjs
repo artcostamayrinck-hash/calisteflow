@@ -35,6 +35,16 @@ for (const pattern of MOTOR_PATTERNS) {
   }
   const arrowLength = Math.hypot(arrow.x2 - arrow.x1, arrow.y2 - arrow.y1);
   assert.ok(arrowLength > 10, `Seta curta demais em ${pattern.id}: ${arrowLength}`);
+  assert.ok(
+    arrowLength >= 50,
+    `Seta ilegivel em ${pattern.id}: ${arrowLength.toFixed(1)} unidades, minimo 50`
+  );
+  for (const [key, value] of Object.entries(arrow)) {
+    assert.ok(
+      value >= 0 && value <= (key.startsWith('x') ? 400 : 300),
+      `Seta de ${pattern.id} fora do quadro em ${key}=${value.toFixed(1)}`
+    );
+  }
 
   signatures.set(pattern.id, getMotorPatternSignature(pattern.id));
 }
