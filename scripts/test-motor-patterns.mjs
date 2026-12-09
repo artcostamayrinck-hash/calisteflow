@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./ts-extension-hook.mjs', import.meta.url);
+
+const { EXERCISES_DATABASE } = await import('../src/data/exercisesData.ts');
+const { MOTOR_PATTERNS, MOTOR_PATTERN_COUNTS, getMotorPatternId } = await import(
+  '../src/components/visuals/figure/motorPatterns.ts'
+);
+
+console.log('=== PADROES MOTORES: CATALOGO 2A ===\n');
+
+const valid = new Set(MOTOR_PATTERNS.map(p => p.id));
+const counts = Object.fromEntries(MOTOR_PATTERNS.map(p => [p.id, 0]));
+const byName = new Map();
+
+for (const exercise of EXERCISES_DATABASE) {
+  const pattern = getMotorPatternId(exercise);
+  assert.ok(valid.has(pattern), `Padrao invalido em ${exercise.id}: ${pattern}`);
+  counts[pattern] += 1;
+
+  const previous = byName.get(exercise.name);
+  if (previous) {
+    assert.equal(previous, pattern, `Nome duplicado com padroes diferentes: ${exercise.name}`);
+  } else {
+    byName.set(exercise.name, pattern);
+  }
+}
+
+assert.equal(EXERCISES_DATABASE.length, 243, 'Catalogo deve ter 243 itens');
+assert.equal(byName.size, 208, 'Catalogo deve ter 208 nomes unicos');
+
+for (const pattern of MOTOR_PATTERNS) {
+  assert.equal(
+    counts[pattern.id],
+    MOTOR_PATTERN_COUNTS[pattern.id],
+    `Contagem de ${pattern.id}: esperado ${MOTOR_PATTERN_COUNTS[pattern.id]}, recebido ${counts[pattern.id]}`
+  );
+}
+
+const coreTotal = counts['core-flexion'] + counts['core-plank'] + counts['core-lever'];
+assert.equal(coreTotal, 97, `Core deve somar 97, recebido ${coreTotal}`);
+assert.equal(Object.values(counts).reduce((sum, n) => sum + n, 0), 243, 'Soma dos padroes deve ser 243');
+
+for (const id of ['greatest-stretch', 'spiderman-stretch', 'spiderman_stretch']) {
+  const exercise = EXERCISES_DATABASE.find(item => item.id === id);
+  assert.ok(exercise, `Alias ausente: ${id}`);
+  const pattern = getMotorPatternId(exercise);
+  assert.equal(pattern, 'mobility', `Alias ${id} deveria ser mobilidade, recebeu ${pattern}`);
+  assert.ok(!pattern.startsWith('pull-'), `Alias ${id} nao pode cair em puxar`);
+}
+
+console.log('Padroes validos:', MOTOR_PATTERNS.length);
+console.log('Itens:', EXERCISES_DATABASE.length, '| nomes unicos:', byName.size);
+console.log('Contagens:', counts);
+console.log('Core:', coreTotal, '(flexao', counts['core-flexion'], '/ prancha', counts['core-plank'], '/ alavanca', counts['core-lever'], ')');
+console.log('\nOK: todo exercicio e todo nome unico tem padrao motor.');
