@@ -52,14 +52,31 @@ export const pol = (a: Vec2, g: number, l: number): Vec2 =>
 
 /**
  * Cinemática Inversa (Inverse Kinematics 2D) com ângulo de dobra articular (bd)
+ * Limita a distancia pelo alcance e tambem pela dobra minima/maxima do membro:
+ * sem isso o cotovelo ou joelho podia fechar sobre si mesmo (0 grau).
  */
+export const MIN_JOINT_ANGLE_DEG = 20;
+export const MAX_JOINT_ANGLE_DEG = 175;
+
 export function ik(A: Vec2, B: Vec2, l1: number, l2: number, bd: number): Vec2 {
   const dx = B.x - A.x;
   const dy = B.y - A.y;
   const r = Math.hypot(dx, dy) || 1;
   const ux = dx / r;
   const uy = dy / r;
-  const d = Math.min(Math.max(r, Math.abs(l1 - l2) + 0.5), l1 + l2 - 0.5);
+
+  const reachMin = Math.abs(l1 - l2);
+  const reachMax = l1 + l2;
+  const clampAngle = (deg: number) =>
+    Math.sqrt(
+      Math.max(
+        0,
+        l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos((Math.min(180, Math.max(0, deg)) * Math.PI) / 180)
+      )
+    );
+  const minDistance = Math.max(reachMin, clampAngle(MIN_JOINT_ANGLE_DEG));
+  const maxDistance = Math.min(reachMax, clampAngle(MAX_JOINT_ANGLE_DEG));
+  const d = Math.min(Math.max(r, minDistance), maxDistance);
   const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
   const h = Math.sqrt(Math.max(l1 * l1 - a * a, 0));
   return V(A.x + ux * a - uy * h * bd, A.y + uy * a + ux * h * bd);
