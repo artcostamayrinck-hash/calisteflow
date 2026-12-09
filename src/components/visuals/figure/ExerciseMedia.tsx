@@ -13,6 +13,7 @@ import { ExerciseFigure } from './ExerciseFigure';
 import { ReferenceFigure } from './ReferenceFigure';
 import { FigureControlsBar } from './FigureControlsBar';
 import { MuscleInspectorModal } from './MuscleInspectorModal';
+import { MotorPatternFrames } from './MotorPatternFrames';
 import { Maximize2, X, Activity } from 'lucide-react';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { getAvatarSettings } from '../../../utils/appSettings';
@@ -223,6 +224,11 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
             onToggleDeviatePosture={() => setDeviatePosture(prev => !prev)}
             compact={mode === 'workout'}
           />
+        </div>
+
+        {/* Quadros do padrao motor */}
+        <div className="w-full mt-2.5 p-3 rounded-2xl glass-card border border-white/10">
+          <MotorPatternFrames exercise={exercise} compact />
         </div>
 
         {/* Legenda Textual e Interativa dos Músculos (Verde Principal / Azul Secundário) */}

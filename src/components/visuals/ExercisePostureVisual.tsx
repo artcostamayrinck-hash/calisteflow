@@ -15,6 +15,7 @@ import { FigureControlsBar } from './figure/FigureControlsBar';
 import { MuscleInspectorModal } from './figure/MuscleInspectorModal';
 import { getAnimationDefForExercise } from './figure/poseDatabase';
 import { getReferenceExerciseDef } from './figure/referenceEngine';
+import { MotorPatternFrames } from './figure/MotorPatternFrames';
 
 interface ExercisePostureVisualProps {
   exercise: Exercise;
@@ -238,6 +239,11 @@ export const ExercisePostureVisual: React.FC<ExercisePostureVisualProps> = ({
             <span>Músculos</span>
           </button>
         )}
+      </div>
+
+      {/* Quadros do padrao motor: 3 fases com seta do inicio ao fim */}
+      <div className="px-3 py-2.5 bg-slate-950/40 border-t border-slate-800/70">
+        <MotorPatternFrames exercise={exercise} compact />
       </div>
 
       {/* Controles unificados de modo, câmera, velocidade e quadro a quadro */}
