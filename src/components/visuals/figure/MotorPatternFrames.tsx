@@ -25,7 +25,7 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
     return { id, meta: getMotorPattern(id), motion: MOTOR_PATTERN_MOTION[id] };
   }, [patternId, exercise]);
 
-  const { frames, arrow } = useMemo(() => getMotorPatternFrames(resolved.id), [resolved.id]);
+  const { frames, arrow, staticMarker } = useMemo(() => getMotorPatternFrames(resolved.id), [resolved.id]);
   const markerId = `motor-arrow-${resolved.id}`;
   const middle = Math.floor(frames.length / 2);
 
@@ -59,30 +59,46 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                 className="absolute inset-0 w-full h-full pointer-events-none"
                 aria-hidden="true"
               >
-                <defs>
-                  <marker
-                    id={markerId}
-                    viewBox="0 0 10 10"
-                    refX="8"
-                    refY="5"
-                    markerWidth="6"
-                    markerHeight="6"
-                    orient="auto-start-reverse"
-                  >
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399" />
-                  </marker>
-                </defs>
-                <line
-                  x1={arrow.x1}
-                  y1={arrow.y1}
-                  x2={arrow.x2}
-                  y2={arrow.y2}
-                  stroke="#34d399"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  opacity="0.9"
-                  markerEnd={`url(#${markerId})`}
-                />
+                {arrow ? (
+                  <>
+                    <defs>
+                      <marker
+                        id={markerId}
+                        viewBox="0 0 10 10"
+                        refX="8"
+                        refY="5"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399" />
+                      </marker>
+                    </defs>
+                    <line
+                      x1={arrow.x1}
+                      y1={arrow.y1}
+                      x2={arrow.x2}
+                      y2={arrow.y2}
+                      stroke="#34d399"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      opacity="0.9"
+                      markerEnd={`url(#${markerId})`}
+                    />
+                  </>
+                ) : (
+                  staticMarker && (
+                    <circle
+                      cx={staticMarker.x}
+                      cy={staticMarker.y}
+                      r="20"
+                      fill="none"
+                      stroke="#34d399"
+                      strokeWidth="4"
+                      opacity="0.9"
+                    />
+                  )
+                )}
               </svg>
             )}
             <span className="motor-frame-number absolute bottom-0.5 left-1 text-[10px] font-black text-slate-300">

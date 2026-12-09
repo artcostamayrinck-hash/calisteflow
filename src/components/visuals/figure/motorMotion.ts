@@ -25,7 +25,7 @@ export interface MotorPatternMotion {
 
 export const MOTOR_PATTERN_MOTION: Record<MotorPatternId, MotorPatternMotion> = {
   'push-horizontal': { exerciseId: 'pushup', frames: [0.15, 0.5, 0.85], track: 'S', arrowLabel: 'desce e empurra' },
-  'push-vertical': { exerciseId: 'pike-pushup-joelhos', frames: [0.15, 0.5, 0.85], track: 'S', arrowLabel: 'empurra para cima' },
+  'push-vertical': { exerciseId: 'pike-pushup-joelhos', frames: [0.15, 0.5, 0.85], track: 'S', arrowLabel: 'desce e empurra' },
   'pull-vertical': { exerciseId: 'pullup', frames: [0.2, 0.55, 0.85], track: 'H', arrowLabel: 'puxa para cima' },
   'pull-horizontal': { exerciseId: 'australianpullup', frames: [0.15, 0.5, 0.85], track: 'H', arrowLabel: 'puxa o peito' },
   squat: { exerciseId: 'squat', frames: [0.15, 0.5, 0.85], track: 'H', arrowLabel: 'desce e sobe' },
@@ -36,9 +36,19 @@ export const MOTOR_PATTERN_MOTION: Record<MotorPatternId, MotorPatternMotion> = 
   mobility: { exerciseId: 'postura-crianca', frames: [0.15, 0.5, 0.85], track: 'H', arrowLabel: 'amplia abertura' },
 };
 
+export interface MotorPatternArrow {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 export interface MotorPatternFrameSet {
   frames: string[];
-  arrow: { x1: number; y1: number; x2: number; y2: number };
+  /** Setas de movimento real; null quando o padrao e isometrico. */
+  arrow: MotorPatternArrow | null;
+  /** Ponto do marcador estatico; so existe quando `arrow` e null. */
+  staticMarker: Vec2 | null;
 }
 
 const cache = new Map<MotorPatternId, MotorPatternFrameSet>();
@@ -46,12 +56,21 @@ const cache = new Map<MotorPatternId, MotorPatternFrameSet>();
 /** Comprimento minimo da seta em unidades do SVG, para continuar legivel nos card pequenos. */
 export const MIN_ARROW_UNITS = 60;
 
-function shorten(from: Vec2, to: Vec2, padStart = 14, padEnd = 10) {
+/**
+ * Piso de deslocamento real, em unidades do SVG. Abaixo dele o padrao e
+ * isometrico ou quase (prancha 0,5 u, mobilidade 2,4 u): desenhar seta ali
+ * mostraria movimento que nao existe. O minimo de MIN_ARROW_UNITS so vale
+ * acima deste piso.
+ */
+export const ARROW_MOTION_FLOOR = 6;
+
+function shorten(from: Vec2, to: Vec2, padStart = 14, padEnd = 10): MotorPatternArrow | null {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy);
-  const ux = len < 1 ? 0 : dx / len;
-  const uy = len < 1 ? -1 : dy / len;
+  if (len < ARROW_MOTION_FLOOR) return null;
+  const ux = dx / len;
+  const uy = dy / len;
   const usable = Math.max(MIN_ARROW_UNITS, len - padStart - padEnd);
   const midX = (from.x + to.x) / 2;
   const midY = (from.y + to.y) / 2;
@@ -77,7 +96,13 @@ export function getMotorPatternFrames(patternId: MotorPatternId): MotorPatternFr
   const start = getProjectedPoseJoints(def, motion.frames[0], 'lateral')[motion.track];
   const end = getProjectedPoseJoints(def, motion.frames[motion.frames.length - 1], 'lateral')[motion.track];
 
-  const result = { frames, arrow: shorten(start, end) };
+  const result: MotorPatternFrameSet = {
+    frames,
+    // Isometrico: seta mentiria. Marca o ponto fixo que a seta acompanharia.
+    arrow: shorten(start, end),
+    staticMarker: null,
+  };
+  if (!result.arrow) result.staticMarker = { x: start.x, y: start.y };
   cache.set(patternId, result);
   return result;
 }

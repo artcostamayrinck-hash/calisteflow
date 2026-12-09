@@ -5,7 +5,7 @@ register('./ts-extension-hook.mjs', import.meta.url);
 
 const { EXERCISES_DATABASE } = await import('../src/data/exercisesData.ts');
 const { MOTOR_PATTERNS, getMotorPatternId } = await import('../src/components/visuals/figure/motorPatterns.ts');
-const { MOTOR_PATTERN_MOTION, getMotorPatternFrames, getMotorPatternSignature } = await import(
+const { MOTOR_PATTERN_MOTION, getMotorPatternFrames, getMotorPatternSignature, getArrowEndpoints, ARROW_MOTION_FLOOR, MIN_ARROW_UNITS } = await import(
   '../src/components/visuals/figure/motorMotion.ts'
 );
 
@@ -27,23 +27,35 @@ for (const pattern of MOTOR_PATTERNS) {
     `Exercicio canonico ${motion.exerciseId} nao pertence ao padrao ${pattern.id}`
   );
 
-  const { frames, arrow } = getMotorPatternFrames(pattern.id);
+  const { frames, arrow, staticMarker } = getMotorPatternFrames(pattern.id);
   assert.equal(frames.length, motion.frames.length, `Quadros gerados divergem em ${pattern.id}`);
   for (const svg of frames) {
     assert.ok(svg.includes('<path'), `Quadro vazio em ${pattern.id}`);
     assert.ok(svg.length > 1000, `Quadro curto demais em ${pattern.id}`);
   }
-  const arrowLength = Math.hypot(arrow.x2 - arrow.x1, arrow.y2 - arrow.y1);
-  assert.ok(arrowLength > 10, `Seta curta demais em ${pattern.id}: ${arrowLength}`);
-  assert.ok(
-    arrowLength >= 50,
-    `Seta ilegivel em ${pattern.id}: ${arrowLength.toFixed(1)} unidades, minimo 50`
-  );
-  for (const [key, value] of Object.entries(arrow)) {
+
+  // Deriva a expectativa do proprio catalogo: deslocamento real medido nos quadros.
+  const { start, end } = getArrowEndpoints(pattern.id);
+  const displacement = Math.hypot(end.x - start.x, end.y - start.y);
+  if (displacement < ARROW_MOTION_FLOOR) {
+    assert.equal(arrow, null, `Padrao isometrico ${pattern.id} (${displacement.toFixed(1)} u) nao pode ter seta de movimento`);
+    assert.ok(staticMarker, `Padrao isometrico ${pattern.id} precisa do marcador estatico`);
+    assert.ok(staticMarker.x >= 0 && staticMarker.x <= 400 && staticMarker.y >= 0 && staticMarker.y <= 300,
+      `Marcador de ${pattern.id} fora do quadro`);
+  } else {
+    assert.ok(arrow, `Padrao com deslocamento ${pattern.id} (${displacement.toFixed(1)} u) precisa de seta`);
+    assert.equal(staticMarker, null, `Padrao em movimento ${pattern.id} nao usa marcador estatico`);
+    const arrowLength = Math.hypot(arrow.x2 - arrow.x1, arrow.y2 - arrow.y1);
     assert.ok(
-      value >= 0 && value <= (key.startsWith('x') ? 400 : 300),
-      `Seta de ${pattern.id} fora do quadro em ${key}=${value.toFixed(1)}`
+      arrowLength >= MIN_ARROW_UNITS - 0.5,
+      `Seta ilegivel em ${pattern.id}: ${arrowLength.toFixed(1)} unidades, minimo ${MIN_ARROW_UNITS}`
     );
+    for (const [key, value] of Object.entries(arrow)) {
+      assert.ok(
+        value >= 0 && value <= (key.startsWith('x') ? 400 : 300),
+        `Seta de ${pattern.id} fora do quadro em ${key}=${value.toFixed(1)}`
+      );
+    }
   }
 
   signatures.set(pattern.id, getMotorPatternSignature(pattern.id));
