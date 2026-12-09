@@ -592,6 +592,7 @@ html.theme-light .light-scope .text-cyan-400 {
 
 html.theme-light .light-scope .text-amber-100,
 html.theme-light .light-scope .text-amber-200,
+html.theme-light .light-scope .text-amber-200\/90,
 html.theme-light .light-scope .text-amber-300,
 html.theme-light .light-scope .text-amber-400,
 html.theme-light .light-scope .text-yellow-300 {
@@ -619,7 +620,8 @@ html.theme-light .light-scope .text-blue-400 {
   color: #1d4ed8 !important;
 }
 
-html.theme-light .light-scope .text-sky-300 {
+html.theme-light .light-scope .text-sky-300,
+html.theme-light .light-scope .text-sky-400 {
   color: #0369a1 !important;
 }
 

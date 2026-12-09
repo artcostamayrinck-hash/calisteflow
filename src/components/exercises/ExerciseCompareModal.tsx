@@ -53,7 +53,7 @@ export const ExerciseCompareModal: React.FC<ExerciseCompareModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="compare-exercises-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md"
+      className="light-scope fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md"
       onClick={onClose}
     >
       <div

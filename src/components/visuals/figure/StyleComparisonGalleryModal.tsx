@@ -133,7 +133,7 @@ export const StyleComparisonGalleryModal: React.FC<StyleComparisonGalleryModalPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-200"
+      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div

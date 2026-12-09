@@ -31,7 +31,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-5">
+      <div className="light-scope min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-5">
         <div role="alert" className="w-full max-w-md glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4">
           <div className="flex items-center gap-2.5 text-amber-300">
             <AlertTriangle aria-hidden="true" className="w-5 h-5 shrink-0" />
