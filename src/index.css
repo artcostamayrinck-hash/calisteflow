@@ -528,8 +528,16 @@ html.theme-light .view-4telas .bg-black\/60 {
   background-color: rgba(226, 232, 240, 0.5) !important;
 }
 
-/* Tema claro: campo com fundo e borda brancos translucidos sumia sobre o painel
-   claro e virava texto solto. Fundo branco solido e borda slate media. */
+/* Tema claro: campos com fundo e borda brancos translucidos sumiam sobre o painel
+   claro e viravam texto solto. Fundo branco solido e borda slate media. */
+html.theme-light .view-4telas .bg-slate-950\/90,
+html.theme-light .view-4telas .bg-slate-950\/85,
+html.theme-light .view-4telas .bg-slate-900\/90,
+html.theme-light .view-4telas .bg-slate-900\/85,
+html.theme-light .view-4telas .bg-slate-900\/80 {
+  background-color: #e2e8f0 !important;
+}
+
 html.theme-light .view-4telas input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
 html.theme-light .view-4telas select,
 html.theme-light .view-4telas textarea {
@@ -696,6 +704,13 @@ html.theme-light .light-scope .bg-slate-700 {
    painel claro, com o botao branco por cima (1,08:1). Escurece so o trilho. */
 html.theme-light .prefs-panel .bg-white\/15 {
   background-color: #64748b !important;
+}
+
+/* Tema claro: os cartoes do seletor de tema usam bg-slate-900/80 e /90, que
+   ficavam escuros sem o .light-scope e deixavam text-slate-300/400 a 1,08:1. */
+html.theme-light .prefs-panel .bg-slate-900\/80,
+html.theme-light .prefs-panel .bg-slate-900\/90 {
+  background-color: #f1f5f9 !important;
 }
 
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
