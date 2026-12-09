@@ -370,9 +370,9 @@ export const HistoryView = ({
               <AlertCircle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-100">
+              <h2 className="text-xs sm:text-sm font-bold text-slate-100">
                 Lembrete de Segurança: Faça seu backup mensal
-              </h4>
+              </h2>
               <p className="text-[11px] text-slate-300 mt-0.5">
                 Seus {history.length} treinos estão salvos no aparelho. Baixe o JSON para nunca perder seu histórico.
               </p>
@@ -551,9 +551,9 @@ export const HistoryView = ({
                   <Calendar className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-100 tracking-tight">
+                  <h2 className="text-xs sm:text-sm font-black text-slate-100 tracking-tight">
                     Constância de Treinos (Últimas 4 Semanas)
-                  </h3>
+                  </h2>
                   <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
                     {workoutsThisWeek} {workoutsThisWeek === 1 ? 'treino realizado' : 'treinos realizados'} nesta semana
                   </p>

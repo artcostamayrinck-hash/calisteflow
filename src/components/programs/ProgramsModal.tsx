@@ -67,7 +67,7 @@ export const ProgramsModal: React.FC<ProgramsModalProps> = ({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-3xl max-h-[min(92dvh,calc(100dvh-2rem))] bg-slate-950 border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
+        className="light-scope w-full max-w-3xl max-h-[min(92dvh,calc(100dvh-2rem))] bg-slate-950 border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-slate-900/60 shrink-0">
@@ -83,7 +83,7 @@ export const ProgramsModal: React.FC<ProgramsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar programas"
-            className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
+            className="tap-icon p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -103,7 +103,7 @@ export const ProgramsModal: React.FC<ProgramsModalProps> = ({
               key={f.id}
               type="button"
               onClick={() => setCategoryFilter(f.id)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap ${
+              className={`tap-target px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap ${
                 categoryFilter === f.id ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-white/5 text-slate-400 hover:text-white'
               }`}
             >
@@ -137,7 +137,7 @@ export const ProgramsModal: React.FC<ProgramsModalProps> = ({
                           setFavoriteIds(toggleFavoriteProgram(prog.id));
                         }}
                         aria-label={isFav ? 'Remover programa dos favoritos' : 'Favoritar programa'}
-                        className={`p-1.5 rounded-lg ${isFav ? 'text-amber-300 bg-amber-400/15' : 'text-slate-500 hover:text-white'}`}
+                        className={`tap-icon p-1.5 rounded-lg ${isFav ? 'text-amber-300 bg-amber-400/15' : 'text-slate-500 hover:text-white'}`}
                       >
                         <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-300' : ''}`} />
                       </button>

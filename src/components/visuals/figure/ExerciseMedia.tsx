@@ -262,7 +262,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
       {/* Modal Expandido para Inspeção Minuciosa */}
       {isFullscreen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200"
+          className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-2xl animate-in fade-in duration-200"
           onClick={() => setIsFullscreen(false)}
         >
           <div

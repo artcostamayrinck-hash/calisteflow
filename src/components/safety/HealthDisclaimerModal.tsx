@@ -33,7 +33,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+    <div className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
       <div
         ref={dialogRef}
         role="dialog"

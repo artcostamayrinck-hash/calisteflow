@@ -157,6 +157,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   // Quick notice banner
   const [quickNotice, setQuickNotice] = useState<string | null>(null);
 
+  // Anúncios curtos para leitores de tela (descanso e troca de exercício).
+  const [srAnnouncement, setSrAnnouncement] = useState<string>('');
+
   // Unlocked progressions to recommend
   const [unlockedProgressions, setUnlockedProgressions] = useState<Array<{ from: string; to: string; toName: string }>>([]);
 
@@ -325,6 +328,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
     setPhase('rest');
+    setSrAnnouncement(`Descanso de ${restTime} segundos iniciado.`);
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
@@ -389,6 +393,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
     setPhase('rest');
+    setSrAnnouncement(`Descanso de ${restTime} segundos iniciado.`);
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
@@ -669,6 +674,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         soundManager.playSuccessChime();
         soundManager.triggerHaptic([200, 100, 200, 100, 400]);
         speechVoice.speak('Descanso concluído! Prepare-se para a próxima série.');
+        setSrAnnouncement('Descanso concluído. Prepare-se para a próxima série.');
         setRestTargetTimestamp(null);
         setShowRestDoneAlert(true);
         setIsRestTimerRunning(false);
@@ -702,6 +708,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         const target = isIsometric
           ? (currentRoutineExercise.targetHoldSeconds || currentExerciseData.defaultHoldSeconds || 30)
           : (currentRoutineExercise.targetReps || currentExerciseData.defaultReps || 10);
+        setSrAnnouncement(
+          `Exercício ${exerciseIndex + 1} de ${activeRoutine.exercises.length}: ${currentExerciseData.name}. Série ${setIndex + 1} de ${currentRoutineExercise.sets}.`
+        );
         speechVoice.speakExerciseIntro(
           currentExerciseData.name,
           isIsometric,
@@ -925,12 +934,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden select-none box-border ${
+      className={`light-scope player-surface fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] max-h-[100dvh] w-full overflow-hidden select-none box-border ${
         isOutdoorMode
           ? 'bg-black text-white'
           : 'bg-[#060913] text-slate-100'
       }`}
     >
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {srAnnouncement}
+      </div>
+
       {/* Top HUD Bar */}
       <header
         className={`px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 border-b flex items-center justify-between gap-2 shrink-0 w-full min-w-0 ${
@@ -1335,15 +1348,22 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight truncate">
                   {currentExerciseData ? currentExerciseData.name : currentRoutineExercise.exerciseId}
                 </h2>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-400 mt-0.5" aria-label="Série, repetições e descanso">
+                  <span>Série {setIndex + 1}/{currentRoutineExercise.sets}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>{isIsometric ? `${currentRoutineExercise.targetHoldSeconds || 30}s` : `${currentRoutineExercise.targetReps || currentExerciseData?.defaultReps || 10} reps`}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>Descanso {currentRoutineExercise.restSeconds || 60}s</span>
+                </div>
                 {currentRoutineExercise.notes && (
-                  <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium truncate">
+                  <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium whitespace-normal break-words">
                     💡 {currentRoutineExercise.notes}
                   </p>
                 )}
                 {currentExerciseData?.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
-                  <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
-                    <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                    <span className="truncate">{currentExerciseData.safetyCautions[0]}</span>
+                  <div className="flex items-start gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
+                    <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="whitespace-normal break-words">{currentExerciseData.safetyCautions[0]}</span>
                   </div>
                 )}
               </div>
@@ -1398,9 +1418,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {/* Quick Notice / Celebration Banner */}
             {quickNotice && (
               <div className="w-full bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold p-3 rounded-2xl shadow-xl flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-2">
-                <div className="flex items-center gap-2 truncate">
-                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="truncate">{quickNotice}</span>
+                <div className="flex items-start gap-2 min-w-0">
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span className="whitespace-normal break-words">{quickNotice}</span>
                 </div>
                 <button type="button" onClick={() => setQuickNotice(null)} className="text-slate-400 hover:text-white shrink-0">
                   <X className="w-4 h-4" />
@@ -1806,6 +1826,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
+                  role="timer"
+                  aria-label={`Descanso: ${restSecondsLeft} segundos restantes`}
                   className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums transition-transform ${
                     restSecondsLeft <= 3
                       ? 'text-rose-500 scale-110 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]'
@@ -2033,7 +2055,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             type="button"
             onClick={() => {
               soundManager.triggerHaptic([30]);
-              handleTriggerFinish();
+              setShowExitConfirm(true);
             }}
             className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition glow-emerald"
             aria-label="Finalizar Treino"
@@ -2266,10 +2288,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           onClick={() => setShowExitConfirm(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exit-workout-title"
             className="w-full max-w-sm glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
+            <h3 id="exit-workout-title" className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
               Você pode finalizar e salvar todo o progresso realizado até agora ou descartar esta sessão.
             </p>
@@ -2279,7 +2304,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   setShowExitConfirm(false);
                   handleTriggerFinish();
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
+                className="w-full min-h-11 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
               >
                 Concluir e Salvar no Histórico
               </button>
@@ -2289,13 +2314,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   clearActiveWorkoutBackup();
                   onExitWorkout();
                 }}
-                className="w-full py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
+                className="w-full min-h-11 py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
               >
                 Descartar Sessão e Sair
               </button>
               <button
                 onClick={() => setShowExitConfirm(false)}
-                className="w-full py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
+                className="w-full min-h-11 py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
               >
                 Continuar Treinando
               </button>

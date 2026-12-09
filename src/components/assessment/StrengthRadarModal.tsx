@@ -118,7 +118,7 @@ export const StrengthRadarModal: React.FC<StrengthRadarModalProps> = ({ onClose 
       role="dialog"
       aria-modal="true"
       aria-labelledby="radar-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div className="w-full max-w-lg glass-panel border border-white/10 rounded-3xl shadow-2xl flex flex-col max-h-[min(94dvh,calc(100dvh-2rem))] overflow-hidden">
         {/* Header */}

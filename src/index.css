@@ -528,8 +528,16 @@ html.theme-light .view-4telas .bg-black\/60 {
   background-color: rgba(226, 232, 240, 0.5) !important;
 }
 
-/* Tema claro: campo com fundo e borda brancos translucidos sumia sobre o painel
-   claro e virava texto solto. Fundo branco solido e borda slate media. */
+/* Tema claro: campos com fundo e borda brancos translucidos sumiam sobre o painel
+   claro e viravam texto solto. Fundo branco solido e borda slate media. */
+html.theme-light .view-4telas .bg-slate-950\/90,
+html.theme-light .view-4telas .bg-slate-950\/85,
+html.theme-light .view-4telas .bg-slate-900\/90,
+html.theme-light .view-4telas .bg-slate-900\/85,
+html.theme-light .view-4telas .bg-slate-900\/80 {
+  background-color: #e2e8f0 !important;
+}
+
 html.theme-light .view-4telas input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
 html.theme-light .view-4telas select,
 html.theme-light .view-4telas textarea {
@@ -537,8 +545,178 @@ html.theme-light .view-4telas textarea {
   border-color: #64748b !important;
 }
 
-html.theme-light .view-4telas .bg-emerald-500\/20 {
+html.theme-light .view-4telas .bg-emerald-500\/20,
+html.theme-light .light-scope .bg-emerald-500\/20 {
   background-color: #d1fae5 !important;
+}
+
+/* Piso de toque reutilizavel fora das 4 telas principais. */
+.tap-icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tap-target {
+  min-height: 44px;
+}
+
+/* Tema claro nas telas fora das 4 principais: escopo por classe no container. */
+html.theme-light .light-scope .text-white {
+  color: #0f172a !important;
+}
+
+html.theme-light .light-scope .bg-slate-950\/90,
+html.theme-light .light-scope .bg-slate-950\/85,
+html.theme-light .light-scope .bg-slate-950\/80,
+html.theme-light .light-scope .bg-slate-950\/70,
+html.theme-light .light-scope .bg-slate-950\/60,
+html.theme-light .light-scope .bg-slate-950\/50,
+html.theme-light .light-scope .bg-slate-950\/40,
+html.theme-light .light-scope .bg-slate-900\/90,
+html.theme-light .light-scope .bg-slate-900\/80,
+html.theme-light .light-scope .bg-slate-900\/70,
+html.theme-light .light-scope .bg-slate-900\/60 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Acentos claros do player no tema claro: mesma familia ja usada nas 4 telas. */
+html.theme-light .light-scope .text-emerald-100,
+html.theme-light .light-scope .text-emerald-200,
+html.theme-light .light-scope .text-emerald-300,
+html.theme-light .light-scope .text-emerald-400 {
+  color: #064e3b !important;
+}
+
+html.theme-light .light-scope .text-teal-100,
+html.theme-light .light-scope .text-teal-200,
+html.theme-light .light-scope .text-teal-300,
+html.theme-light .light-scope .text-teal-400 {
+  color: #0f766e !important;
+}
+
+html.theme-light .light-scope .text-cyan-100,
+html.theme-light .light-scope .text-cyan-200,
+html.theme-light .light-scope .text-cyan-300,
+html.theme-light .light-scope .text-cyan-400 {
+  color: #155e75 !important;
+}
+
+html.theme-light .light-scope .text-amber-100,
+html.theme-light .light-scope .text-amber-200,
+html.theme-light .light-scope .text-amber-200\/90,
+html.theme-light .light-scope .text-amber-300,
+html.theme-light .light-scope .text-amber-400,
+html.theme-light .light-scope .text-yellow-300 {
+  color: #854d0e !important;
+}
+
+html.theme-light .light-scope .text-orange-200,
+html.theme-light .light-scope .text-orange-300 {
+  color: #c2410c !important;
+}
+
+html.theme-light .light-scope .text-rose-100,
+html.theme-light .light-scope .text-rose-200,
+html.theme-light .light-scope .text-rose-300,
+html.theme-light .light-scope .text-rose-400 {
+  color: #be123c !important;
+}
+
+html.theme-light .light-scope .text-purple-200,
+html.theme-light .light-scope .text-purple-300,
+html.theme-light .light-scope .text-purple-400,
+html.theme-light .light-scope .text-violet-200,
+html.theme-light .light-scope .text-violet-300,
+html.theme-light .light-scope .text-violet-400 {
+  color: #6d28d9 !important;
+}
+
+html.theme-light .light-scope .text-blue-300,
+html.theme-light .light-scope .text-blue-400 {
+  color: #1d4ed8 !important;
+}
+
+html.theme-light .light-scope .text-sky-200,
+html.theme-light .light-scope .text-sky-300,
+html.theme-light .light-scope .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html.theme-light .light-scope .text-indigo-200,
+html.theme-light .light-scope .text-indigo-300 {
+  color: #4338ca !important;
+}
+
+html.theme-light .light-scope .text-lime-200,
+html.theme-light .light-scope .text-lime-300 {
+  color: #4d7c0f !important;
+}
+
+html.theme-light .light-scope .text-yellow-200 {
+  color: #854d0e !important;
+}
+
+html.theme-light .light-scope .bg-black\/20,
+html.theme-light .view-4telas .bg-black\/20 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .light-scope .bg-white\/5,
+html.theme-light .light-scope .bg-white\/10 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .light-scope .bg-cyan-950\/50 {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .light-scope .text-amber-300,
+html.theme-light .light-scope .text-amber-300\/90,
+html.theme-light .light-scope .text-amber-300\/80 {
+  color: #92400e !important;
+}
+
+html.theme-light .light-scope .text-emerald-300,
+html.theme-light .light-scope .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.theme-light .light-scope .text-slate-500 {
+  color: #475569 !important;
+}
+
+html.theme-light .light-scope .text-emerald-300,
+html.theme-light .light-scope .text-emerald-400 {
+  color: #064e3b !important;
+}
+
+html.theme-light .light-scope.player-surface {
+  background: #f8fafc !important;
+  background-image: none !important;
+}
+
+html.theme-light .light-scope .bg-slate-800,
+html.theme-light .light-scope .bg-slate-700 {
+  background-color: #e2e8f0 !important;
+}
+
+/* Tema claro: trilho do interruptor desligado ficava branco translucido sobre
+   painel claro, com o botao branco por cima (1,08:1). Escurece so o trilho. */
+html.theme-light .prefs-panel .bg-white\/15 {
+  background-color: #64748b !important;
+}
+
+/* Tema claro: os cartoes do seletor de tema usam bg-slate-900/80 e /90, que
+   ficavam escuros sem o .light-scope e deixavam text-slate-300/400 a 1,08:1. */
+html.theme-light .prefs-panel .bg-slate-900\/80,
+html.theme-light .prefs-panel .bg-slate-900\/90 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Tema claro: o texto de apoio do cartao de backup usa emerald-300 com 80% de
+   opacidade, fora do remapeamento dos acentos, e ficava a 1,42:1. */
+html.theme-light .prefs-panel .text-emerald-300\/80 {
+  color: #047857 !important;
 }
 
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */

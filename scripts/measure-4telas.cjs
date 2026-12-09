@@ -271,7 +271,7 @@ const VIEWPORTS = [
 ];
 
 const MODALS = [
-  { key: 'rotinas-detalhe', tab: 'rotinas', open: `(() => { const h=document.querySelector('.view-4telas h3'); if(!h) return false; h.click(); return true; })()` },
+  { key: 'rotinas-detalhe', tab: 'rotinas', open: `(() => { const h=document.querySelector('.view-4telas h2, .view-4telas h3'); if(!h) return false; h.click(); return true; })()` },
   { key: 'rotinas-editor', tab: 'rotinas', open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.includes('Nova Rotina')); if(!b) return false; b.click(); return true; })()` },
   { key: 'rotinas-share', tab: 'rotinas', open: `(() => { const b=document.querySelector('.view-4telas [aria-label="Compartilhar ficha"]'); if(!b) return false; b.click(); return true; })()` },
   { key: 'semana-dia', tab: 'semana', open: `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>x.textContent.trim()==='Editar'); if(!b) return false; b.click(); return true; })()` },

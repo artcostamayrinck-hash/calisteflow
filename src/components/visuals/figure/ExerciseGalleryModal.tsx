@@ -78,7 +78,7 @@ export const ExerciseGalleryModal: React.FC<ExerciseGalleryModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/95 backdrop-blur-2xl animate-in fade-in duration-150">
+    <div className="light-scope fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/95 backdrop-blur-2xl animate-in fade-in duration-150">
       <div className="w-full max-w-6xl h-[94vh] glass-panel border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
         {/* Cabeçalho */}
         <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">

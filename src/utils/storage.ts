@@ -22,6 +22,153 @@ import { createPresetWeeklyPlan } from './workoutGenerator';
 import { idbStorage } from './indexedDb';
 import { clearCalisteFlowLocalStorage } from './localStorageKeys';
 
+const QUARANTINE_PREFIX = 'calistheflow_quarantine_v1_';
+const STORAGE_WARNINGS_KEY = 'calistheflow_storage_warnings_v1';
+export const STORAGE_WARNING_EVENT = 'calisteflow-storage-warning';
+
+export interface StorageHealthWarning {
+  id: string;
+  kind: 'corrupt' | 'quota';
+  key: string;
+  quarantineKey?: string;
+  message: string;
+  createdAt: string;
+}
+
+/** Rótulos humanos para avisos ao usuário. */
+const KEY_LABELS: Record<string, string> = {
+  calistheflow_routines_v1: 'rotinas',
+  calistheflow_history_v1: 'histórico de treinos',
+  calistheflow_weekly_plan_v1: 'planejamento semanal',
+  calistheflow_user_profile_v1: 'perfil',
+  calistheflow_active_workout_backup_v1: 'treino em andamento',
+  calistheflow_diary_v1: 'diário',
+  calistheflow_favorites_v1: 'favoritos',
+  calistheflow_recents_v1: 'exercícios recentes',
+  calistheflow_journey_progress_v1: 'progresso da jornada',
+  calistheflow_prs_v1: 'recordes pessoais',
+  calistheflow_settings_v1: 'configurações',
+};
+
+// Avisos desta sessão: o localStorage pode estar cheio ou bloqueado, então o
+// banner também precisa funcionar só com memória.
+let memoryWarnings: StorageHealthWarning[] = [];
+
+function emitStorageWarning(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(STORAGE_WARNING_EVENT));
+    }
+  } catch {
+    // ambiente sem window
+  }
+}
+
+function addStorageWarning(warning: Omit<StorageHealthWarning, 'id' | 'createdAt'>): void {
+  const next: StorageHealthWarning = {
+    ...warning,
+    id: `warn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+  };
+  memoryWarnings = [next, ...memoryWarnings].slice(0, 10);
+  try {
+    const raw = localStorage.getItem(STORAGE_WARNINGS_KEY);
+    const existing = raw ? (JSON.parse(raw) as StorageHealthWarning[]) : [];
+    localStorage.setItem(STORAGE_WARNINGS_KEY, JSON.stringify([next, ...existing].slice(0, 10)));
+  } catch {
+    // Sem espaço: o aviso fica só em memória e o banner ainda abre nesta sessão.
+  }
+  emitStorageWarning();
+}
+
+export function getStorageHealthWarnings(): StorageHealthWarning[] {
+  let stored: StorageHealthWarning[] = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_WARNINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    stored = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    // usa apenas a memória
+  }
+  const seen = new Set<string>();
+  return [...memoryWarnings, ...stored].filter(w => {
+    if (seen.has(w.id)) return false;
+    seen.add(w.id);
+    return true;
+  }).slice(0, 10);
+}
+
+export function dismissStorageHealthWarnings(): void {
+  memoryWarnings = [];
+  try {
+    localStorage.removeItem(STORAGE_WARNINGS_KEY);
+  } catch {
+    // ignore
+  }
+  emitStorageWarning();
+}
+
+/** Salva com tratamento de QuotaExceededError; devolve false e avisa na tela em falha. */
+export function writeAppStorage(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (error) {
+    const isQuota = error instanceof DOMException && (
+      error.name === 'QuotaExceededError' ||
+      error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      error.code === 22
+    );
+    console.error(`Failed to save ${key} to storage:`, error);
+    addStorageWarning({
+      kind: isQuota ? 'quota' : 'corrupt',
+      key,
+      message: isQuota
+        ? `Sem espaço no aparelho para salvar os dados de ${KEY_LABELS[key] || 'treino'}.`
+        : `Não foi possível salvar os dados de ${KEY_LABELS[key] || 'treino'} neste aparelho.`,
+    });
+    return false;
+  }
+}
+
+/**
+ * Lê JSON do localStorage. Se o valor estiver corrompido, move para uma chave
+ * de quarentena, remove o valor quebrado e avisa o usuário para restaurar.
+ */
+export function readAppStorageJson<T>(key: string, fallback: T): T {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return JSON.parse(raw) as T;
+  } catch (error) {
+    console.warn(`[Storage] Valor inválido em ${key}:`, error);
+    if (raw !== null) {
+      const quarantineKey = `${QUARANTINE_PREFIX}${key}_${Date.now()}`;
+      try {
+        localStorage.setItem(quarantineKey, raw);
+        localStorage.removeItem(key);
+      } catch {
+        // sem espaço: mantém o valor original para não perder nada
+      }
+      addStorageWarning({
+        kind: 'corrupt',
+        key,
+        quarantineKey,
+        message: `Os dados de ${KEY_LABELS[key] || 'um item salvo'} estavam corrompidos. Guardamos uma cópia em quarentena.`,
+      });
+    }
+    return fallback;
+  }
+}
+
+/** Restauração oferecida no aviso: aplica o backup automático mais recente. */
+export function restoreLatestAutomaticBackup(): boolean {
+  const backups = getAutomaticDataBackups();
+  if (!backups || backups.length === 0) return false;
+  return restoreDataBackup(backups[0].id);
+}
+
 const STORAGE_KEYS = {
   ROUTINES: 'calistheflow_routines_v1',
   HISTORY: 'calistheflow_history_v1',
@@ -73,27 +220,19 @@ export const clearAllLocalAppData = async (): Promise<{ success: boolean; error?
 };
 
 export const getStoredRoutines = (): Routine[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ROUTINES);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(DEFAULT_ROUTINES));
-      return DEFAULT_ROUTINES;
-    }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_ROUTINES;
-  } catch (error) {
-    console.error('Failed to load routines from storage:', error);
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.ROUTINES) : null;
+  if (!raw) {
+    writeAppStorage(STORAGE_KEYS.ROUTINES, JSON.stringify(DEFAULT_ROUTINES));
     return DEFAULT_ROUTINES;
   }
+  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.ROUTINES, DEFAULT_ROUTINES);
+  return Array.isArray(parsed) && parsed.length > 0 ? (parsed as Routine[]) : DEFAULT_ROUTINES;
 };
 
 export const saveRoutines = (routines: Routine[]): void => {
-  try {
-    localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(routines));
+  if (writeAppStorage(STORAGE_KEYS.ROUTINES, JSON.stringify(routines))) {
     // Assíncrono para IndexedDB
     routines.forEach(r => idbStorage.put('routines', r).catch(() => {}));
-  } catch (error) {
-    console.error('Failed to save routines to storage:', error);
   }
 };
 
@@ -132,43 +271,28 @@ export const resetToDefaultRoutines = (): Routine[] => {
 };
 
 export const getWorkoutHistory = (): WorkoutSession[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error('Failed to load history from storage:', error);
-    return [];
-  }
+  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.HISTORY, []);
+  return Array.isArray(parsed) ? (parsed as WorkoutSession[]) : [];
 };
 
 export const saveWorkoutSession = (session: WorkoutSession): WorkoutSession[] => {
-  try {
-    const current = getWorkoutHistory();
-    const updated = [session, ...current];
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+  const current = getWorkoutHistory();
+  const updated = [session, ...current];
+  if (writeAppStorage(STORAGE_KEYS.HISTORY, JSON.stringify(updated))) {
     // Persistência assíncrona robusta no IndexedDB
     idbStorage.put('sessions', session).catch(() => {});
-    return updated;
-  } catch (error) {
-    console.error('Failed to save workout session to storage:', error);
-    return getWorkoutHistory();
   }
+  return updated;
 };
 
 export const deleteWorkoutSession = (sessionId: string): WorkoutSession[] => {
-  try {
-    const current = getWorkoutHistory();
-    const updated = current.filter(s => s.id !== sessionId);
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+  const current = getWorkoutHistory();
+  const updated = current.filter(s => s.id !== sessionId);
+  if (writeAppStorage(STORAGE_KEYS.HISTORY, JSON.stringify(updated))) {
     // Exclui também do IndexedDB
     idbStorage.delete('sessions', sessionId).catch(() => {});
-    return updated;
-  } catch (error) {
-    console.error('Failed to delete workout session:', error);
-    return getWorkoutHistory();
   }
+  return updated;
 };
 
 /**
@@ -182,7 +306,7 @@ export const syncHistoryFromIndexedDB = async (): Promise<WorkoutSession[] | nul
       if (current.length === 0 && sessions.length > 0) {
         // Safari purgiu localStorage: recupera do IndexedDB!
         const sorted = sessions.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
-        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(sorted));
+        writeAppStorage(STORAGE_KEYS.HISTORY, JSON.stringify(sorted));
         console.log(`[Storage] Recuperadas ${sorted.length} sessões do IndexedDB após purga do Safari.`);
         return sorted;
       }
@@ -271,28 +395,19 @@ export const calculateStats = (
 };
 
 export const getStoredWeeklyPlan = (): WeeklyPlan => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.WEEKLY_PLAN);
-    if (!raw) {
-      const defaultPlan = createPresetWeeklyPlan('ppl');
-      localStorage.setItem(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(defaultPlan));
-      return defaultPlan;
-    }
-    const parsed = JSON.parse(raw);
-    return parsed && parsed.days ? parsed : createPresetWeeklyPlan('ppl');
-  } catch (error) {
-    console.error('Failed to load weekly plan from storage:', error);
-    return createPresetWeeklyPlan('ppl');
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.WEEKLY_PLAN) : null;
+  if (!raw) {
+    const defaultPlan = createPresetWeeklyPlan('ppl');
+    writeAppStorage(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(defaultPlan));
+    return defaultPlan;
   }
+  const parsed = readAppStorageJson<WeeklyPlan | null>(STORAGE_KEYS.WEEKLY_PLAN, null);
+  return parsed && parsed.days ? parsed : createPresetWeeklyPlan('ppl');
 };
 
 export const saveWeeklyPlan = (plan: WeeklyPlan): void => {
-  try {
-    const updated = { ...plan, updatedAt: new Date().toISOString() };
-    localStorage.setItem(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(updated));
-  } catch (error) {
-    console.error('Failed to save weekly plan:', error);
-  }
+  const updated = { ...plan, updatedAt: new Date().toISOString() };
+  writeAppStorage(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(updated));
 };
 
 /**
@@ -333,22 +448,11 @@ export interface OnboardingDraftState {
   profile: Partial<UserOnboardingProfile>;
 }
 
-export const getStoredUserProfile = (): UserOnboardingProfile | null => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
-    return raw ? JSON.parse(raw) : null;
-  } catch (error) {
-    console.error('Failed to load user profile from storage:', error);
-    return null;
-  }
-};
+export const getStoredUserProfile = (): UserOnboardingProfile | null =>
+  readAppStorageJson<UserOnboardingProfile | null>(STORAGE_KEYS.USER_PROFILE, null);
 
 export const saveUserProfile = (profile: UserOnboardingProfile): void => {
-  try {
-    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(profile));
-  } catch (error) {
-    console.error('Failed to save user profile:', error);
-  }
+  writeAppStorage(STORAGE_KEYS.USER_PROFILE, JSON.stringify(profile));
 };
 
 export const getStoredOnboardingDraft = (): OnboardingDraftState | null => {
@@ -379,28 +483,18 @@ export const clearOnboardingDraft = (): void => {
 
 // ================= G3: ACTIVE WORKOUT BACKUP & RESUMPTION =================
 export const saveActiveWorkoutBackup = (backup: ActiveWorkoutBackup): void => {
-  try {
-    localStorage.setItem(STORAGE_KEYS.ACTIVE_WORKOUT_BACKUP, JSON.stringify(backup));
-  } catch (error) {
-    console.error('Failed to save active workout backup:', error);
-  }
+  writeAppStorage(STORAGE_KEYS.ACTIVE_WORKOUT_BACKUP, JSON.stringify(backup));
 };
 
 export const getActiveWorkoutBackup = (): ActiveWorkoutBackup | null => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ACTIVE_WORKOUT_BACKUP);
-    if (!raw) return null;
-    const parsed: ActiveWorkoutBackup = JSON.parse(raw);
-    // Discard if older than 4 hours
-    if (Date.now() - parsed.timestamp > 4 * 60 * 60 * 1000) {
-      clearActiveWorkoutBackup();
-      return null;
-    }
-    return parsed;
-  } catch (error) {
-    console.error('Failed to get active workout backup:', error);
+  const parsed = readAppStorageJson<ActiveWorkoutBackup | null>(STORAGE_KEYS.ACTIVE_WORKOUT_BACKUP, null);
+  if (!parsed) return null;
+  // Discard if older than 4 hours
+  if (Date.now() - parsed.timestamp > 4 * 60 * 60 * 1000) {
+    clearActiveWorkoutBackup();
     return null;
   }
+  return parsed;
 };
 
 export const clearActiveWorkoutBackup = (): void => {
@@ -556,25 +650,15 @@ export const setSafariBannerDismissed = (dismissed: boolean): void => {
 
 // ================= D2: FAVORITES (EXERCISES, PROGRAMS & MOBILITY) & RECENTS =================
 function readStringList(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readAppStorageJson<unknown>(key, []);
+  return Array.isArray(parsed) ? (parsed as string[]) : [];
 }
 
 function toggleStringListItem(key: string, id: string): string[] {
-  try {
-    const current = readStringList(key);
-    const updated = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
-    localStorage.setItem(key, JSON.stringify(updated));
-    return updated;
-  } catch {
-    return [];
-  }
+  const current = readStringList(key);
+  const updated = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
+  writeAppStorage(key, JSON.stringify(updated));
+  return updated;
 }
 
 export const getFavoriteExerciseIds = (): string[] => readStringList(STORAGE_KEYS.FAVORITES);
@@ -597,62 +681,38 @@ export const toggleFavoriteMobility = (routineId: string): string[] =>
 
 // ================= DIÁRIO PESSOAL DE TREINAMENTO =================
 export const getDiaryEntries = (): TrainingDiaryEntry[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.TRAINING_DIARY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.TRAINING_DIARY, []);
+  return Array.isArray(parsed) ? (parsed as TrainingDiaryEntry[]) : [];
 };
 
 export const saveDiaryEntry = (entry: TrainingDiaryEntry): TrainingDiaryEntry[] => {
-  try {
-    const current = getDiaryEntries();
-    const idx = current.findIndex(e => e.id === entry.id);
-    const updated =
-      idx >= 0
-        ? current.map((e, i) => (i === idx ? { ...entry, updatedAt: new Date().toISOString() } : e))
-        : [entry, ...current];
-    localStorage.setItem(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
-    return updated;
-  } catch {
-    return getDiaryEntries();
-  }
+  const current = getDiaryEntries();
+  const idx = current.findIndex(e => e.id === entry.id);
+  const updated =
+    idx >= 0
+      ? current.map((e, i) => (i === idx ? { ...entry, updatedAt: new Date().toISOString() } : e))
+      : [entry, ...current];
+  writeAppStorage(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
+  return updated;
 };
 
 export const deleteDiaryEntry = (entryId: string): TrainingDiaryEntry[] => {
-  try {
-    const updated = getDiaryEntries().filter(e => e.id !== entryId);
-    localStorage.setItem(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
-    return updated;
-  } catch {
-    return getDiaryEntries();
-  }
+  const updated = getDiaryEntries().filter(e => e.id !== entryId);
+  writeAppStorage(STORAGE_KEYS.TRAINING_DIARY, JSON.stringify(updated));
+  return updated;
 };
 
 export const getRecentExerciseIds = (): string[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.RECENTS);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.RECENTS, []);
+  return Array.isArray(parsed) ? (parsed as string[]) : [];
 };
 
 export const addRecentExercise = (exerciseId: string): string[] => {
-  try {
-    const current = getRecentExerciseIds().filter(id => id !== exerciseId);
-    // Manter no máximo 20 exercícios recentes
-    const updated = [exerciseId, ...current].slice(0, 20);
-    localStorage.setItem(STORAGE_KEYS.RECENTS, JSON.stringify(updated));
-    return updated;
-  } catch {
-    return [];
-  }
+  const current = getRecentExerciseIds().filter(id => id !== exerciseId);
+  // Manter no máximo 20 exercícios recentes
+  const updated = [exerciseId, ...current].slice(0, 20);
+  writeAppStorage(STORAGE_KEYS.RECENTS, JSON.stringify(updated));
+  return updated;
 };
 
 // ================= D11: PERSONAL RECORDS (PRs) =================
@@ -1006,7 +1066,7 @@ export const importFullBackupBundle = (
 
     // 2. Histórico de Treinos
     if (Array.isArray(bundle.history)) {
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(bundle.history));
+      writeAppStorage(STORAGE_KEYS.HISTORY, JSON.stringify(bundle.history));
       // Sincroniza todas as sessões com o IndexedDB para retenção robusta no iOS PWA
       bundle.history.forEach(session => {
         idbStorage.put('sessions', session).catch(() => {});
