@@ -44,6 +44,15 @@ console.log('Contagens:', counts);
 console.log('Core:', coreTotal, '(flexao', counts['core-flexion'], '/ prancha', counts['core-plank'], '/ alavanca', counts['core-lever'], ')');
 console.log('Soma:', total, '| fingerprint do catalogo:', fingerprint.toString(16));
 
+// Fingerprint fixo: qualquer mudanca de classificacao quebra aqui de proposito.
+// Atualize o valor somente depois de conferir que a troca de padrao foi intencional;
+// sem essa conferencia o assert vira carimbo de qualquer regressao.
+assert.equal(
+  fingerprint.toString(16),
+  '2dbe0962',
+  `Fingerprint do catalogo mudou: ${fingerprint.toString(16)}. Se a mudanca de classificacao for intencional, atualize este valor apos conferir exercicio por exercicio.`
+);
+
 assert.equal(total, 243, 'Soma dos padroes deve ser 243');
 
 for (const pattern of MOTOR_PATTERNS) {

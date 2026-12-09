@@ -56,6 +56,23 @@ for (const pattern of MOTOR_PATTERNS) {
         `Seta de ${pattern.id} fora do quadro em ${key}=${value.toFixed(1)}`
       );
     }
+
+    // A seta tem que apontar no mesmo sentido do deslocamento real da articulacao
+    // que ela indica. Seta invertida (sinal trocado) passa calada sem este assert.
+    const arrowDx = arrow.x2 - arrow.x1;
+    const arrowDy = arrow.y2 - arrow.y1;
+    const jointDx = end.x - start.x;
+    const jointDy = end.y - start.y;
+    const dot = arrowDx * jointDx + arrowDy * jointDy;
+    const cross = arrowDx * jointDy - arrowDy * jointDx;
+    assert.ok(
+      dot > 0,
+      `Seta de ${pattern.id} aponta contra o movimento da articulacao (sinal invertido)`
+    );
+    assert.ok(
+      Math.abs(cross) <= Math.abs(dot) * 0.01,
+      `Seta de ${pattern.id} nao e paralela ao deslocamento da articulacao`
+    );
   }
 
   signatures.set(pattern.id, getMotorPatternSignature(pattern.id));
