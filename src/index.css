@@ -713,6 +713,12 @@ html.theme-light .prefs-panel .bg-slate-900\/90 {
   background-color: #f1f5f9 !important;
 }
 
+/* Tema claro: o texto de apoio do cartao de backup usa emerald-300 com 80% de
+   opacidade, fora do remapeamento dos acentos, e ficava a 1,42:1. */
+html.theme-light .prefs-panel .text-emerald-300\/80 {
+  color: #047857 !important;
+}
+
 /* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
 .view-4telas .text-slate-500 {
   color: #94a3b8;
