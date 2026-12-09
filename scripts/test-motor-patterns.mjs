@@ -30,17 +30,31 @@ for (const exercise of EXERCISES_DATABASE) {
 assert.equal(EXERCISES_DATABASE.length, 243, 'Catalogo deve ter 243 itens');
 assert.equal(byName.size, 208, 'Catalogo deve ter 208 nomes unicos');
 
+const coreTotal = counts['core-flexion'] + counts['core-plank'] + counts['core-lever'];
+const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+const catalogMap = EXERCISES_DATABASE.map(exercise => `${exercise.id}:${getMotorPatternId(exercise)}`).sort();
+const fingerprint = catalogMap.reduce((hash, row) => {
+  for (let i = 0; i < row.length; i++) hash = (hash * 31 + row.charCodeAt(i)) >>> 0;
+  return hash;
+}, 7);
+
+console.log('Padroes validos:', MOTOR_PATTERNS.length);
+console.log('Itens:', EXERCISES_DATABASE.length, '| nomes unicos:', byName.size);
+console.log('Contagens:', counts);
+console.log('Core:', coreTotal, '(flexao', counts['core-flexion'], '/ prancha', counts['core-plank'], '/ alavanca', counts['core-lever'], ')');
+console.log('Soma:', total, '| fingerprint do catalogo:', fingerprint.toString(16));
+
+assert.equal(total, 243, 'Soma dos padroes deve ser 243');
+
 for (const pattern of MOTOR_PATTERNS) {
   assert.equal(
     counts[pattern.id],
     MOTOR_PATTERN_COUNTS[pattern.id],
-    `Contagem de ${pattern.id}: esperado ${MOTOR_PATTERN_COUNTS[pattern.id]}, recebido ${counts[pattern.id]}`
+    `Contagem de ${pattern.id}: esperado ${MOTOR_PATTERN_COUNTS[pattern.id]}, recebido ${counts[pattern.id]}. Contagens: ${JSON.stringify(counts)}`
   );
 }
 
-const coreTotal = counts['core-flexion'] + counts['core-plank'] + counts['core-lever'];
-assert.equal(coreTotal, 96, `Core deve somar 96 apos mover a remada para puxar, recebido ${coreTotal}`);
-assert.equal(Object.values(counts).reduce((sum, n) => sum + n, 0), 243, 'Soma dos padroes deve ser 243');
+assert.equal(coreTotal, 96, `Core deve somar 96 apos mover a remada para puxar, recebido ${coreTotal}. Contagens: ${JSON.stringify(counts)}`);
 
 for (const id of ['greatest-stretch', 'spiderman-stretch', 'spiderman_stretch']) {
   const exercise = EXERCISES_DATABASE.find(item => item.id === id);
@@ -78,8 +92,4 @@ assert.throws(
   'Exercicio sem padrao deve falhar alto, sem fallback silencioso'
 );
 
-console.log('Padroes validos:', MOTOR_PATTERNS.length);
-console.log('Itens:', EXERCISES_DATABASE.length, '| nomes unicos:', byName.size);
-console.log('Contagens:', counts);
-console.log('Core:', coreTotal, '(flexao', counts['core-flexion'], '/ prancha', counts['core-plank'], '/ alavanca', counts['core-lever'], ')');
 console.log('\nOK: todo exercicio e todo nome unico tem padrao motor.');
