@@ -174,7 +174,8 @@ const SHEET_STATE = `(() => {
 function setInputExpr(labelText, value, kind = 'input') {
   return `(() => {
     const d = document.querySelector('[role="dialog"]');
-    const label = [...d.querySelectorAll('label')].find(l => l.textContent.includes(${JSON.stringify(labelText)}));
+    const label = [...d.querySelectorAll('label')].find(l => l.textContent.trim().startsWith(${JSON.stringify(labelText)}))
+      || [...d.querySelectorAll('label')].find(l => l.textContent.includes(${JSON.stringify(labelText)}));
     const el = label && label.querySelector(${JSON.stringify(kind)});
     if (!el) throw new Error('campo nao encontrado: ' + ${JSON.stringify(labelText)});
     const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
@@ -275,6 +276,17 @@ async function run() {
     const afterMob = await evalJs(ws, PAGE_STATE);
     check(/\d/.test(afterMob.attrs.mobilidade.text), 'mobilidade recalcula apos salvar', afterMob.attrs.mobilidade.text);
 
+    // Controle: cronometro nos 3 holds
+    await evalJs(ws, `document.querySelector('[data-action="assessments"]').click()`);
+    await waitFor(ws, `document.querySelector('[data-assessment="control"]')`);
+    await evalJs(ws, `document.querySelector('[data-assessment="control"]').click()`);
+    await waitFor(ws, `document.querySelectorAll('[data-action^="timer-"]').length === 3`);
+    const timers = await evalJs(ws, `document.querySelectorAll('[data-action^="timer-"]').length`);
+    check(timers === 3, 'cronometro nos 3 holds do controle', String(timers));
+    check(/Iniciar cronômetro/.test(await evalJs(ws, `document.querySelector('[role="dialog"]').innerText`)), 'botao de cronometro visivel', '');
+    await evalJs(ws, `document.querySelector('[role="dialog"] header button[aria-label="Fechar"]').click()`);
+    await wait(300);
+
     // Medidas: validacao e grafico
     await evalJs(ws, `document.querySelector('[data-action="measurements"]').click()`);
     await waitFor(ws, `document.querySelector('[data-action="open-measurement-form"]')`);
@@ -288,20 +300,51 @@ async function run() {
     await evalJs(ws, setInputExpr('Peso', '74,2'));
     await evalJs(ws, setInputExpr('Altura', '178'));
     await evalJs(ws, setInputExpr('Cintura', '82'));
-    await evalJs(ws, setInputExpr('% de gordura', '18'));
-    await evalJs(ws, `document.querySelector('[data-action="save-measurement"]').click()`);
-    await wait(300);
-    const noMethod = await evalJs(ws, `document.querySelector('[role="dialog"]').innerText`);
-    check(/Informe o método medido/.test(noMethod), 'gordura sem metodo nao salva', '');
-    await evalJs(ws, `document.querySelector('[role="dialog"]').innerText.includes('Método de % de gordura') && (() => { const s=[...document.querySelectorAll('[role="dialog"] select')].find(x=>/Não informado|Bioimped/.test(x.innerText)); return Boolean(s); })()`);
+    const fatBefore = await evalJs(ws, `[...document.querySelectorAll('[role="dialog"] label')].some(l => l.textContent.trim().startsWith('% de gordura'))`);
+    check(!fatBefore, '% de gordura escondido sem metodo', '');
     await evalJs(ws, setInputExpr('Método de % de gordura', 'bioimpedância', 'select'));
+    await wait(200);
+    const fatAfter = await evalJs(ws, `[...document.querySelectorAll('[role="dialog"] label')].some(l => l.textContent.trim().startsWith('% de gordura'))`);
+    check(fatAfter, '% de gordura aparece apos escolher metodo', '');
+    await evalJs(ws, setInputExpr('% de gordura', '18'));
     await evalJs(ws, `document.querySelector('[data-action="save-measurement"]').click()`);
     await wait(1200);
     const listText = await evalJs(ws, `document.querySelector('[role="dialog"]') ? document.querySelector('[role="dialog"]').innerText : ''`);
     check(/74,2 kg/.test(listText), 'medida salva aparece na lista', '');
+    check(/Medida salva/.test(listText), 'faixa Medida salva no sucesso', '');
     check(Boolean(await evalJs(ws, `Boolean(document.querySelector('[role="dialog"] [role="img"]'))`)), 'grafico de medidas presente', '');
     const listSmall = await evalJs(ws, `(() => [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] input, [role="dialog"] select')].filter(el => { const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && (r.height<44 || r.width<44); }).map(el => (el.getAttribute('aria-label')||el.textContent||'').trim().slice(0,24)))()`);
     check(listSmall.length === 0, 'alvos >= 44 px nas medidas', JSON.stringify(listSmall));
+
+    // B1: sem bateria, mobilidade é rotulada como prática e sai do ranking
+    await evalJs(ws, `(() => {
+      const key = 'calistheflow_history_v1';
+      const h = JSON.parse(localStorage.getItem(key) || '[]');
+      const mk = (id, daysAgo) => { const t = new Date(Date.now() - daysAgo*86400000).toISOString();
+        return { id, routineId:'mob', routineTitle:'Mobilidade', startTime:t, endTime:t, durationSeconds:1800,
+          exercises:[], totalSetsCompleted:0, totalRepsCompleted:0, totalIsometricSeconds:0,
+          musclesWorked:['ombros','quadriceps','lombar'], newPRs:[] }; };
+      ['m1','m2','m3','m4'].forEach((id, i) => h.push(mk(id, 1 + i*4)));
+      localStorage.setItem(key, JSON.stringify(h));
+      return h.length;
+    })()`);
+    await evalJs(ws, `new Promise((resolve, reject) => {
+      const req = indexedDB.open('calisteflow_db_v2');
+      req.onsuccess = () => { const db = req.result; const tx = db.transaction('assessments', 'readwrite');
+        tx.objectStore('assessments').clear(); tx.oncomplete = () => resolve(true); tx.onerror = () => reject(tx.error); };
+      req.onerror = () => reject(req.error);
+    })`);
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Meu f')); if(!b) throw new Error('aba fisico'); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"] [data-attribute]'))`);
+    await wait(500);
+    const practice = await evalJs(ws, PAGE_STATE);
+    console.log('\n=== Mobilidade sem bateria ===');
+    console.log(JSON.stringify({ mobilidade: practice.attrs.mobilidade && practice.attrs.mobilidade.text, resumo: practice.mainText.match(/Ponto forte[^.]*\./)?.[0] || '' }, null, 1));
+    check(/^Mobilidade \(prática\) Índice de prática \d+/.test(practice.attrs.mobilidade.text), 'mobilidade sem bateria rotulada como pratica', practice.attrs.mobilidade.text);
+    check(/Mobilidade \(prática\)/.test(practice.mainText), 'rotulo de pratica tambem no detalhe/resumo', '');
+    check(!/Ponto forte:\s*Mobilidade/.test(practice.mainText), 'mobilidade pratica fora do ranking de ponto forte', practice.mainText.match(/Ponto forte[^.]*\./)?.[0] || '');
   } finally {
     if (ws && ws.readyState === 1) { try { await send(ws, 'Browser.close'); } catch {} ws.close(); }
     if (chrome && chrome.exitCode === null) chrome.kill();

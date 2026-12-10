@@ -15,6 +15,8 @@ export interface AttributeResult {
   confianca?: AttributeConfidence;
   /** true quando o mínimo de dados foi atingido (mesmo que valor seja 0). */
   minimoAtingido?: boolean;
+  /** true quando o número é índice de prática, não capacidade medida (ex.: mobilidade sem bateria). */
+  pratica?: boolean;
 }
 
 export interface AttributeBand {
@@ -448,6 +450,7 @@ export function computeMobility(input: MobilityInput, now: Date = new Date()): A
     janelaDias: 28,
     fontes: ['prática de mobilidade (28 dias)', 'cobertura muscular'],
     // É prática, não flexibilidade afirmada.
+    pratica: true,
     confianca: 'media',
     minimoAtingido: true,
   };
@@ -512,6 +515,9 @@ export function computeControl(input: ControlInput, now: Date = new Date()): Att
     ? Math.max(0, ...Object.values(controlAssessment.raw ?? {}).filter(Number.isFinite))
     : 0;
 
+  // A dor marcada no próprio teste formal também reduz o componente sem dor.
+  const assessmentPain = Boolean(controlAssessment?.note && /^dor:\s*\S/i.test(controlAssessment.note.trim()) && !/^dor:\s*nenhum/i.test(controlAssessment.note.trim()));
+
   const hasMinimum = skills.length >= 1 || skillSessions.length >= 5 || Boolean(controlAssessment);
   if (!hasMinimum) {
     return {
@@ -546,7 +552,9 @@ export function computeControl(input: ControlInput, now: Date = new Date()): Att
   const painFree = sessions.filter(s =>
     !s.jointPainFeedback || s.jointPainFeedback.length === 0 || s.jointPainFeedback.every(p => p === 'nenhum')
   ).length;
-  const sNoPain = sessions.length > 0 ? (painFree / sessions.length) * 100 : null;
+  const painTotal = sessions.length + (controlAssessment ? 1 : 0);
+  const painFreeTotal = painFree + (controlAssessment ? (assessmentPain ? 0 : 1) : 0);
+  const sNoPain = painTotal > 0 ? (painFreeTotal / painTotal) * 100 : null;
 
   const skillWithRpe = skillSessions.filter(s => Number.isFinite(s.perceivedEffort));
   const sQuality = skillWithRpe.length > 0

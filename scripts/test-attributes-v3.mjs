@@ -103,6 +103,8 @@ const mobilitySessions = [1, 5, 9, 13].map((d, i) =>
 const mobilityA = computeMobility({ assessments: [], history: mobilitySessions }, NOW);
 assert.equal(mobilityA.valor, 85);
 assert.equal(mobilityA.minimoAtingido, true);
+assert.equal(mobilityA.pratica, true, 'fase A é índice de prática');
+assert.equal(mobilityB.pratica, undefined, 'bateria medida não é rotulada como prática');
 
 assert.equal(computeMobility({ assessments: [], history: [] }, NOW).valor, null);
 
@@ -127,6 +129,18 @@ const control = computeControl(
 assert.equal(control.valor, 75);
 assert.equal(control.minimoAtingido, true);
 assert.equal(control.confianca, 'media');
+
+// Dor marcada no próprio teste formal reduz o componente sem dor (5 de 6 => 83,3).
+const controlPain = computeControl(
+  {
+    history: controlSessions,
+    skills,
+    exerciseMeta: { lsit: { padrao: 'skills' } },
+    assessments: [assessment({ id: 'a2', kind: 'control', protocol: 'control-3-holds-v1', raw: { hollowSeconds: 30, lsitSeconds: 20, shoulderTapSeconds: 10 }, note: 'dor: ombro' })],
+  },
+  NOW
+);
+assert.equal(controlPain.valor, 72.5);
 
 assert.equal(computeControl({ history: [], skills: [], exerciseMeta: {} }, NOW).valor, null);
 

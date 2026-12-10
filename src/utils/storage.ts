@@ -1026,10 +1026,10 @@ export const downloadFullBackupFile = async (): Promise<boolean> => {
 /**
  * Importa um bundle completo de backup para o LocalStorage e IndexedDB
  */
-export const importFullBackupBundle = (
+export const importFullBackupBundle = async (
   bundle: FullBackupBundle,
   createSafetyBackup = true
-): { success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } } => {
+): Promise<{ success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } }> => {
   try {
     const validation = validateBackupBundle(bundle);
     if (!validation.valid) {
@@ -1039,6 +1039,17 @@ export const importFullBackupBundle = (
     // Cria um backup de segurança prévio dos dados atuais antes de sobrescrever
     if (createSafetyBackup) {
       createAutomaticDataBackup();
+    }
+
+    // Entidades v3 vivem no IndexedDB: grava em transação única ANTES do resto.
+    // Se falhar, nada é sobrescrito no localStorage e o import não mente.
+    const v3Entries = [
+      ...(Array.isArray(bundle.assessments) ? bundle.assessments.map(item => ({ store: 'assessments', item })) : []),
+      ...(Array.isArray(bundle.bodyMeasurements) ? bundle.bodyMeasurements.map(item => ({ store: 'measurements', item })) : []),
+      ...(Array.isArray(bundle.recordEntries) ? bundle.recordEntries.map(item => ({ store: 'records', item })) : []),
+    ];
+    if (v3Entries.length > 0 && !(await idbStorage.commit(v3Entries))) {
+      return { success: false, message: 'Não foi possível gravar as avaliações e medidas no dispositivo. Nada foi substituído.' };
     }
 
     // 1. Rotinas
@@ -1109,22 +1120,7 @@ export const importFullBackupBundle = (
       saveAppSettings(bundle.settings);
     }
 
-    // 12. Entidades v3 (IndexedDB primário). Bundle antigo simplesmente não as traz.
-    if (Array.isArray(bundle.assessments)) {
-      bundle.assessments.forEach(assessment => {
-        idbStorage.put('assessments', assessment).catch(() => {});
-      });
-    }
-    if (Array.isArray(bundle.bodyMeasurements)) {
-      bundle.bodyMeasurements.forEach(measurement => {
-        idbStorage.put('measurements', measurement).catch(() => {});
-      });
-    }
-    if (Array.isArray(bundle.recordEntries)) {
-      bundle.recordEntries.forEach(record => {
-        idbStorage.put('records', record).catch(() => {});
-      });
-    }
+    // 12. Entidades v3 já foram gravadas no IndexedDB no início (transação única).
     if (bundle.schemaVersion === SCHEMA_VERSION) {
       localStorage.setItem(SCHEMA_VERSION_KEY, String(SCHEMA_VERSION));
     }
@@ -1152,12 +1148,12 @@ export const importFullBackupBundle = (
 /**
  * Lê e processa a string JSON crua de um arquivo enviado pelo usuário
  */
-export const importBackupFromJSON = (
+export const importBackupFromJSON = async (
   jsonString: string
-): { success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } } => {
+): Promise<{ success: boolean; message: string; summary?: { historyCount: number; routinesCount: number; prsCount: number } }> => {
   try {
     const parsed = JSON.parse(jsonString);
-    return importFullBackupBundle(parsed, true);
+    return await importFullBackupBundle(parsed, true);
   } catch (err) {
     return {
       success: false,

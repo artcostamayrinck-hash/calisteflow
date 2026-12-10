@@ -143,7 +143,8 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan,
   }, [computeAt]);
 
   const pending = ATTRIBUTE_ORDER.filter(id => id !== 'consistencia' && results[id].valor === null).length;
-  const withValue = ATTRIBUTE_ORDER.filter(id => results[id].valor !== null);
+  // Prática não disputa ranking com atributos medidos (escalas diferentes).
+  const withValue = ATTRIBUTE_ORDER.filter(id => results[id].valor !== null && !results[id].pratica);
   const strongest = withValue.reduce<AttributeId | null>((best, id) =>
     best === null || (results[id].valor as number) > (results[best].valor as number) ? id : best, null);
   const weakest = withValue.reduce<AttributeId | null>((worst, id) =>
@@ -209,12 +210,16 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan,
           const result = results[id];
           const band = bandFor(result.valor);
           const na = result.valor === null;
+          const pratica = Boolean(result.pratica);
+          const titulo = pratica ? 'Mobilidade (prática)' : ATTRIBUTE_META[id].curto;
           return (
             <button key={id} type="button" data-attribute={id} onClick={() => setSheet({ kind: 'detail', attribute: id })}
               className="attr-card border border-[var(--cf-border)] bg-[var(--cf-surface)] text-left min-h-[126px] p-2.5 flex flex-col justify-between">
               <span>
-                <span className="block cf-display text-[13px] leading-tight font-bold text-[var(--cf-text)]">{ATTRIBUTE_META[id].curto}</span>
-                <span className={`block text-[12px] font-semibold mt-0.5 ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>{na ? 'Pendente' : band.palavra}</span>
+                <span className="block cf-display text-[13px] leading-tight font-bold text-[var(--cf-text)]">{titulo}</span>
+                <span className={`block text-[12px] font-semibold mt-0.5 ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>
+                  {na ? 'Pendente' : pratica ? 'Índice de prática' : band.palavra}
+                </span>
               </span>
               <span className="block cf-mono text-[22px] leading-none font-bold text-[var(--cf-text)] my-1.5">{na ? '—' : Math.round(result.valor as number)}</span>
               <span aria-hidden="true" className="block h-1.5 rounded-full overflow-hidden" style={{
@@ -228,7 +233,7 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan,
       </div>
       <p className="text-[12.5px] leading-snug text-[var(--cf-muted)] mt-2 mb-4">
         {withValue.length < 2
-          ? `Ainda coletando: ${withValue.length} de 5 atributos com dados.`
+          ? `Ainda coletando: ${withValue.length} atributo${withValue.length === 1 ? '' : 's'} medido${withValue.length === 1 ? '' : 's'}.`
           : `Ponto forte: ${ATTRIBUTE_META[strongest as AttributeId].curto}. A melhorar: ${ATTRIBUTE_META[weakest as AttributeId].curto}.`}
       </p>
 
@@ -332,6 +337,9 @@ const AttributeDetail: React.FC<{
   const meta = ATTRIBUTE_META[id];
   const band = bandFor(result.valor);
   const na = result.valor === null;
+  const pratica = Boolean(result.pratica);
+  const titulo = pratica ? 'Mobilidade (prática)' : meta.nome;
+  const status = na ? 'Avaliação pendente' : pratica ? 'Índice de prática' : band.palavra;
 
   const series = useMemo(() => {
     const now = Date.now();
@@ -382,16 +390,19 @@ const AttributeDetail: React.FC<{
           : `${sessions28} sessões nos últimos 28 dias.`;
 
   return (
-    <Sheet title={meta.nome} subtitle={na ? 'Avaliação pendente' : band.palavra} onClose={onClose}
+    <Sheet title={titulo} subtitle={status} onClose={onClose}
       footer={meta.dependeDeTeste ? <button type="button" className={secondaryButtonClass} onClick={onEvaluate}>Atualizar avaliação</button> : undefined}>
       <div className="flex items-end justify-between gap-3 mb-3">
         <div>
-          <p className={`text-[12px] font-semibold ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>{na ? 'Avaliação pendente' : band.palavra}</p>
+          <p className={`text-[12px] font-semibold ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>{status}</p>
           <p className="cf-mono text-[40px] leading-none font-bold text-[var(--cf-text)] mt-1">{na ? '—' : Math.round(result.valor as number)}</p>
           <p className="text-[11.5px] text-[var(--cf-muted)]">de 100</p>
         </div>
         <span className="text-[11.5px] text-[var(--cf-muted)] text-right">Estimativa pelos<br />seus registros no app</span>
       </div>
+      {pratica && (
+        <p className="text-[12px] text-[var(--cf-muted)] mb-3">Prática não é flexibilidade afirmada. Faça a bateria de 2 testes para medir amplitude.</p>
+      )}
 
       {na ? (
         <div className="rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">

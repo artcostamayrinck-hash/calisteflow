@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Assessment, StrengthAssessment } from '../../types';
 import { saveStrengthAssessment } from '../../utils/storage';
 import { saveAssessment } from '../../utils/healthStorage';
@@ -210,7 +210,12 @@ const StrengthForm: React.FC<{
           </div>
         ))}
       </div>
-      {error && <p className="mt-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>}
+      {error && (
+        <div className="mt-3">
+          <p className="text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>
+          <button type="button" onClick={save} disabled={saving} className={`${secondaryButtonClass} min-h-11 mt-2`}>Tentar de novo</button>
+        </div>
+      )}
     </Sheet>
   );
 };
@@ -290,12 +295,46 @@ const MobilityForm: React.FC<{ onBack: () => void; onClose: () => void; onSaved:
           </Field>
         </div>
       </div>
-      {error && <p className="mt-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>}
+      {error && (
+        <div className="mt-3">
+          <p className="text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>
+          <button type="button" onClick={save} disabled={saving} className={`${secondaryButtonClass} min-h-11 mt-2`}>Tentar de novo</button>
+        </div>
+      )}
     </Sheet>
   );
 };
 
 // ---------- Controle ----------
+const HoldTimer: React.FC<{ hold: string; onStop: (seconds: number) => void }> = ({ hold, onStop }) => {
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setElapsed(v => v + 1), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  return (
+    <div className="flex items-center gap-2 mt-1">
+      <button
+        type="button"
+        data-action={`timer-${hold}`}
+        aria-pressed={running}
+        onClick={() => {
+          if (running) { setRunning(false); onStop(elapsed); }
+          else { setElapsed(0); setRunning(true); }
+        }}
+        className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[12.5px] font-semibold text-[var(--cf-accent)]"
+      >
+        {running ? `Parar (${elapsed}s)` : 'Iniciar cronômetro'}
+      </button>
+      {running && <span className="cf-mono text-[12.5px] text-[var(--cf-muted)]" aria-live="off">{elapsed}s</span>}
+    </div>
+  );
+};
+
 const ControlForm: React.FC<{ onBack: () => void; onClose: () => void; onSaved: () => void }> = ({ onBack, onClose, onSaved }) => {
   const [hollow, setHollow] = useState('');
   const [lsit, setLsit] = useState('');
@@ -340,9 +379,18 @@ const ControlForm: React.FC<{ onBack: () => void; onClose: () => void; onSaved: 
         Pare se sentir dor. Hollow para quando a lombar descola; L-sit para quando o quadril cai; toque de ombro para quando o quadril gira.
       </div>
       <div className="space-y-3">
-        <Field label="Hollow body na parede" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={hollow} onChange={e => setHollow(e.target.value)} placeholder="0" /></Field>
-        <Field label="L-sit na cadeira ou chão" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={lsit} onChange={e => setLsit(e.target.value)} placeholder="0" /></Field>
-        <Field label="Prancha com toque de ombro" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={tap} onChange={e => setTap(e.target.value)} placeholder="0" /></Field>
+        <div>
+          <Field label="Hollow body na parede" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={hollow} onChange={e => setHollow(e.target.value)} placeholder="0" /></Field>
+          <HoldTimer hold="hollow" onStop={s => setHollow(String(s))} />
+        </div>
+        <div>
+          <Field label="L-sit na cadeira ou chão" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={lsit} onChange={e => setLsit(e.target.value)} placeholder="0" /></Field>
+          <HoldTimer hold="lsit" onStop={s => setLsit(String(s))} />
+        </div>
+        <div>
+          <Field label="Prancha com toque de ombro" unit="segundos"><input type="number" inputMode="numeric" min={0} max={600} className={inputClass} value={tap} onChange={e => setTap(e.target.value)} placeholder="0" /></Field>
+          <HoldTimer hold="tap" onStop={s => setTap(String(s))} />
+        </div>
         <Field label="Dor articular" hint="Registrar dor não é diagnóstico; reduz o componente sem dor.">
           <select className={inputClass} value={pain} onChange={e => setPain(e.target.value)}>
             <option value="nenhum">Nenhuma</option>
@@ -354,7 +402,12 @@ const ControlForm: React.FC<{ onBack: () => void; onClose: () => void; onSaved: 
           </select>
         </Field>
       </div>
-      {error && <p className="mt-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>}
+      {error && (
+        <div className="mt-3">
+          <p className="text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{error}</p>
+          <button type="button" onClick={save} disabled={saving} className={`${secondaryButtonClass} min-h-11 mt-2`}>Tentar de novo</button>
+        </div>
+      )}
       <button type="button" onClick={onBack} className={`${secondaryButtonClass} mt-4`}>Cancelar</button>
     </Sheet>
   );

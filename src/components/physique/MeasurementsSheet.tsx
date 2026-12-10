@@ -121,12 +121,14 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const openForm = (m: BodyMeasurement | null) => {
     setEditing(m);
     setErrors({});
     setSaveError(null);
+    setSaved(false);
     setMethod(m?.bodyFatMethod ?? '');
     setNote(m?.note ?? '');
     const next: Record<string, string> = {};
@@ -161,6 +163,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
       }
       numeric[f.key] = n;
     });
+    if (!method) delete numeric.bodyFatPct;
     if (numeric.bodyFatPct !== undefined && !method) nextErrors.bodyFatPct = 'Informe o método medido.';
     const hasValue = Object.keys(numeric).length > 0;
     if (!hasValue) nextErrors.geral = 'Preencha pelo menos uma medida.';
@@ -198,6 +201,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
       return;
     }
     onChanged();
+    setSaved(true);
     setView('list');
   };
 
@@ -221,12 +225,17 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
       >
         <button type="button" onClick={() => setView('list')} className="min-h-11 min-w-11 text-[13px] font-semibold text-[var(--cf-muted)] mb-2">Voltar</button>
         {errors.geral && <p className="mb-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{errors.geral}</p>}
-        {saveError && <p className="mb-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{saveError}</p>}
+        {saveError && (
+          <div className="mb-3">
+            <p className="text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{saveError}</p>
+            <button type="button" onClick={save} disabled={saving} className={`${secondaryButtonClass} min-h-11 mt-2`}>Tentar de novo</button>
+          </div>
+        )}
         <div className="space-y-3">
           <Field label="Data" error={errors.date}>
             <input type="date" className={inputClass} value={fields.date ?? ''} onChange={e => setFields(f => ({ ...f, date: e.target.value }))} />
           </Field>
-          {NUMERIC_FIELDS.map(f => (
+          {NUMERIC_FIELDS.filter(f => f.key !== 'bodyFatPct').map(f => (
             <Field key={f.key} label={f.label} unit={f.unit} error={errors[f.key]}>
               <input
                 type="text" inputMode="decimal"
@@ -237,8 +246,12 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
               />
             </Field>
           ))}
-          <Field label="Método de % de gordura" hint="Obrigatório se informar % de gordura. O app não estima.">
-            <select className={inputClass} value={method} onChange={e => setMethod(e.target.value)}>
+          <Field label="Método de % de gordura" hint="Escolha o método para liberar o campo de % de gordura. O app não estima.">
+            <select className={inputClass} value={method} onChange={e => {
+              const next = e.target.value;
+              setMethod(next);
+              if (!next) setFields(f => ({ ...f, bodyFatPct: '' }));
+            }}>
               <option value="">Não informado</option>
               <option value="bioimpedância">Bioimpedância</option>
               <option value="DEXA">DEXA</option>
@@ -246,6 +259,17 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
               <option value="outro">Outro</option>
             </select>
           </Field>
+          {method !== '' && (
+            <Field label="% de gordura" unit="%" error={errors.bodyFatPct}>
+              <input
+                type="text" inputMode="decimal"
+                className={inputClass}
+                value={fields.bodyFatPct ?? ''}
+                onChange={e => setFields(prev => ({ ...prev, bodyFatPct: e.target.value }))}
+                placeholder="—"
+              />
+            </Field>
+          )}
           <Field label="Observação" hint="Até 140 caracteres">
             <input type="text" maxLength={140} className={inputClass} value={note} onChange={e => setNote(e.target.value)} placeholder="opcional" />
           </Field>
@@ -273,6 +297,12 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
           </div>
         ))}
       </div>
+
+      {saved && (
+        <div role="status" className="mb-3 rounded-[11px] border border-[var(--cf-border)] bg-[var(--cf-green-bg)] px-3 py-2 text-[12.5px] font-semibold text-[var(--cf-accent)]">
+          Medida salva
+        </div>
+      )}
 
       {measurements.length === 0 ? (
         <p className="text-[13px] text-[var(--cf-muted)] py-4 text-center">Nenhuma medida ainda. Comece pelo peso e pela cintura.</p>
