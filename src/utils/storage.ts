@@ -13,6 +13,9 @@ import type {
   SkillStatus,
   AdaptiveProgressionSuggestion,
   TrainingDiaryEntry,
+  Assessment,
+  BodyMeasurement,
+  RecordEntry,
 } from '../types';
 import type { AppSettings } from './appSettings';
 import { getAppSettings, saveAppSettings } from './appSettings';
@@ -21,6 +24,11 @@ import { EXERCISES_DATABASE, getExerciseById } from '../data/exercisesData';
 import { createPresetWeeklyPlan } from './workoutGenerator';
 import { idbStorage } from './indexedDb';
 import { clearCalisteFlowLocalStorage } from './localStorageKeys';
+import { getAssessments, getBodyMeasurements, getRecordEntries } from './healthStorage';
+import { SCHEMA_VERSION, SCHEMA_VERSION_KEY } from './schemaV3';
+import { validateBackupBundle } from './backupValidation';
+export { validateBackupBundle } from './backupValidation';
+export type { BackupValidationResult } from './backupValidation';
 
 const QUARANTINE_PREFIX = 'calistheflow_quarantine_v1_';
 const STORAGE_WARNINGS_KEY = 'calistheflow_storage_warnings_v1';
@@ -934,6 +942,8 @@ export const saveSkillNodeStatus = (skillNodeId: string, status: SkillStatus): R
 
 export interface FullBackupBundle {
   version: string;
+  /** Versão do esquema de dados; bundles 1.x/2.x não têm o campo. */
+  schemaVersion?: number;
   appVersion?: string;
   exportedAt: string;
   routines: Routine[];
@@ -950,23 +960,15 @@ export interface FullBackupBundle {
   strengthAssessments?: StrengthAssessment[];
   skillTreeProgress?: Record<string, SkillStatus>;
   settings?: AppSettings;
-}
-
-export interface BackupValidationResult {
-  valid: boolean;
-  error?: string;
-  summary?: {
-    historyCount: number;
-    routinesCount: number;
-    prsCount: number;
-    exportedAt?: string;
-    version?: string;
-  };
+  assessments?: Assessment[];
+  bodyMeasurements?: BodyMeasurement[];
+  recordEntries?: RecordEntry[];
 }
 
 export const generateFullBackupBundle = (): FullBackupBundle => {
   return {
-    version: '1.2.0',
+    version: '3.0.0',
+    schemaVersion: SCHEMA_VERSION,
     appVersion: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0',
     exportedAt: new Date().toISOString(),
     routines: getStoredRoutines(),
@@ -986,9 +988,24 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
   };
 };
 
-export const downloadFullBackupFile = (): boolean => {
+/** Bundle completo v3: inclui as entidades que moram só no IndexedDB. */
+export const generateFullBackupBundleAsync = async (): Promise<FullBackupBundle> => {
+  const [assessments, bodyMeasurements, recordEntries] = await Promise.all([
+    getAssessments(),
+    getBodyMeasurements(),
+    getRecordEntries(),
+  ]);
+  return {
+    ...generateFullBackupBundle(),
+    assessments,
+    bodyMeasurements,
+    recordEntries,
+  };
+};
+
+export const downloadFullBackupFile = async (): Promise<boolean> => {
   try {
-    const bundle = generateFullBackupBundle();
+    const bundle = await generateFullBackupBundleAsync();
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(bundle, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
@@ -1004,41 +1021,6 @@ export const downloadFullBackupFile = (): boolean => {
     console.error('Failed to export backup file:', err);
     return false;
   }
-};
-
-/**
- * Valida a estrutura e integridade de um arquivo de backup JSON
- */
-export const validateBackupBundle = (data: unknown): BackupValidationResult => {
-  if (!data || typeof data !== 'object') {
-    return { valid: false, error: 'Arquivo inválido: o formato não é um objeto JSON válido.' };
-  }
-
-  const obj = data as Partial<FullBackupBundle>;
-
-  if (!obj.history && !obj.routines && !obj.weeklyPlan) {
-    return {
-      valid: false,
-      error: 'Arquivo não reconhecido: não foram encontrados dados de treino, rotinas ou planejamento do CalisteFlow.',
-    };
-  }
-
-  const history = Array.isArray(obj.history) ? obj.history : [];
-  const routines = Array.isArray(obj.routines) ? obj.routines : [];
-  const prsCount = obj.personalRecords && typeof obj.personalRecords === 'object'
-    ? Object.keys(obj.personalRecords).length
-    : 0;
-
-  return {
-    valid: true,
-    summary: {
-      historyCount: history.length,
-      routinesCount: routines.length,
-      prsCount,
-      exportedAt: obj.exportedAt,
-      version: obj.version || '1.0.0',
-    },
-  };
 };
 
 /**
@@ -1125,6 +1107,26 @@ export const importFullBackupBundle = (
     // 11. Configurações do App
     if (bundle.settings && typeof bundle.settings === 'object') {
       saveAppSettings(bundle.settings);
+    }
+
+    // 12. Entidades v3 (IndexedDB primário). Bundle antigo simplesmente não as traz.
+    if (Array.isArray(bundle.assessments)) {
+      bundle.assessments.forEach(assessment => {
+        idbStorage.put('assessments', assessment).catch(() => {});
+      });
+    }
+    if (Array.isArray(bundle.bodyMeasurements)) {
+      bundle.bodyMeasurements.forEach(measurement => {
+        idbStorage.put('measurements', measurement).catch(() => {});
+      });
+    }
+    if (Array.isArray(bundle.recordEntries)) {
+      bundle.recordEntries.forEach(record => {
+        idbStorage.put('records', record).catch(() => {});
+      });
+    }
+    if (bundle.schemaVersion === SCHEMA_VERSION) {
+      localStorage.setItem(SCHEMA_VERSION_KEY, String(SCHEMA_VERSION));
     }
 
     recordBackupExport();

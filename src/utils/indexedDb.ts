@@ -5,7 +5,11 @@
  */
 
 const DB_NAME = 'calisteflow_db_v2';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+
+/** Stores criados na v3. Mantidos aqui para o upgrade e para a migração. */
+export const V3_STORES = ['meta', 'measurements', 'assessments', 'records', 'wellness'] as const;
+export type V3Store = (typeof V3_STORES)[number];
 
 export interface MigrationResult {
   success: boolean;
@@ -49,6 +53,28 @@ class CalisteFlowIDB {
           if (!db.objectStoreNames.contains('kv_store')) {
             db.createObjectStore('kv_store', { keyPath: 'key' });
           }
+
+          // v3: fundação de dados. Nenhum store existente muda de nome ou chave.
+          if (!db.objectStoreNames.contains('meta')) {
+            db.createObjectStore('meta', { keyPath: 'key' });
+          }
+          if (!db.objectStoreNames.contains('measurements')) {
+            const store = db.createObjectStore('measurements', { keyPath: 'id' });
+            store.createIndex('date', 'date', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('assessments')) {
+            const store = db.createObjectStore('assessments', { keyPath: 'id' });
+            store.createIndex('kind', 'kind', { unique: false });
+            store.createIndex('date', 'date', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('records')) {
+            const store = db.createObjectStore('records', { keyPath: 'id' });
+            store.createIndex('exerciseId', 'exerciseId', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('wellness')) {
+            const store = db.createObjectStore('wellness', { keyPath: 'id' });
+            store.createIndex('date', 'date', { unique: false });
+          }
         };
 
         request.onsuccess = (event) => {
@@ -81,6 +107,31 @@ class CalisteFlowIDB {
 
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  /**
+   * Grava vários itens em uma única transação. Se um put falhar, a transação
+   * aborta inteira: nada é parcialmente gravado. Retorna false em falha.
+   */
+  public async commit(entries: Array<{ store: string; item: unknown }>): Promise<boolean> {
+    if (entries.length === 0) return true;
+    const db = await this.getDB();
+    if (!db) return false;
+
+    const stores = Array.from(new Set(entries.map(e => e.store)));
+    if (stores.some(store => !db.objectStoreNames.contains(store))) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(stores, 'readwrite');
+        entries.forEach(entry => tx.objectStore(entry.store).put(entry.item));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch {
         resolve(false);
       }

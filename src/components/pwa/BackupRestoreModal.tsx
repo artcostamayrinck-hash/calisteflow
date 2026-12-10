@@ -50,9 +50,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const currentPRs = getPersonalRecords();
   const prsCount = Object.keys(currentPRs).length;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     soundManager.triggerHaptic([30]);
-    const success = downloadFullBackupFile();
+    const success = await downloadFullBackupFile();
     if (success) {
       soundManager.playSuccessChime();
       setStatusMessage({
