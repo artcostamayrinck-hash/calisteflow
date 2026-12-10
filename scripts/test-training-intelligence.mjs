@@ -243,6 +243,9 @@ const partial = compareExerciseSessions(missingRpe, previous, 'pushup');
 assert.equal(partial.currentRpe, null);
 assert.equal(partial.sets[0].deltaReps, 1);
 
+const legacyPerceived = session('lp2', 1, 'pushup', [legacySet], { perceivedEffort: 7 });
+assert.equal(compareExerciseSessions(legacyPerceived, previous, 'pushup').currentRpe, null, 'perceivedEffort legado não vira RPE por série');
+
 const loadedCurrent = session('lc', 1, 'pushup', [set(1, { completedReps: 5, weightKg: 20 })]);
 const loadedPrevious = session('lp', 10, 'pushup', [set(1, { completedReps: 5, weightKg: 15 })]);
 assert.equal(exercisePerformance(loadedCurrent, 'pushup').basis, 'load');

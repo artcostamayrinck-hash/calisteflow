@@ -779,8 +779,12 @@ html.theme-light {
 html.cf-large-text .attr-grid { grid-template-columns: repeat(2, 1fr); }
 .rpe-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 html.cf-large-text .rpe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Texto grande: a comparação mostra 2 sessões (a 3ª fica atrás de "ver anterior"). */
+/* Texto grande: a comparação mostra 2 sessões; a 3ª fica atrás de "ver anterior". */
 html.cf-large-text .cf-compare-table th:nth-child(4),
 html.cf-large-text .cf-compare-table td:nth-child(4) { display: none; }
+html.cf-large-text .cf-compare-table.cf-compare-show-older th:nth-child(4),
+html.cf-large-text .cf-compare-table.cf-compare-show-older td:nth-child(4) { display: table-cell; }
+.cf-older-toggle { display: none; }
+html.cf-large-text .cf-older-toggle { display: inline-flex; align-items: center; }
 .attr-card { border-radius: 15px; overflow: hidden; }
 .attr-card > summary::-webkit-details-marker { display: none; }

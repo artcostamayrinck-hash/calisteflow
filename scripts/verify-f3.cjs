@@ -124,9 +124,10 @@ async function run() {
   // B5: zero troféu na superfície de recordes.
   const historySource = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'history', 'HistoryView.tsx'), 'utf8');
   check(!/Trophy/.test(historySource), 'B5 nenhum ícone de troféu no Histórico');
-  // Rápido: RPE legado na comparação usa — em vez de "não registrado".
+  // Rápido: RPE ausente usa "não registrado"; legado perceivedEffort não vira RPE por série.
   const sheetSource = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'history', 'ExerciseHistorySheet.tsx'), 'utf8');
-  check(!/currentRpe\s*\?\?\s*'não registrado'/.test(sheetSource), 'comparação usa — para RPE ausente');
+  check(/currentRpe\s*\?\?\s*'não registrado'/.test(sheetSource), 'comparação mostra não registrado para RPE ausente');
+  check(sheetSource.includes('.setRpe'), 'tabela de RPE lê apenas RPE por série');
   try {
     let targets = [];
     for (let i = 0; i < 60; i++) {
@@ -197,6 +198,16 @@ async function run() {
     check(largeOverflow <= 1, 'texto grande sem overflow no histórico', String(largeOverflow));
     const largeCols = await evalJs(ws, `(() => [...document.querySelectorAll('.cf-compare-table thead th')].filter(el => el.getBoundingClientRect().width > 0).length)()`);
     check(largeCols === 3, 'texto grande mostra 2 sessões (3 colunas)', String(largeCols));
+    const olderBtn = await evalJs(ws, `(() => {
+      const b = [...document.querySelectorAll('.cf-older-toggle')].find(el => el.getBoundingClientRect().width > 0);
+      if (!b) return 'sem botão';
+      b.click();
+      return b.innerText.trim();
+    })()`);
+    await wait(250);
+    const olderCols = await evalJs(ws, `(() => [...document.querySelectorAll('.cf-compare-table thead th')].filter(el => el.getBoundingClientRect().width > 0).length)()`);
+    check(olderCols === 4, 'ver sessão anterior revela a 3ª sessão', `${olderBtn} -> ${olderCols} colunas`);
+    await evalJs(ws, `(() => { const b = [...document.querySelectorAll('.cf-older-toggle')].find(el => el.getBoundingClientRect().width > 0); if (b) b.click(); return true; })()`);
     await evalJs(ws, `document.documentElement.classList.remove('cf-large-text'); true`);
 
     // B3: player sem alvos menores que 44 px.
@@ -214,10 +225,14 @@ async function run() {
       await wait(600);
       const playerSmall = await evalJs(ws, `(() => {
         const root = document.querySelector('.player-surface');
-        const inHeader = [...root.querySelectorAll('header button')];
-        const flagged = [...root.querySelectorAll('button')].filter(b => /^(\\d+s|Voz:.+|Repetir|\\d(\\.\\d)?x)$/.test(b.innerText.trim()) || /narra|Pausar treino|Modo Outdoor|Silenciar|Tela cheia|Modo Foco|Encerrar/i.test(b.getAttribute('aria-label') || ''));
-        const all = [...new Set([...inHeader, ...flagged])];
-        return all.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 44); }).map(el => ((el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 28)) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
+        const vw = window.innerWidth, vh = window.innerHeight;
+        return [...root.querySelectorAll('button, a, input, select')].filter(el => {
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          const visible = r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
+          const inView = r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+          return visible && inView && (r.height < 44 || r.width < 44);
+        }).map(el => ((el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 28)) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
       })()`);
       check(playerSmall.length === 0, 'B3 alvos >= 44 px no player', JSON.stringify(playerSmall));
     }

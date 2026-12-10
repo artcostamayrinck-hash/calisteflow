@@ -18,10 +18,6 @@ function shortDate(iso: string): string {
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—';
 }
 
-function fmt(value: number | null, unit = ''): string {
-  return value === null ? '—' : `${value}${unit}`;
-}
-
 export const ExerciseHistorySheet = ({
   exerciseId,
   exerciseName,
@@ -32,6 +28,7 @@ export const ExerciseHistorySheet = ({
   onDecision,
 }: ExerciseHistorySheetProps) => {
   const [showOptions, setShowOptions] = useState(false);
+  const [showOlder, setShowOlder] = useState(false);
 
   const sessions = useMemo(() => {
     return history
@@ -77,7 +74,7 @@ export const ExerciseHistorySheet = ({
       ) : (
         <>
           <div className="overflow-x-auto -mx-1 px-1 pb-2" role="region" aria-label={`Últimas sessões de ${exerciseName}`}>
-            <table className="cf-compare-table border-separate border-spacing-0 min-w-[320px] w-full text-[12px]">
+            <table className={`cf-compare-table border-separate border-spacing-0 min-w-[320px] w-full text-[12px]${showOlder ? ' cf-compare-show-older' : ''}`}>
               <caption className="sr-only">Últimas três sessões de {exerciseName}</caption>
               <thead>
                 <tr>
@@ -101,7 +98,7 @@ export const ExerciseHistorySheet = ({
                 <tr>
                   <th scope="row" className="sticky left-0 bg-[var(--cf-bg)] text-left font-semibold text-[var(--cf-muted)] p-2">RPE médio</th>
                   {sessions.map(item => (
-                    <td key={item.session.id} className="p-2 font-mono text-[var(--cf-text)]">{fmt(item.performance?.rpe ?? null)}</td>
+                    <td key={item.session.id} className="p-2 font-mono text-[var(--cf-text)]">{item.performance && item.performance.setRpe !== null ? item.performance.setRpe : 'não registrado'}</td>
                   ))}
                 </tr>
                 <tr>
@@ -131,12 +128,23 @@ export const ExerciseHistorySheet = ({
             </table>
           </div>
 
+          {sessions.length >= 3 && (
+            <button
+              type="button"
+              onClick={() => setShowOlder(v => !v)}
+              aria-expanded={showOlder}
+              className={`${secondaryButtonClass} cf-older-toggle min-h-11 mt-2`}
+            >
+              {showOlder ? 'Ocultar sessão anterior' : 'Ver sessão anterior'}
+            </button>
+          )}
+
           {comparison && (
             <div className="mt-3 rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
               <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">Comparar com anterior</p>
               <p className="mt-1 text-[12px] text-[var(--cf-muted)]">
                 Reps: <b className="text-[var(--cf-text)]">{comparison.totals.currentReps}</b> vs {comparison.totals.previousReps} ({comparison.totals.deltaReps >= 0 ? '+' : ''}{comparison.totals.deltaReps}) ·
-                RPE: {fmt(comparison.currentRpe)} vs {fmt(comparison.previousRpe)}
+                RPE: {comparison.currentRpe ?? 'não registrado'} vs {comparison.previousRpe ?? 'não registrado'}
               </p>
             </div>
           )}

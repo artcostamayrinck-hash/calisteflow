@@ -545,8 +545,8 @@ export function compareExerciseSessions(
       previousLoadVolume: previousPerformance.loadVolume,
       deltaLoadVolume: delta(currentPerformance.loadVolume, previousPerformance.loadVolume),
     },
-    currentRpe: currentPerformance.rpe,
-    previousRpe: previousPerformance.rpe,
+    currentRpe: currentPerformance.setRpe,
+    previousRpe: previousPerformance.setRpe,
   };
 }
 

@@ -1402,7 +1402,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                       soundManager.triggerHaptic([25]);
                       setShowProgressionDrawer(true);
                     }}
-                    className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-[40px] border ${
+                    className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-11 min-w-11 border ${
                       isOutdoorMode
                         ? 'border-2 border-cyan-400 bg-black text-cyan-300 font-black'
                         : 'glass-card text-cyan-300 hover:text-white hover:bg-white/[0.08] border-cyan-500/30'
@@ -1418,7 +1418,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPostureDrawer(true)}
-                    className="px-2.5 py-2 rounded-xl glass-card text-emerald-300 hover:text-white hover:bg-white/[0.08] border border-white/10 text-xs font-bold flex items-center gap-1 transition active:scale-95 glow-emerald min-h-[40px]"
+                    className="px-2.5 py-2 rounded-xl glass-card text-emerald-300 hover:text-white hover:bg-white/[0.08] border border-white/10 text-xs font-bold flex items-center gap-1 transition active:scale-95 glow-emerald min-h-11 min-w-11"
                     title="Guia de postura biomecânica"
                   >
                     <HelpCircle className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1430,7 +1430,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAdaptationModal(true)}
-                    className="px-2.5 py-2 rounded-xl glass-card text-amber-300 hover:text-white hover:bg-white/[0.08] border border-amber-500/30 text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-[40px]"
+                    className="px-2.5 py-2 rounded-xl glass-card text-amber-300 hover:text-white hover:bg-white/[0.08] border border-amber-500/30 text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-11 min-w-11"
                     title="Sentiu dor ou está pesado? Trocar versão"
                   >
                     <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
@@ -1730,7 +1730,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([15]);
                         setCurrentWeightKg(prev => Math.max(0, prev - 2));
                       }}
-                      className="w-8 h-8 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
+                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
                       aria-label="Diminuir 2kg"
                     >
                       -2
@@ -1744,7 +1744,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([15]);
                         setCurrentWeightKg(prev => prev + 2);
                       }}
-                      className="w-8 h-8 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
+                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
                       aria-label="Aumentar 2kg"
                     >
                       +2
