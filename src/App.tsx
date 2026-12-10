@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+﻿import { useState, useEffect, lazy, Suspense } from 'react';
 import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
 import {
   getStoredRoutines,
@@ -31,6 +31,9 @@ import { SafeExecutionModal } from './components/safety/SafeExecutionModal';
 import { UpdatePromptBanner } from './components/pwa/UpdatePromptBanner';
 import { StorageRobustnessBanner } from './components/pwa/StorageRobustnessBanner';
 import { BottomNav, type NavTab } from './components/layout/BottomNav';
+import { TreinosHubView } from './components/treinos/TreinosHubView';
+import { PhysiqueView } from './components/physique/PhysiqueView';
+import { ProfileView } from './components/profile/ProfileView';
 import { soundManager } from './utils/audio';
 import { requestPersistentStorage } from './utils/platform';
 import { pwaManager } from './utils/pwaManager';
@@ -40,7 +43,8 @@ import { GlobalSearchModal } from './components/layout/GlobalSearchModal';
 import { ProgramsModal } from './components/programs/ProgramsModal';
 import { MobilityModal } from './components/mobility/MobilityModal';
 import { IntervalTimerModal } from './components/workout/IntervalTimerModal';
-import { ShieldCheck, Search, Timer } from 'lucide-react';
+import { Search, User } from 'lucide-react';
+import { getAppSettings } from './utils/appSettings';
 import logoImg from './assets/img/logo.png';
 
 // Telas pesadas carregadas sob demanda para reduzir o JS da primeira dobra.
@@ -97,7 +101,7 @@ function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
 
 export function App() {
   const [initialRoute] = useState(parseInitialRoute);
-  // App Navigation — default to initialRoute.tab
+  // App Navigation â€” default to initialRoute.tab
   const [activeTab, setActiveTab] = useState<NavTab>(initialRoute.tab);
 
   // Persistence State
@@ -324,77 +328,60 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
-      {/* Top Main Navigation Header */}
-      <header className="sticky top-0 z-30 bg-[#020617]/95 border-b border-white/[0.08] px-3 sm:px-6 py-[11.5px] backdrop-blur-2xl">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 min-h-11">
-          {/* Logo Brand Link */}
+    <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-text)] flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
+
+      {/* Barra superior: marca, busca e perfil */}
+      <header className="sticky top-0 z-30 bg-[var(--cf-bg)]/95 border-b border-[var(--cf-border)] px-3 sm:px-6 backdrop-blur-2xl">
+        <div className="max-w-[720px] mx-auto flex items-center justify-between gap-2 min-h-[53px]">
           <a
             href="/"
             onClick={(e) => {
               if (!e.metaKey && !e.ctrlKey) {
                 e.preventDefault();
-                setActiveTab('routines');
+                setActiveTab('home');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer group active:scale-95 transition min-h-11"
-            aria-label="CalisteFlow"
+            className="flex items-center gap-2 cursor-pointer active:scale-95 transition min-h-11"
+            aria-label="CalisteFlow, ir para Início"
           >
             <img
               src={logoImg}
-              alt="CalisteFlow"
-              width="57"
-              height="40"
-              className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              alt=""
+              width="45"
+              height="32"
+              className="h-7 w-auto object-contain"
               loading="eager"
             />
             <div>
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-100 flex items-center">
-                Caliste<span className="text-cyan-400">Flow</span>
+              <span className="cf-display font-bold text-[15px] tracking-tight text-[var(--cf-text)] flex items-center">
+                Caliste<span className="text-[var(--cf-accent)]">Flow</span>
               </span>
-              <span className="hidden sm:block text-xs text-slate-400 -mt-0.5 font-medium">
+              <span className="hidden sm:block text-[11px] text-[var(--cf-muted)] -mt-0.5 font-medium">
                 Rotinas de Calistenia & Postura
               </span>
             </div>
           </a>
 
-          {/* Header Quick Status */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setShowGlobalSearch(true)}
-              className="flex items-center justify-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-11 min-w-11"
+              className="flex items-center justify-center w-11 h-11 rounded-[14px] text-[var(--cf-text)] bg-[var(--cf-surface)] border border-[var(--cf-border)] active:scale-95"
               aria-label="Pesquisa global"
               title="Buscar exercícios, rotinas, programas e mobilidade"
             >
-              <Search className="w-4 h-4 text-cyan-400" />
-              <span className="hidden md:inline font-bold">Buscar</span>
+              <Search className="w-5 h-5 text-[var(--cf-accent)]" />
             </button>
             <button
               type="button"
-              onClick={() => setShowIntervalTimer(true)}
-              className="flex items-center justify-center gap-1.5 text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.1] px-2.5 rounded-2xl border border-white/10 transition active:scale-95 min-h-11 min-w-11"
-              aria-label="Abrir cronômetro configurável"
-              title="Cronômetro configurável de intervalos"
+              onClick={() => setActiveTab('perfil')}
+              className="flex items-center justify-center w-11 h-11 rounded-[14px] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)] active:scale-95 cf-display"
+              aria-label="Abrir Perfil"
+              title="Perfil"
             >
-              <Timer className="w-4 h-4 text-teal-400" />
+              {getAppSettings().userName.trim().charAt(0).toUpperCase() || <User className="w-5 h-5" />}
             </button>
-            <button
-              type="button"
-              onClick={() => setIsSafeExecutionOpen(true)}
-              className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 rounded-2xl border border-emerald-500/30 transition active:scale-95 glow-emerald min-h-11 min-w-11"
-              title="Guia de Execução Segura & Biomecânica"
-              aria-label="Guia de execução segura e biomecânica"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span className="hidden sm:inline font-bold">Segurança</span>
-            </button>
-
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-300 bg-white/[0.04] px-3 py-1.5 rounded-2xl border border-white/[0.06]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 glow-emerald animate-pulse" />
-              <span>Offline & Local</span>
-            </div>
           </div>
         </div>
       </header>
@@ -402,8 +389,8 @@ export function App() {
       {/* PWA Update Banner: faixa sticky abaixo do header, em fluxo */}
       <UpdatePromptBanner isWorkoutActive={Boolean(activeWorkoutRoutine || isPlayerFullscreen)} />
 
-      {/* Safari 7-Day Inactivity & Proactive Storage Banner */}
-      <StorageRobustnessBanner workoutCount={history.length} />
+      {/* Aviso proativo de armazenamento: vive em Perfil, fora do caminho do treino */}
+      {activeTab === 'perfil' && <StorageRobustnessBanner workoutCount={history.length} />}
 
       {/* Aviso de dados corrompidos ou sem espaço, com restauração */}
       <StorageHealthBanner />
@@ -438,7 +425,7 @@ export function App() {
       )}
 
       {/* Main Tab Content View */}
-      <main className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6">
+      <main className="flex-1 max-w-[720px] mx-auto w-full p-4 sm:p-6">
         <Suspense fallback={<ViewFallback />}>
         {activeTab === 'home' && (
           <HomeView
@@ -448,7 +435,6 @@ export function App() {
             routines={routines}
             onStartRoutine={handleStartRoutine}
             onNavigateTo={tab => setActiveTab(tab)}
-            onOpenOnboarding={() => setIsOnboardingOpen(true)}
             onOpenPrograms={() => {
               setInitialProgramId(null);
               setShowProgramsModal(true);
@@ -458,7 +444,32 @@ export function App() {
               setMobilityTab(tab);
               setShowMobilityModal(true);
             }}
-            onOpenSearch={() => setShowGlobalSearch(true)}
+            onOpenPhysique={() => setActiveTab('fisico')}
+          />
+        )}
+
+        {activeTab === 'treinos' && (
+          <TreinosHubView
+            onOpen={tab => setActiveTab(tab)}
+            onOpenPrograms={() => {
+              setInitialProgramId(null);
+              setShowProgramsModal(true);
+            }}
+          />
+        )}
+
+        {activeTab === 'fisico' && (
+          <PhysiqueView
+            history={history}
+            weeklyPlan={weeklyPlan}
+            currentStreakDays={stats.currentStreakDays}
+          />
+        )}
+
+        {activeTab === 'perfil' && (
+          <ProfileView
+            workoutCount={history.length}
+            onOpenSafety={() => setIsSafeExecutionOpen(true)}
             onOpenTimer={() => setShowIntervalTimer(true)}
           />
         )}

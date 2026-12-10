@@ -73,15 +73,20 @@ assert(speechCode.includes('setSpeed'), 'setSpeed deve existir em SpeechVoiceSer
 assert(speechCode.includes('toggleVoice'), 'toggleVoice deve existir em SpeechVoiceService');
 console.log('  ✓ Métodos de instrução mãos livres, velocidade e repetição do Audio Coach validados.\n');
 
-// 4. Verificar HomeView simplificada
-console.log('4. Auditando HomeView pessoal e módulos essenciais...');
+// 4. Verificar Home v2, Perfil e aviso de retomada
+console.log('4. Auditando Home v2, Perfil e modulos essenciais...');
 const homeCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'HomeView.tsx'), 'utf8');
-assert(!homeCode.includes('DashboardCustomizerModal'), 'HomeView não deve carregar personalização de módulos');
-assert(homeCode.includes('ThemeSelector'), 'HomeView deve renderizar ThemeSelector');
-assert(homeCode.includes('Treino em Andamento'), 'HomeView deve manter o aviso para retomar o treino');
-assert(homeCode.includes('Semana Atual'), 'HomeView deve manter o resumo semanal');
-assert(homeCode.includes('Punhos') && homeCode.includes('Ombros'), 'HomeView deve manter os atalhos de mobilidade de punhos e ombros');
-console.log('  ✓ Preferências visuais e atalhos essenciais validados na HomeView simplificada.\n');
+const profileCode = fs.readFileSync(path.join(root, 'src', 'components', 'profile', 'ProfileView.tsx'), 'utf8');
+const appCode = fs.readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8');
+assert(!homeCode.includes('DashboardCustomizerModal'), 'HomeView nao deve carregar personalizacao de modulos');
+assert(homeCode.includes('computeConsistency'), 'HomeView deve ler a Consistencia real do historico');
+assert(homeCode.includes('MUSCLE_ANATOMY_INFO'), 'HomeView deve usar a biblioteca anatomica para a dica do dia');
+assert(homeCode.includes('MuscleMap'), 'HomeView deve manter a ilustracao anatomica dos musculos');
+assert(profileCode.includes('ThemeSelector'), 'ProfileView deve renderizar ThemeSelector');
+assert(profileCode.includes('BackupRestoreModal'), 'ProfileView deve manter backup e dados');
+assert(profileCode.includes('InstallGuideModal'), 'ProfileView deve manter a instalacao do app');
+assert(appCode.includes('Retomar Treino'), 'App deve manter o aviso para retomar o treino');
+console.log('  V Home v2, Perfil e retomada validados.\n');
 
 // 5. Verificar WorkoutPlayer com Fullscreen e Audio Coach
 console.log('5. Auditando Experiência do Modo de Treino (WorkoutPlayer)...');

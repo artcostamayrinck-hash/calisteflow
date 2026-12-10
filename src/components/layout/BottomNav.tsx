@@ -1,8 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { Dumbbell, BookOpen, Trophy, Play, CalendarDays, Home } from 'lucide-react';
+import { Home, Dumbbell, Activity, User, Play } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 
-export type NavTab = 'home' | 'routines' | 'planner' | 'exercises' | 'history';
+/** Áreas da navegação principal. Telas internas de Treinos continuam em NavTab. */
+export type AreaTab = 'home' | 'treinos' | 'fisico' | 'perfil';
+export type NavTab =
+  | AreaTab
+  | 'routines'
+  | 'planner'
+  | 'exercises'
+  | 'history';
+
+export function areaOf(tab: NavTab): AreaTab {
+  if (tab === 'routines' || tab === 'planner' || tab === 'exercises' || tab === 'history') {
+    return 'treinos';
+  }
+  return tab;
+}
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -11,6 +25,13 @@ interface BottomNavProps {
   onResumeWorkout?: () => void;
 }
 
+const TABS: Array<{ id: AreaTab; label: string; aria: string; Icon: typeof Home }> = [
+  { id: 'home', label: 'Início', aria: 'Aba Início', Icon: Home },
+  { id: 'treinos', label: 'Treinos', aria: 'Aba Treinos', Icon: Dumbbell },
+  { id: 'fisico', label: 'Meu físico', aria: 'Aba Meu físico', Icon: Activity },
+  { id: 'perfil', label: 'Perfil', aria: 'Aba Perfil', Icon: User },
+];
+
 export const BottomNav = ({
   activeTab,
   onTabChange,
@@ -18,6 +39,7 @@ export const BottomNav = ({
   onResumeWorkout,
 }: BottomNavProps) => {
   const dockRef = useRef<HTMLDivElement>(null);
+  const activeArea = areaOf(activeTab);
 
   // Expõe a altura real do dock para o banner de atualização ancorar sem chutar px.
   useEffect(() => {
@@ -41,7 +63,7 @@ export const BottomNav = ({
     };
   }, []);
 
-  const handleTabClick = (tab: NavTab) => {
+  const handleTabClick = (tab: AreaTab) => {
     soundManager.triggerHaptic([30]);
     onTabChange(tab);
   };
@@ -56,108 +78,49 @@ export const BottomNav = ({
               soundManager.triggerHaptic([50]);
               onResumeWorkout();
             }}
-            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-xl shadow-emerald-500/25 active:scale-98 transition glow-emerald"
+            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-[#34d399] text-[#04120c] font-extrabold text-xs flex items-center justify-between shadow-xl active:scale-98 transition"
           >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                <span className="animate-pulse inline-flex rounded-full h-2.5 w-2.5 bg-slate-950" />
+                <span className="animate-pulse inline-flex rounded-full h-2.5 w-2.5 bg-[#04120c]" />
               </span>
-              <span className="truncate max-w-[200px]">Treino Ativo: {activeWorkoutRoutineTitle}</span>
+              <span className="truncate max-w-[200px]">Treino ativo: {activeWorkoutRoutineTitle}</span>
             </div>
-            <span className="flex items-center gap-1 uppercase tracking-wider text-[11px] bg-slate-950/15 px-2 py-0.5 rounded-lg">
+            <span className="flex items-center gap-1 uppercase tracking-wider text-[11px] bg-black/10 px-2 py-0.5 rounded-lg">
               Retomar <Play className="w-3 h-3 fill-current ml-0.5" />
             </span>
           </button>
         </div>
       )}
 
-      {/* Floating Modern Glass Pill Dock */}
-      <nav className="w-full max-w-md pointer-events-auto glass-panel rounded-3xl p-1.5 shadow-2xl border border-white/10 grid grid-cols-5 gap-1.5 backdrop-blur-2xl">
-        {/* Rotinas */}
-        <button
-          onClick={() => handleTabClick('routines')}
-          aria-label="Aba Rotinas"
-          className={`relative min-h-[48px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            activeTab === 'routines'
-              ? 'text-emerald-400 font-bold bg-white/[0.06] shadow-inner'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
-          }`}
-        >
-          <Dumbbell className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'routines' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-xs tracking-wide">Rotinas</span>
-          {activeTab === 'routines' && (
-            <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
-          )}
-        </button>
-
-        {/* Semana */}
-        <button
-          onClick={() => handleTabClick('planner')}
-          aria-label="Aba Planejador da Semana"
-          className={`relative min-h-[48px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            activeTab === 'planner'
-              ? 'text-emerald-400 font-bold bg-white/[0.06] shadow-inner'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
-          }`}
-        >
-          <CalendarDays className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'planner' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-xs tracking-wide">Semana</span>
-          {activeTab === 'planner' && (
-            <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
-          )}
-        </button>
-
-        {/* HOME — Centre primary CTA button */}
-        <button
-          onClick={() => handleTabClick('home')}
-          className="relative min-h-[48px] flex flex-col items-center justify-center py-0.5 px-1 rounded-2xl transition-all duration-200 active:scale-90"
-          aria-label="Home – Treinar hoje"
-        >
-          <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-xl transition-all duration-200 ${
-              activeTab === 'home'
-                ? 'bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 shadow-emerald-500/40 glow-emerald scale-105'
-                : 'bg-gradient-to-br from-emerald-500/80 via-teal-500/80 to-cyan-500/80 text-slate-950 shadow-emerald-500/20'
-            }`}
-          >
-            <Home className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className={`text-xs tracking-wide mt-0.5 ${activeTab === 'home' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>Home</span>
-        </button>
-
-        {/* Exercícios */}
-        <button
-          onClick={() => handleTabClick('exercises')}
-          aria-label="Aba Biblioteca de Exercícios"
-          className={`relative min-h-[48px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            activeTab === 'exercises'
-              ? 'text-emerald-400 font-bold bg-white/[0.06] shadow-inner'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
-          }`}
-        >
-          <BookOpen className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'exercises' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-xs tracking-wide">Exercícios</span>
-          {activeTab === 'exercises' && (
-            <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
-          )}
-        </button>
-
-        {/* Progresso */}
-        <button
-          onClick={() => handleTabClick('history')}
-          aria-label="Aba Histórico e Progresso"
-          className={`relative min-h-[48px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            activeTab === 'history'
-              ? 'text-emerald-400 font-bold bg-white/[0.06] shadow-inner'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
-          }`}
-        >
-          <Trophy className={`w-5 h-5 mb-0.5 transition-transform ${activeTab === 'history' ? 'scale-110 stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-xs tracking-wide">Progresso</span>
-          {activeTab === 'history' && (
-            <span className="absolute bottom-1 w-4 h-0.5 bg-emerald-400 rounded-full glow-emerald" />
-          )}
-        </button>
+      {/* Dock de 4 áreas: Início, Treinos, Meu físico, Perfil */}
+      <nav
+        aria-label="Navegação principal"
+        className="w-full max-w-md pointer-events-auto rounded-3xl p-1.5 shadow-2xl border border-[#2a2a2a] bg-[#141414]/95 backdrop-blur-2xl grid grid-cols-4 gap-1.5"
+      >
+        {TABS.map(({ id, label, aria, Icon }) => {
+          const isActive = activeArea === id;
+          return (
+            <button
+              key={id}
+              onClick={() => handleTabClick(id)}
+              aria-label={aria}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative min-h-[52px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
+                isActive
+                  ? 'text-[#34d399] font-bold bg-[#123024]'
+                  : 'text-[#a3a3a3] hover:text-[#ededed] hover:bg-white/[0.03]'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
+              <span className="text-[12px] leading-tight tracking-wide">{label}</span>
+              <span
+                aria-hidden="true"
+                className={`w-1 h-1 rounded-full ${isActive ? 'bg-[#34d399]' : 'bg-transparent'}`}
+              />
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
