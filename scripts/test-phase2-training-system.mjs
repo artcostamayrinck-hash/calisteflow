@@ -63,7 +63,8 @@ const storageCode = fs.readFileSync(path.join(root, 'src', 'utils', 'storage.ts'
 assert(storageCode.includes('calistheflow_adaptive_progressions_v1'), 'Storage key para progressões adaptativas deve existir');
 assert(storageCode.includes('getAdaptiveProgressionDecisions'), 'getAdaptiveProgressionDecisions deve existir');
 assert(storageCode.includes('saveAdaptiveProgressionDecision'), 'saveAdaptiveProgressionDecision deve existir');
-assert(storageCode.includes('computeAdaptiveProgressionSuggestions'), 'computeAdaptiveProgressionSuggestions deve existir');
+assert(!storageCode.includes('computeAdaptiveProgressionSuggestions'), 'motor adaptativo legado deve ter sido removido');
+assert(!/rpe\s*\|\|\s*6/.test(storageCode), 'fallback rpe || 6 deve estar ausente do storage');
 assert(storageCode.includes('checkAndRecordPR'), 'checkAndRecordPR deve existir');
 assert(storageCode.includes('getPersonalRecords'), 'getPersonalRecords deve existir');
 assert(storageCode.includes('saveActiveWorkoutBackup'), 'saveActiveWorkoutBackup deve existir para resiliência de treino');
@@ -77,7 +78,7 @@ const historyCode = fs.readFileSync(path.join(root, 'src', 'components/history/H
 assert(historyCode.includes("activeTab === 'sessoes'"), 'Aba Sessões deve existir no HistoryView');
 assert(historyCode.includes("activeTab === 'recordes'"), 'Aba Recordes (PRs) deve existir no HistoryView');
 assert(historyCode.includes("activeTab === 'progressoes'"), 'Aba Progressão Adaptativa deve existir no HistoryView');
-assert(historyCode.includes('computeAdaptiveProgressionSuggestions'), 'HistoryView deve calcular sugestões de progressão');
+assert(historyCode.includes('computeProgressionSuggestions'), 'HistoryView deve calcular sugestões de progressão');
 assert(historyCode.includes('saveAdaptiveProgressionDecision'), 'HistoryView deve salvar decisões de aceitar/dispensar progressão');
 assert(historyCode.includes('getPersonalRecords'), 'HistoryView deve carregar e exibir PRs');
 console.log('  ✓ HistoryView com filtros de período/exercício, PRs e Progressão Adaptativa validado.\n');
@@ -123,7 +124,7 @@ function testProgressionDetection(historyMock, decisionsMock = {}) {
         completedReps: exRec.completedReps || 0,
         completedHoldSeconds: exRec.completedHoldSeconds || 0,
         targetReps: exRec.targetReps || 0,
-        rpe: session.perceivedEffort ?? 7,
+        rpe: exRec.sets?.[0]?.rpe ?? null,
         jointPain: Boolean(session.jointPainFeedback?.hadPain),
       });
     }
@@ -141,7 +142,7 @@ function testProgressionDetection(historyMock, decisionsMock = {}) {
 
     const allSuccessful = recentRecords.every(r => {
       const hitReps = r.targetReps > 0 ? r.completedReps >= r.targetReps : true;
-      const safeRpe = r.rpe <= 7.5;
+      const safeRpe = typeof r.rpe === 'number' && r.rpe <= 7.5;
       const noPain = !r.jointPain;
       return hitReps && safeRpe && noPain;
     });
@@ -176,7 +177,7 @@ const sampleHistory1 = [
     endTime: '2026-11-01T10:30:00Z',
     perceivedEffort: 6,
     jointPainFeedback: { hadPain: false },
-    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12 }],
+    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12, sets: [{ setNumber: 1, completed: true, completedReps: 12, rpe: 6 }] }],
   },
   {
     id: 's2',
@@ -184,7 +185,7 @@ const sampleHistory1 = [
     endTime: '2026-11-03T10:30:00Z',
     perceivedEffort: 6.5,
     jointPainFeedback: { hadPain: false },
-    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12 }],
+    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12, sets: [{ setNumber: 1, completed: true, completedReps: 12, rpe: 6 }] }],
   },
   {
     id: 's3',
@@ -192,7 +193,7 @@ const sampleHistory1 = [
     endTime: '2026-11-05T10:30:00Z',
     perceivedEffort: 7,
     jointPainFeedback: { hadPain: false },
-    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 14 }],
+    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 14, sets: [{ setNumber: 1, completed: true, completedReps: 14, rpe: 7 }] }],
   },
 ];
 
@@ -219,7 +220,7 @@ const sampleHistoryPain = [
     endTime: '2026-11-07T10:30:00Z',
     perceivedEffort: 8,
     jointPainFeedback: { hadPain: true, joint: 'wrist' },
-    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12 }],
+    exercises: [{ exerciseId: 'pushup', targetReps: 10, completedReps: 12, sets: [{ setNumber: 1, completed: true, completedReps: 12, rpe: 6 }] }],
   },
 ];
 const suggestionsPain = testProgressionDetection(sampleHistoryPain);

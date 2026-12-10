@@ -14,7 +14,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   session,
   onSaveAndClose,
 }) => {
-  const [perceivedEffort, setPerceivedEffort] = useState<number>(session.perceivedEffort || 7);
+  const [perceivedEffort, setPerceivedEffort] = useState<number>(session.perceivedEffort ?? 0);
   const [notes, setNotes] = useState<string>(session.userNotes || '');
   const [improvements, setImprovements] = useState<string>('');
   const [jointDiscomfort, setJointDiscomfort] = useState<string[]>(
@@ -22,6 +22,12 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   );
 
   useBodyScrollLock(true);
+
+  const restValues = session.exercises
+    .flatMap(exercise => exercise.sets)
+    .map(set => set.restSeconds)
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const avgRest = restValues.length > 0 ? Math.round(restValues.reduce((a, b) => a + b, 0) / restValues.length) : null;
 
   const toggleJoint = (joint: string) => {
     if (joint === 'nenhum') {
@@ -54,16 +60,18 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         workoutSessionId: session.id,
         workoutTitle: session.routineTitle,
         feeling: jointDiscomfort.length > 0 ? 'desconforto' : perceivedEffort >= 8 ? 'moderado' : 'bom',
-        observations: trimmedNotes || `Treino concluído (RPE ${perceivedEffort}/10).`,
+        observations: trimmedNotes || (perceivedEffort > 0 ? `Treino concluído (RPE ${perceivedEffort}/10).` : 'Treino concluído.'),
         difficulties: jointDiscomfort.length > 0 ? `Desconforto citado: ${jointDiscomfort.join(', ')}` : undefined,
         improvements: trimmedImprovements || undefined,
         createdAt: nowIso,
         updatedAt: nowIso,
       });
     }
+    const rpe = perceivedEffort > 0 ? perceivedEffort : undefined;
     onSaveAndClose({
       ...session,
-      perceivedEffort,
+      perceivedEffort: rpe,
+      sessionRpe: rpe,
       userNotes: trimmedNotes,
       jointPainFeedback: jointDiscomfort.length > 0 ? (jointDiscomfort as any) : undefined,
     });
@@ -146,6 +154,12 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           </div>
         </div>
 
+        {avgRest !== null && (
+          <p className="text-[11.5px] text-slate-400">
+            Descanso médio <span className="font-mono font-bold text-slate-200">{avgRest} s</span> · {restValues.length} série{restValues.length === 1 ? '' : 's'} com descanso medido
+          </p>
+        )}
+
         {/* Muscles Worked summary */}
         {session.musclesWorked && session.musclesWorked.length > 0 && (
           <div className="glass-card p-4 rounded-2xl border border-white/5">
@@ -169,17 +183,18 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center justify-between">
             <span>Esforço percebido ao concluir (RPE):</span>
-            <span className="text-emerald-400 font-black">{perceivedEffort} / 10</span>
+            <span className="text-emerald-400 font-black">{perceivedEffort > 0 ? `${perceivedEffort} / 10` : 'Não informado'}</span>
           </label>
-          <div className="flex items-center justify-between gap-1">
+          <div className="grid grid-cols-5 gap-1.5">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(level => (
               <button
                 key={level}
                 type="button"
+                aria-pressed={perceivedEffort === level}
                 onClick={() => setPerceivedEffort(level)}
-                className={`flex-1 py-2 rounded-xl text-xs font-black transition ${
+                className={`min-h-11 rounded-xl text-xs font-black transition ${
                   perceivedEffort === level
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 scale-105 glow-emerald'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 glow-emerald'
                     : 'glass-card border border-white/5 text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -187,6 +202,15 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               </button>
             ))}
           </div>
+          {perceivedEffort > 0 && (
+            <button
+              type="button"
+              onClick={() => setPerceivedEffort(0)}
+              className="mt-2 min-h-11 px-3 rounded-xl glass-card border border-white/5 text-[11px] font-semibold text-slate-400"
+            >
+              Não informar
+            </button>
+          )}
           <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-semibold">
             <span>Leve / Fácil</span>
             <span>Moderado</span>

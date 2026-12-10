@@ -1,18 +1,21 @@
-import { useState, useRef, useMemo } from 'react';
-import type { WorkoutSession, WorkoutStats, PersonalRecord, AdaptiveProgressionSuggestion, TrainingDiaryEntry, DiaryFeeling } from '../../types';
-import { MUSCLE_LABELS } from '../../data/exercisesData';
+import { useState, useRef, useMemo, useEffect } from 'react';
+import type { WorkoutSession, WorkoutStats, PersonalRecord, TrainingDiaryEntry, DiaryFeeling, RecordEntry } from '../../types';
+import { MUSCLE_LABELS, EXERCISES_DATABASE } from '../../data/exercisesData';
 import {
   getPersonalRecords,
-  computeAdaptiveProgressionSuggestions,
+  getAdaptiveProgressionDecisions,
   saveAdaptiveProgressionDecision,
   getDiaryEntries,
   saveDiaryEntry,
   deleteDiaryEntry,
 } from '../../utils/storage';
+import { getRecordEntries } from '../../utils/healthStorage';
+import { computeProgressionSuggestions, detectStagnation, type ProgressionSuggestion } from '../../utils/trainingIntelligence';
+import { ExerciseHistorySheet } from './ExerciseHistorySheet';
 import { getAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { soundManager } from '../../utils/audio';
 import {
-  Trophy,
+  Target,
   Clock,
   Flame,
   CheckCircle2,
@@ -67,9 +70,56 @@ export const HistoryView = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [personalRecords] = useState<Record<string, PersonalRecord>>(getPersonalRecords);
-  const [adaptiveSuggestions, setAdaptiveSuggestions] = useState<AdaptiveProgressionSuggestion[]>(() =>
-    computeAdaptiveProgressionSuggestions(history)
+  const [recordEntries, setRecordEntries] = useState<RecordEntry[]>([]);
+  const [decisionsVersion, setDecisionsVersion] = useState(0);
+  const [selectedExercise, setSelectedExercise] = useState<{ id: string; name: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getRecordEntries()
+      .then(entries => { if (alive) setRecordEntries(entries); })
+      .catch(() => { if (alive) setRecordEntries([]); });
+    return () => { alive = false; };
+  }, []);
+
+  const catalog = useMemo(
+    () => EXERCISES_DATABASE.map(exercise => ({
+      id: exercise.id,
+      name: exercise.name,
+      type: exercise.type,
+      progressions: exercise.progressoes,
+    })),
+    []
   );
+
+  const adaptiveSuggestions = useMemo<ProgressionSuggestion[]>(
+    () => computeProgressionSuggestions(
+      { history, records: recordEntries, catalog },
+      { now: new Date(), decisions: getAdaptiveProgressionDecisions() }
+    ),
+    [history, recordEntries, catalog, decisionsVersion]
+  );
+
+  const stagnationWarnings = useMemo(
+    () => detectStagnation(history).filter(result => result.stagnated),
+    [history]
+  );
+
+  const recordTimeline = useMemo(() => {
+    const byKey = new Map<string, RecordEntry[]>();
+    recordEntries.forEach(entry => {
+      const key = `${entry.exerciseId}:${entry.type}`;
+      byKey.set(key, [...(byKey.get(key) ?? []), entry]);
+    });
+    const withDelta: Array<RecordEntry & { delta: number | null }> = [];
+    byKey.forEach(list => {
+      const ordered = [...list].sort((a, b) => new Date(a.achievedAt).getTime() - new Date(b.achievedAt).getTime());
+      ordered.forEach((entry, index) => {
+        withDelta.push({ ...entry, delta: index > 0 ? Math.round((entry.value - ordered[index - 1].value) * 10) / 10 : null });
+      });
+    });
+    return withDelta.sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime());
+  }, [recordEntries]);
 
   const formatDuration = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -136,9 +186,7 @@ export const HistoryView = ({
   const handleProgressionDecision = (suggestionId: string, accepted: boolean) => {
     soundManager.triggerHaptic([30]);
     saveAdaptiveProgressionDecision(suggestionId, accepted);
-    setAdaptiveSuggestions(prev =>
-      prev.map(s => (s.id === suggestionId ? { ...s, accepted, dismissed: !accepted } : s))
-    );
+    setDecisionsVersion(version => version + 1);
   };
 
   // Calculate muscle volume distribution
@@ -326,7 +374,7 @@ export const HistoryView = ({
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-2.5 tracking-tight">
-              <Trophy className="w-7 h-7 text-amber-400" />
+              <Target className="w-7 h-7 text-amber-400" />
               Histórico & Progresso
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed font-medium">
@@ -443,7 +491,7 @@ export const HistoryView = ({
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Trophy className="w-3.5 h-3.5" />
+          <Target className="w-3.5 h-3.5" />
           <span>PRs ({Object.keys(personalRecords).length})</span>
         </button>
 
@@ -471,14 +519,14 @@ export const HistoryView = ({
           }}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 relative ${
             activeTab === 'progressoes'
-              ? 'bg-purple-500 text-white font-black shadow-md glow-purple'
+              ? 'bg-slate-200 text-slate-950 font-black shadow-md'
               : 'text-slate-400 hover:text-white'
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
           <span>Progressão</span>
           {adaptiveSuggestions.filter(s => !s.accepted && !s.dismissed).length > 0 && (
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           )}
         </button>
       </div>
@@ -506,7 +554,7 @@ export const HistoryView = ({
             <div className="glass-card border border-emerald-500/20 rounded-3xl p-5 flex flex-col justify-between shadow-xl glow-emerald">
               <div className="flex items-center justify-between text-emerald-400 mb-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Treinos</span>
-                <Trophy className="w-5 h-5" />
+                <Target className="w-5 h-5" />
               </div>
               <div>
                 <div className="text-3xl font-black text-slate-100 font-mono tracking-tight">{stats.totalWorkouts}</div>
@@ -820,8 +868,15 @@ export const HistoryView = ({
                                 key={exIdx}
                                 className="glass-card p-3 rounded-2xl border border-white/5 text-xs"
                               >
-                                <div className="font-bold text-slate-200 mb-1.5">
-                                  {ex.exerciseName}
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <div className="font-bold text-slate-200">{ex.exerciseName}</div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedExercise({ id: ex.exerciseId, name: ex.exerciseName })}
+                                    className="min-h-11 min-w-11 px-2 text-[11px] font-bold text-emerald-400"
+                                  >
+                                    Ver histórico
+                                  </button>
                                 </div>
                                 <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
                                   {ex.sets.map((s, sIdx) => (
@@ -838,6 +893,8 @@ export const HistoryView = ({
                                         ? `${s.completedReps} reps`
                                         : `${s.completedSeconds || 0}s`}
                                       {s.weightKg ? ` (+${formatWeightValue(s.weightKg, weightUnit)})` : ''}
+                                      {s.rpe ? ` · RPE ${s.rpe}` : ' · RPE não registrado'}
+                                      {s.restSeconds !== undefined ? ` · ${s.restSeconds}s descanso` : ''}
                                     </span>
                                   ))}
                                 </div>
@@ -1063,13 +1120,29 @@ export const HistoryView = ({
         <div className="space-y-4 animate-in fade-in duration-150">
           <div className="glass-card rounded-3xl p-5 border border-amber-500/30 bg-amber-500/5 space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-100 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-400" />
+              <Target className="w-5 h-5 text-amber-400" />
               Quadro de Recordes Pessoais (PRs)
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
               Registros automáticos dos seus picos de repetições máximas e tempos de isometria conquistados em cada movimento individual de calistenia.
             </p>
           </div>
+
+          {recordTimeline.length > 0 && (
+            <div className="glass-card rounded-3xl border border-white/10 p-4 space-y-2">
+              <h3 className="text-sm font-black text-slate-100">Linha do tempo de recordes</h3>
+              <p className="text-[11px] text-slate-400">Fonte: registros de sessão. Sem troféu, sem contagem de dias.</p>
+              {recordTimeline.map(entry => (
+                <div key={entry.id} className="flex items-baseline justify-between gap-2 py-1.5 border-t border-white/5 text-xs">
+                  <span className="min-w-0 truncate text-slate-200">{entry.exerciseName}</span>
+                  <span className="font-mono font-bold text-slate-100 shrink-0">{entry.value} {entry.unit}</span>
+                  <span className="text-[11px] text-slate-400 shrink-0">
+                    {new Date(entry.achievedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · {entry.delta === null ? 'início' : `${entry.delta >= 0 ? '+' : ''}${entry.delta}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {Object.keys(personalRecords).length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1094,7 +1167,7 @@ export const HistoryView = ({
                         </h4>
                       </div>
                       <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center shrink-0">
-                        <Trophy className="w-4 h-4" />
+                        <Target className="w-4 h-4" />
                       </div>
                     </div>
 
@@ -1129,7 +1202,7 @@ export const HistoryView = ({
           ) : (
             <div className="p-10 text-center glass-card rounded-3xl border border-white/10 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto glow-amber">
-                <Trophy className="w-7 h-7" />
+                <Target className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-100">
                 Nenhum recorde registrado ainda
@@ -1141,13 +1214,11 @@ export const HistoryView = ({
           )}
         </div>
       )}
-
-      {/* ================= ABA 3: PROGRESSÃO ADAPTATIVA ================= */}
       {activeTab === 'progressoes' && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="glass-card rounded-3xl p-5 border border-purple-500/30 bg-purple-500/5 space-y-1">
+          <div className="glass-card rounded-3xl p-5 border border-white/10 bg-white/[0.03] space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-400" />
+              <Sparkles className="w-5 h-5 text-slate-300" />
               Sugestões de Progressão Adaptativa
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -1168,7 +1239,7 @@ export const HistoryView = ({
                         ? 'border-emerald-500/50 bg-emerald-500/5'
                         : sug.dismissed
                         ? 'border-white/5 opacity-60'
-                        : 'border-purple-500/40 bg-purple-500/5 hover:border-purple-500/60'
+                        : 'border-white/10 bg-white/[0.03] hover:border-emerald-500/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -1176,8 +1247,8 @@ export const HistoryView = ({
                         <span className="font-black text-sm text-slate-200">
                           {sug.fromExerciseName}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-purple-400 shrink-0" />
-                        <span className="font-black text-sm text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-xl border border-purple-500/30">
+                        <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        <span className="font-black text-sm text-slate-200 bg-white/5 px-2.5 py-0.5 rounded-xl border border-white/10">
                           {sug.toExerciseName}
                         </span>
                       </div>
@@ -1197,10 +1268,13 @@ export const HistoryView = ({
                     <p className="text-xs text-slate-300 leading-relaxed font-medium">
                       {sug.reason}
                     </p>
+                    <p className="text-[11px] text-slate-400">
+                      Evidência: {sug.signals.adaptive ? 'RPE registrado nas sessões avaliadas' : 'sem RPE'} · confiança {sug.confidence}
+                    </p>
 
                     <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5 text-[11px] text-slate-400 flex items-center justify-between">
                       <span className="font-semibold text-slate-300">Evidência registrada:</span>
-                      <span className="font-mono text-cyan-400 font-bold">{sug.metric}</span>
+                      <span className="font-mono text-slate-200 font-bold">{sug.metric}</span>
                     </div>
 
                     {!isDecided && (
@@ -1228,18 +1302,51 @@ export const HistoryView = ({
             </div>
           ) : (
             <div className="p-10 text-center glass-card rounded-3xl border border-white/10 space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center mx-auto glow-purple">
+              <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 text-slate-300 flex items-center justify-center mx-auto">
                 <Sparkles className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-100">
-                Continue treinando para desbloquear sugestões
+                 Registre o esforço para receber sugestões
               </h4>
               <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                Quando você realizar pelo menos 2 a 3 treinos de um exercício completando todas as repetições com facilidade, as recomendações de avanço aparecerão aqui.
+                Sem RPE registrado não existe sugestão de progressão. Use Fácil, Ideal ou Pesado no descanso das próximas séries.
               </p>
             </div>
           )}
+
+          {stagnationWarnings.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">Observações de treino</h3>
+              {stagnationWarnings.map(item => (
+                <div key={item.exerciseId} className="glass-card rounded-2xl border border-white/10 p-4 space-y-2">
+                  <p className="text-sm font-bold text-slate-200">
+                    {item.exerciseName}: {item.trigger === 'semanas' ? 'sem mudança em 3 semanas.' : `sem mudança em ${item.sessionCount} sessões.`}
+                  </p>
+                  <p className="text-xs text-slate-400">Pode ser hora de variar o estímulo.</p>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedExercise({ id: item.exerciseId, name: item.exerciseName })}
+                    className="min-h-11 px-4 rounded-xl glass-card border border-white/10 text-xs font-bold text-emerald-400"
+                  >
+                    Ver opções
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      )}
+
+      {selectedExercise && (
+        <ExerciseHistorySheet
+          exerciseId={selectedExercise.id}
+          exerciseName={selectedExercise.name}
+          history={history}
+          records={recordEntries}
+          suggestions={adaptiveSuggestions.filter(suggestion => suggestion.fromExerciseId === selectedExercise.id)}
+          onClose={() => setSelectedExercise(null)}
+          onDecision={handleProgressionDecision}
+        />
       )}
     </div>
   );
