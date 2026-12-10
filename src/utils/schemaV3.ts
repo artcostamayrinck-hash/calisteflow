@@ -14,6 +14,7 @@ import type {
   Routine,
   StrengthAssessment,
   WorkoutSession,
+  WorkoutSetRecord,
 } from '../types';
 
 export const SCHEMA_VERSION = 3;
@@ -105,7 +106,30 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 
 /** Sessão legada → v3, aditivo. Não remove nem renomeia campo existente. */
 export function normalizeSessionV3(session: WorkoutSession): WorkoutSession {
-  return { ...session, schemaVersion: 3 };
+  return {
+    ...session,
+    schemaVersion: 3,
+    exercises: session.exercises.map(exercise => ({
+      ...exercise,
+      sets: exercise.sets.map(normalizeSetV3),
+    })),
+  };
+}
+
+/** RPE 1–10 e descanso 0–3600 são opcionais; fora da faixa viram ausência. */
+export function normalizeSetV3(set: WorkoutSetRecord): WorkoutSetRecord {
+  const out: WorkoutSetRecord = { ...set };
+  if (out.rpe !== undefined) {
+    const rpe = Math.round(out.rpe);
+    if (!Number.isFinite(rpe) || rpe < 1 || rpe > 10) delete out.rpe;
+    else out.rpe = rpe;
+  }
+  if (out.restSeconds !== undefined) {
+    const rest = Math.round(out.restSeconds);
+    if (!Number.isFinite(rest) || rest < 0 || rest > 3600) delete out.restSeconds;
+    else out.restSeconds = rest;
+  }
+  return out;
 }
 
 /** PR atual (um por exercício) → primeiro RecordEntry do histórico, por id fixo. */

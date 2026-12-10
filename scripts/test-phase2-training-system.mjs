@@ -77,7 +77,7 @@ const historyCode = fs.readFileSync(path.join(root, 'src', 'components/history/H
 assert(historyCode.includes("activeTab === 'sessoes'"), 'Aba Sessões deve existir no HistoryView');
 assert(historyCode.includes("activeTab === 'recordes'"), 'Aba Recordes (PRs) deve existir no HistoryView');
 assert(historyCode.includes("activeTab === 'progressoes'"), 'Aba Progressão Adaptativa deve existir no HistoryView');
-assert(historyCode.includes('computeAdaptiveProgressionSuggestions'), 'HistoryView deve calcular sugestões de progressão');
+assert(historyCode.includes('computeProgressionSuggestions'), 'HistoryView deve calcular sugestões de progressão');
 assert(historyCode.includes('saveAdaptiveProgressionDecision'), 'HistoryView deve salvar decisões de aceitar/dispensar progressão');
 assert(historyCode.includes('getPersonalRecords'), 'HistoryView deve carregar e exibir PRs');
 console.log('  ✓ HistoryView com filtros de período/exercício, PRs e Progressão Adaptativa validado.\n');

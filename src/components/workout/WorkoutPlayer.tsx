@@ -4,6 +4,7 @@ import { EXERCISES_DATABASE, getExerciseById } from '../../data/exercisesData';
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { saveActiveWorkoutBackup, clearActiveWorkoutBackup, checkAndRecordPR } from '../../utils/storage';
+import { applySetRpe, applySetRest } from '../../utils/trainingIntelligence';
 import { speechVoice } from '../../utils/speechVoice';
 import { ExercisePostureVisual } from '../visuals/ExercisePostureVisual';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
@@ -83,6 +84,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   });
   const [isRestTimerRunning, setIsRestTimerRunning] = useState<boolean>(true);
   const [showRestDoneAlert, setShowRestDoneAlert] = useState<boolean>(false);
+  const restStartedAtRef = useRef<number | null>(null);
 
   // Isometric Exercise Timer State (Timestamp-based)
   const [isometricTimerRunning, setIsometricTimerRunning] = useState<boolean>(false);
@@ -236,8 +238,27 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     setTimeout(() => setQuickNotice(null), 4000);
   };
 
+  // RPE da série concluída fica preso ao número real da série (não à próxima).
+  const recordSetFeedback = (feedback: 'facil' | 'ideal' | 'dificil' | 'dor', rpe: number | null) => {
+    setLastSetFeedback(feedback);
+    if (rpe === null) return;
+    setCompletedRecords(prev => applySetRpe(prev, exerciseIndex, setIndex, rpe));
+    setSrAnnouncement(`RPE ${rpe} registrado`);
+  };
+
+  // Descanso real: do fim da série até o início da próxima, inclusive ao pular.
+  const recordActualRest = () => {
+    const startedAt = restStartedAtRef.current;
+    if (startedAt === null) return;
+    restStartedAtRef.current = null;
+    const elapsed = Math.max(0, Math.min(restInitialSeconds, Math.round((Date.now() - startedAt) / 1000)));
+    setCompletedRecords(prev => applySetRest(prev, exerciseIndex, setIndex, elapsed));
+  };
+
   // Advance to next set or exercise after rest
   const advanceToNextSetOrExercise = () => {
+    recordActualRest();
+    setLastSetFeedback(null);
     setRestTargetTimestamp(null);
     setShowRestDoneAlert(false);
     setIsRestTimerRunning(true);
@@ -324,6 +345,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     }
 
     const restTime = currentRoutineExercise.restSeconds || 60;
+    setLastSetFeedback(null);
+    restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
@@ -389,6 +412,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     }
 
     const restTime = currentRoutineExercise.restSeconds || 60;
+    setLastSetFeedback(null);
+    restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
     setRestSecondsLeft(restTime);
     setRestTargetTimestamp(Date.now() + restTime * 1000);
@@ -1941,45 +1966,49 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span className="text-[10px] text-emerald-400 font-semibold">Registrado</span>
                 )}
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="rpe-grid grid gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setLastSetFeedback('facil')}
-                  className={`h-10 rounded-xl text-xs font-semibold transition ${
-                    lastSetFeedback === 'facil' ? 'bg-cyan-500 text-slate-950 font-bold' : 'bg-white/[0.04] text-slate-400 hover:text-white'
+                  aria-pressed={lastSetFeedback === 'facil'}
+                  onClick={() => recordSetFeedback('facil', 4)}
+                  className={`min-h-11 rounded-xl text-xs font-semibold transition ${
+                    lastSetFeedback === 'facil' ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-white/[0.04] text-slate-400 hover:text-white'
                   }`}
                 >
-                  Fácil
+                  Fácil 4
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLastSetFeedback('ideal')}
-                  className={`h-10 rounded-xl text-xs font-semibold transition ${
+                  aria-pressed={lastSetFeedback === 'ideal'}
+                  onClick={() => recordSetFeedback('ideal', 6)}
+                  className={`min-h-11 rounded-xl text-xs font-semibold transition ${
                     lastSetFeedback === 'ideal' ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-white/[0.04] text-slate-400 hover:text-white'
                   }`}
                 >
-                  Ideal
+                  Ideal 6
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLastSetFeedback('dificil')}
-                  className={`h-10 rounded-xl text-xs font-semibold transition ${
+                  aria-pressed={lastSetFeedback === 'dificil'}
+                  onClick={() => recordSetFeedback('dificil', 8)}
+                  className={`min-h-11 rounded-xl text-xs font-semibold transition ${
                     lastSetFeedback === 'dificil' ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-white/[0.04] text-slate-400 hover:text-white'
                   }`}
                 >
-                  Pesado
+                  Pesado 8
                 </button>
                 <button
                   type="button"
+                  aria-pressed={lastSetFeedback === 'dor'}
                   onClick={() => {
-                    setLastSetFeedback('dor');
+                    recordSetFeedback('dor', null);
                     setShowAdaptationModal(true);
                   }}
-                  className={`h-10 rounded-xl text-xs font-semibold transition ${
+                  className={`min-h-11 rounded-xl text-xs font-semibold transition ${
                     lastSetFeedback === 'dor' ? 'bg-rose-500 text-white font-bold' : 'bg-white/[0.04] text-rose-300 hover:text-white'
                   }`}
                 >
-                  Dor / Falha
+                  Dor
                 </button>
               </div>
 
