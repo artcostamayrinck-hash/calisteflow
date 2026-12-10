@@ -165,6 +165,16 @@ const noRpeHistory = [1, 2].map((d, i) => session(`nr${i}`, d, 'pushup', [legacy
 const recordOnly = computeProgressionSuggestions({ history: noRpeHistory, records: [record], catalog }, { now: NOW });
 assert.equal(recordOnly.length, 0, 'sem RPE registrado não existe sugestão, mesmo com recorde');
 
+// Sessão legada com esforço percebido da sessão NÃO conta como RPE de série.
+const legacySessionRpeHistory = [1, 2, 3].map((d, i) =>
+  session(`ls${i}`, d, 'pushup', [set(1, { completedReps: 12 })], { perceivedEffort: 7 })
+);
+assert.equal(
+  computeProgressionSuggestions({ history: legacySessionRpeHistory, catalog }, { now: NOW }).length,
+  0,
+  'perceivedEffort legado nunca gera sugestão sem RPE por série'
+);
+
 const mixedRpeHistory = [
   session('mx0', 3, 'pushup', [legacySet]),
   session('mx1', 2, 'pushup', [set(1, { completedReps: 12, rpe: 6 })]),

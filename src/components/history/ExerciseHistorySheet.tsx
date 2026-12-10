@@ -77,7 +77,7 @@ export const ExerciseHistorySheet = ({
       ) : (
         <>
           <div className="overflow-x-auto -mx-1 px-1 pb-2" role="region" aria-label={`Últimas sessões de ${exerciseName}`}>
-            <table className="border-separate border-spacing-0 min-w-[320px] w-full text-[12px]">
+            <table className="cf-compare-table border-separate border-spacing-0 min-w-[320px] w-full text-[12px]">
               <caption className="sr-only">Últimas três sessões de {exerciseName}</caption>
               <thead>
                 <tr>
@@ -136,7 +136,7 @@ export const ExerciseHistorySheet = ({
               <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">Comparar com anterior</p>
               <p className="mt-1 text-[12px] text-[var(--cf-muted)]">
                 Reps: <b className="text-[var(--cf-text)]">{comparison.totals.currentReps}</b> vs {comparison.totals.previousReps} ({comparison.totals.deltaReps >= 0 ? '+' : ''}{comparison.totals.deltaReps}) ·
-                RPE: {comparison.currentRpe ?? 'não registrado'} vs {comparison.previousRpe ?? 'não registrado'}
+                RPE: {fmt(comparison.currentRpe)} vs {fmt(comparison.previousRpe)}
               </p>
             </div>
           )}

@@ -15,7 +15,7 @@ import { ExerciseHistorySheet } from './ExerciseHistorySheet';
 import { getAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { soundManager } from '../../utils/audio';
 import {
-  Trophy,
+  Target,
   Clock,
   Flame,
   CheckCircle2,
@@ -374,7 +374,7 @@ export const HistoryView = ({
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-2.5 tracking-tight">
-              <Trophy className="w-7 h-7 text-amber-400" />
+              <Target className="w-7 h-7 text-amber-400" />
               Histórico & Progresso
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed font-medium">
@@ -491,7 +491,7 @@ export const HistoryView = ({
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Trophy className="w-3.5 h-3.5" />
+          <Target className="w-3.5 h-3.5" />
           <span>PRs ({Object.keys(personalRecords).length})</span>
         </button>
 
@@ -519,14 +519,14 @@ export const HistoryView = ({
           }}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 relative ${
             activeTab === 'progressoes'
-              ? 'bg-purple-500 text-white font-black shadow-md glow-purple'
+              ? 'bg-slate-200 text-slate-950 font-black shadow-md'
               : 'text-slate-400 hover:text-white'
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
           <span>Progressão</span>
           {adaptiveSuggestions.filter(s => !s.accepted && !s.dismissed).length > 0 && (
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           )}
         </button>
       </div>
@@ -554,7 +554,7 @@ export const HistoryView = ({
             <div className="glass-card border border-emerald-500/20 rounded-3xl p-5 flex flex-col justify-between shadow-xl glow-emerald">
               <div className="flex items-center justify-between text-emerald-400 mb-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Treinos</span>
-                <Trophy className="w-5 h-5" />
+                <Target className="w-5 h-5" />
               </div>
               <div>
                 <div className="text-3xl font-black text-slate-100 font-mono tracking-tight">{stats.totalWorkouts}</div>
@@ -1120,7 +1120,7 @@ export const HistoryView = ({
         <div className="space-y-4 animate-in fade-in duration-150">
           <div className="glass-card rounded-3xl p-5 border border-amber-500/30 bg-amber-500/5 space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-100 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-400" />
+              <Target className="w-5 h-5 text-amber-400" />
               Quadro de Recordes Pessoais (PRs)
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -1167,7 +1167,7 @@ export const HistoryView = ({
                         </h4>
                       </div>
                       <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center shrink-0">
-                        <Trophy className="w-4 h-4" />
+                        <Target className="w-4 h-4" />
                       </div>
                     </div>
 
@@ -1202,7 +1202,7 @@ export const HistoryView = ({
           ) : (
             <div className="p-10 text-center glass-card rounded-3xl border border-white/10 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto glow-amber">
-                <Trophy className="w-7 h-7" />
+                <Target className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-100">
                 Nenhum recorde registrado ainda
@@ -1216,9 +1216,9 @@ export const HistoryView = ({
       )}
       {activeTab === 'progressoes' && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="glass-card rounded-3xl p-5 border border-purple-500/30 bg-purple-500/5 space-y-1">
+          <div className="glass-card rounded-3xl p-5 border border-white/10 bg-white/[0.03] space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-400" />
+              <Sparkles className="w-5 h-5 text-slate-300" />
               Sugestões de Progressão Adaptativa
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -1239,7 +1239,7 @@ export const HistoryView = ({
                         ? 'border-emerald-500/50 bg-emerald-500/5'
                         : sug.dismissed
                         ? 'border-white/5 opacity-60'
-                        : 'border-purple-500/40 bg-purple-500/5 hover:border-purple-500/60'
+                        : 'border-white/10 bg-white/[0.03] hover:border-emerald-500/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -1247,8 +1247,8 @@ export const HistoryView = ({
                         <span className="font-black text-sm text-slate-200">
                           {sug.fromExerciseName}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-purple-400 shrink-0" />
-                        <span className="font-black text-sm text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-xl border border-purple-500/30">
+                        <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        <span className="font-black text-sm text-slate-200 bg-white/5 px-2.5 py-0.5 rounded-xl border border-white/10">
                           {sug.toExerciseName}
                         </span>
                       </div>
@@ -1274,7 +1274,7 @@ export const HistoryView = ({
 
                     <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5 text-[11px] text-slate-400 flex items-center justify-between">
                       <span className="font-semibold text-slate-300">Evidência registrada:</span>
-                      <span className="font-mono text-cyan-400 font-bold">{sug.metric}</span>
+                      <span className="font-mono text-slate-200 font-bold">{sug.metric}</span>
                     </div>
 
                     {!isDecided && (
@@ -1302,7 +1302,7 @@ export const HistoryView = ({
             </div>
           ) : (
             <div className="p-10 text-center glass-card rounded-3xl border border-white/10 space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center mx-auto glow-purple">
+              <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 text-slate-300 flex items-center justify-center mx-auto">
                 <Sparkles className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-100">

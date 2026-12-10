@@ -982,7 +982,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           <button
             type="button"
             onClick={toggleWorkoutPause}
-            className={`w-10 h-10 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
+            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
               isWorkoutPaused
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 glow-amber'
                 : isOutdoorMode
@@ -1031,7 +1031,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 return next;
               });
             }}
-            className={`w-10 h-10 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
+            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
               isOutdoorMode
                 ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-lg shadow-amber-400/25 glow-amber'
                 : 'glass-card text-slate-400 hover:text-white border-white/10'
@@ -1045,7 +1045,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           <button
             type="button"
             onClick={toggleSound}
-            className={`w-10 h-10 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
+            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
               soundEnabled
                 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 glow-emerald'
                 : 'glass-card text-slate-500 border-white/5'
@@ -1060,7 +1060,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-10 h-10 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
             title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
             aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
           >
@@ -1074,7 +1074,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               soundManager.triggerHaptic([25]);
               setIsFocusMode(prev => !prev);
             }}
-            className={`w-10 h-10 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
+            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
               isFocusMode
                 ? 'bg-purple-500/20 text-purple-300 border-purple-500/40 glow-purple'
                 : 'glass-card text-slate-400 hover:text-white border-white/10'
@@ -1088,7 +1088,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}
-            className="w-10 h-10 rounded-2xl glass-card text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-2xl glass-card text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
             title="Encerrar ou Sair do Treino"
             aria-label="Encerrar ou Sair do Treino"
           >
@@ -1121,7 +1121,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               const next = speechVoice.toggleVoice();
               setVoiceEnabled(next);
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 min-h-11 px-3 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 ${
               voiceEnabled
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                 : 'bg-white/5 text-slate-400 border border-white/5 hover:text-slate-200'
@@ -1140,7 +1140,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 soundManager.triggerHaptic([20]);
                 speechVoice.repeatLastSpeech();
               }}
-              className="flex items-center gap-1 px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-semibold border border-white/5 active:scale-95"
+              className="flex items-center gap-1 min-h-11 px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-semibold border border-white/5 active:scale-95"
               title="Repetir última instrução falada"
               aria-label="Repetir última instrução falada"
             >
@@ -1162,7 +1162,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   speechVoice.setSpeed(speed);
                   setSpeechSpeed(speed);
                 }}
-                className={`px-1.5 py-0.5 rounded-lg text-[10px] font-bold font-mono transition ${
+                className={`min-w-11 min-h-11 px-1.5 py-0.5 rounded-lg text-[10px] font-bold font-mono transition ${
                   Math.abs(speechSpeed - speed) < 0.05
                     ? 'bg-cyan-500 text-slate-950 font-black'
                     : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1447,7 +1447,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span className="whitespace-normal break-words">{quickNotice}</span>
                 </div>
-                <button type="button" onClick={() => setQuickNotice(null)} className="text-slate-400 hover:text-white shrink-0">
+                <button type="button" onClick={() => setQuickNotice(null)} className="min-w-11 min-h-11 flex items-center justify-center text-slate-400 hover:text-white shrink-0">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -1487,7 +1487,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   soundManager.triggerHaptic([25]);
                   setOverrideExecutionType(isIsometric ? 'reps' : 'isometric');
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 border ${
+                className={`px-3 min-h-11 rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 border ${
                   isOutdoorMode
                     ? isIsometric
                       ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black'
@@ -1882,7 +1882,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     key={sec}
                     type="button"
                     onClick={() => handleSetRestDuration(sec)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-black transition active:scale-95 ${
+                    className={`min-h-11 px-3 rounded-xl text-xs font-black transition active:scale-95 ${
                       restInitialSeconds === sec
                         ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
                         : isOutdoorMode

@@ -59,7 +59,10 @@ export interface ExercisePerformance {
   reps: number;
   seconds: number;
   loadVolume: number;
+  /** RPE médio; para sessão legada pode vir do esforço percebido da sessão. */
   rpe: number | null;
+  /** RPE apenas das séries registradas: null quando não houve RPE por série. */
+  setRpe: number | null;
   completed: boolean;
   sets: SetPerformance[];
 }
@@ -111,7 +114,8 @@ export function exercisePerformance(session: WorkoutSession, exerciseId: string)
   const seconds = sets.reduce((sum, set) => sum + (set.seconds ?? 0), 0);
   const loadVolume = sets.reduce((sum, set) => sum + (set.reps !== null && set.weightKg !== null ? set.reps * set.weightKg : 0), 0);
   const setRpes = sets.map(set => set.rpe).filter((value): value is number => value !== null);
-  const rpe = average(setRpes) !== null ? Math.round((average(setRpes) as number) * 10) / 10 : sessionRpe(session);
+  const avgSetRpe = average(setRpes);
+  const rpe = avgSetRpe !== null ? Math.round(avgSetRpe * 10) / 10 : sessionRpe(session);
 
   const basis: PerformanceBasis = loadVolume > 0 ? 'load' : reps > 0 ? 'reps' : 'seconds';
   const value = basis === 'load' ? loadVolume : basis === 'reps' ? reps : seconds;
@@ -129,6 +133,7 @@ export function exercisePerformance(session: WorkoutSession, exerciseId: string)
     seconds,
     loadVolume,
     rpe,
+    setRpe: avgSetRpe,
     completed: sets.length > 0 && sets.every(set => set.completed),
     sets,
   };
@@ -399,7 +404,9 @@ export function computeProgressionSuggestions(
     const all = (sessions.get(id) ?? []).sort((a, b) => a.at - b.at).filter(item => item.completed);
     if (all.length < 2) return;
     const recent = all.slice(-Math.min(recentCount, all.length));
-    const rpeValues = recent.map(item => item.rpe).filter((value): value is number => value !== null);
+    // Sugestão exige RPE POR SÉRIE registrado (decisão #9). O esforço percebido
+    // legado da sessão não conta, mesmo que exista.
+    const rpeValues = recent.map(item => item.setRpe).filter((value): value is number => value !== null);
     const avgRpe = average(rpeValues);
     // Sem RPE registrado em todas as sessões avaliadas não existe sugestão.
     const adaptive = recent.length >= 2 && rpeValues.length === recent.length && avgRpe !== null && avgRpe <= maxRpe;

@@ -116,6 +116,17 @@ async function run() {
   let ws;
   const fail = [];
   const check = (ok, label, extra) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${label}${extra ? ' :: ' + extra : ''}`); if (!ok) fail.push(label); };
+
+  // B2: motor legado e fallback rpe || 6 removidos de verdade.
+  const storageSource = fs.readFileSync(path.join(process.cwd(), 'src', 'utils', 'storage.ts'), 'utf8');
+  check(!storageSource.includes('computeAdaptiveProgressionSuggestions'), 'B2 motor adaptativo legado removido');
+  check(!/rpe\s*\|\|\s*6/.test(storageSource), 'B2 fallback rpe || 6 ausente');
+  // B5: zero troféu na superfície de recordes.
+  const historySource = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'history', 'HistoryView.tsx'), 'utf8');
+  check(!/Trophy/.test(historySource), 'B5 nenhum ícone de troféu no Histórico');
+  // Rápido: RPE legado na comparação usa — em vez de "não registrado".
+  const sheetSource = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'history', 'ExerciseHistorySheet.tsx'), 'utf8');
+  check(!/currentRpe\s*\?\?\s*'não registrado'/.test(sheetSource), 'comparação usa — para RPE ausente');
   try {
     let targets = [];
     for (let i = 0; i < 60; i++) {
@@ -149,6 +160,15 @@ async function run() {
     check(/Aceitar Progressão/.test(progressText), 'botão Aceitar presente', '');
     check(/Agora não|Dispensar/.test(progressText), 'botão de recusa presente', '');
 
+    // B4: paleta neutra na aba nova (sem roxo/ciano).
+    const progPalette = await evalJs(ws, `(() => {
+      const h = [...document.querySelectorAll('h3')].find(el => /Sugestões de Progressão/.test(el.innerText));
+      const panel = h ? h.closest('.glass-card')?.parentElement : null;
+      if (!panel) return -1;
+      return panel.querySelectorAll('[class*="purple"], [class*="cyan"]').length;
+    })()`);
+    check(progPalette === 0, 'B4 paleta neutra na aba Progressão', String(progPalette));
+
     const progressSmall = await evalJs(ws, `(() => [...document.querySelectorAll('button, a, input, select')].filter(el => { const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && (r.height<44 || r.width<44); }).map(el => (el.getAttribute('aria-label')||el.textContent||'').trim().slice(0,24)))()`);
     check(progressSmall.length === 0, 'alvos >= 44 px na progressão', JSON.stringify(progressSmall));
     const overflow = await evalJs(ws, `document.documentElement.scrollWidth - document.documentElement.clientWidth`);
@@ -175,25 +195,51 @@ async function run() {
     await wait(300);
     const largeOverflow = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); return d ? d.scrollWidth - d.clientWidth : 0; })()`);
     check(largeOverflow <= 1, 'texto grande sem overflow no histórico', String(largeOverflow));
+    const largeCols = await evalJs(ws, `(() => [...document.querySelectorAll('.cf-compare-table thead th')].filter(el => el.getBoundingClientRect().width > 0).length)()`);
+    check(largeCols === 3, 'texto grande mostra 2 sessões (3 colunas)', String(largeCols));
     await evalJs(ws, `document.documentElement.classList.remove('cf-large-text'); true`);
+
+    // B3: player sem alvos menores que 44 px.
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/?shortcut=routines` });
+    await waitFor(ws, `document.body.innerText.includes('Rotinas')`, 30000);
+    await wait(900);
+    const started = await evalJs(ws, `(() => {
+      const b = [...document.querySelectorAll('button')].find(x => x.innerText.trim() === 'Treinar');
+      if (!b) return false; b.click(); return true;
+    })()`);
+    check(started, 'B3 rotina disponível para iniciar', '');
+    const playerOpen = started && await waitFor(ws, `Boolean(document.querySelector('.player-surface'))`, 15000);
+    check(playerOpen, 'B3 player abriu para medir alvos', '');
+    if (playerOpen) {
+      await wait(600);
+      const playerSmall = await evalJs(ws, `(() => {
+        const root = document.querySelector('.player-surface');
+        const inHeader = [...root.querySelectorAll('header button')];
+        const flagged = [...root.querySelectorAll('button')].filter(b => /^(\\d+s|Voz:.+|Repetir|\\d(\\.\\d)?x)$/.test(b.innerText.trim()) || /narra|Pausar treino|Modo Outdoor|Silenciar|Tela cheia|Modo Foco|Encerrar/i.test(b.getAttribute('aria-label') || ''));
+        const all = [...new Set([...inHeader, ...flagged])];
+        return all.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 44); }).map(el => ((el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 28)) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
+      })()`);
+      check(playerSmall.length === 0, 'B3 alvos >= 44 px no player', JSON.stringify(playerSmall));
+    }
 
     // Sem RPE: nenhuma sugestão, mensagem honesta.
     await evalJs(ws, `(() => {
       const t = new Date(Date.now() - 3*86400000).toISOString();
       const mk = (id) => ({ id, routineId:'r1', routineTitle:'Treino', startTime:t, endTime:t, durationSeconds:1800,
+        perceivedEffort: 7,
         exercises:[{ exerciseId:'pushup', exerciseName:'Flexão', completed:true, sets:[{ setNumber:1, completedReps:12, completed:true }] }],
         totalSetsCompleted:1, totalRepsCompleted:12, totalIsometricSeconds:0, musclesWorked:['peito'] });
       localStorage.setItem('calistheflow_history_v1', JSON.stringify([mk('nr1'), mk('nr2'), mk('nr3')]));
       return true;
     })()`);
-    await send(ws, 'Page.reload');
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/?shortcut=history` });
     await waitFor(ws, `document.body.innerText.includes('Histórico')`, 30000);
     await wait(600);
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x => x.innerText.trim().startsWith('Progressão')); b.click(); return true; })()`);
     await wait(400);
     const noRpeText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
-    check(/Registre o esforço para receber sugestões/.test(noRpeText), 'sem RPE mostra mensagem honesta', '');
-    check(!/Aceitar Progressão/.test(noRpeText), 'sem RPE não mostra sugestão', '');
+    check(/Registre o esforço para receber sugestões/.test(noRpeText), 'B1 perceivedEffort legado não gera sugestão', '');
+    check(!/Aceitar Progressão/.test(noRpeText), 'B1 sem RPE de série não mostra sugestão', '');
 
     const errors = await evalJs(ws, `window.__cfErrors || []`);
     check(errors.length === 0, 'zero erro de console', JSON.stringify(errors));
