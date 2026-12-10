@@ -242,9 +242,25 @@ export function generateDayWorkout(params: {
     ex => (ex.fase === 'treino' || ex.fasesSecundarias?.includes('treino')) && ex.fase !== 'aquecimento' && ex.fase !== 'alongamento'
   );
 
-  const matchingCandidates = mainCandidatesPool.filter(ex =>
-    focuses.some(f => isMatch(ex, f))
+  // Correspondência primária: o foco do dia precisa ser o músculo principal do exercício.
+  // Sem isso, um dia de pernas era preenchido com core/ombros só porque apareciam como músculo secundário.
+  const isPrimaryMatch = (ex: Exercise, focus: BodyFocus): boolean => {
+    if (focus === 'full_body') return true;
+    if (focus === 'skills') return ex.category === 'Skill' || ex.padrao === 'skills';
+    if (focus === 'core' || focus === 'abdomen') {
+      return ex.category === 'Core' || ex.primaryMuscles.includes('abdomen');
+    }
+    if (focus === 'mobilidade') return ex.tipoExercicio === 'aquecimento' || ex.tipoExercicio === 'alongamento';
+    return ex.primaryMuscles.includes(focus as MuscleGroup);
+  };
+
+  const primaryMatches = mainCandidatesPool.filter(ex =>
+    focuses.some(f => isPrimaryMatch(ex, f))
   );
+
+  const matchingCandidates = primaryMatches.length >= 2
+    ? primaryMatches
+    : mainCandidatesPool.filter(ex => focuses.some(f => isMatch(ex, f)));
 
   const pool = matchingCandidates.length >= 2 ? matchingCandidates : mainCandidatesPool;
 

@@ -104,10 +104,54 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, onOpenSa
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
         <p className="text-[12px] text-[var(--cf-muted)] mb-2">Tema</p>
         <ThemeSelector />
+
+        <div className="mt-3 border-t border-[var(--cf-border)] pt-2">
+          <p className="text-[12px] text-[var(--cf-muted)] mb-1">Semana começa em</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Início da semana">
+            {([['monday', 'Segunda'], ['sunday', 'Domingo']] as Array<['monday' | 'sunday', string]>).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={settings.weekStartsOn === value}
+                onClick={() => updateSetting('weekStartsOn', value)}
+                className={`min-h-11 rounded-xl border text-[13px] font-bold ${
+                  settings.weekStartsOn === value
+                    ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
+                    : 'border-[var(--cf-border)] text-[var(--cf-text)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-[var(--cf-border)] pt-2">
+          <p className="text-[12px] text-[var(--cf-muted)] mb-1">Unidade de carga</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Unidade de carga">
+            {(['kg', 'lb'] as const).map(value => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={settings.weightUnit === value}
+                onClick={() => updateSetting('weightUnit', value)}
+                className={`min-h-11 rounded-xl border text-[13px] font-bold ${
+                  settings.weightUnit === value
+                    ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
+                    : 'border-[var(--cf-border)] text-[var(--cf-text)]'
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-3">
           {([
             ['soundEnabled', 'Som'],
             ['hapticsEnabled', 'Vibração'],
+            ['largeText', 'Texto grande'],
             ['reducedMotion', 'Reduzir movimento'],
           ] as Array<[keyof AppSettings, string]>).map(([key, label]) => (
             <label key={key} className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)] border-t border-[var(--cf-border)] first:border-t-0 cursor-pointer">

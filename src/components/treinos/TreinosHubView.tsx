@@ -1,10 +1,12 @@
-import React from 'react';
-import { CalendarDays, Dumbbell, Layers, BookOpen, History, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { CalendarDays, Dumbbell, Layers, BookOpen, History, ChevronRight, ShieldAlert, X } from 'lucide-react';
 import type { NavTab } from '../layout/BottomNav';
+import type { WorkoutSession } from '../../types';
 
 interface TreinosHubViewProps {
   onOpen: (tab: NavTab) => void;
   onOpenPrograms: () => void;
+  history: WorkoutSession[];
 }
 
 const ROWS: Array<{
@@ -21,7 +23,21 @@ const ROWS: Array<{
   { id: 'historico', icon: History, title: 'Histórico', support: 'Sessões e treinos anteriores', action: 'history' },
 ];
 
-export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPrograms }) => {
+export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPrograms, history }) => {
+  const [dismissedDeload, setDismissedDeload] = useState(false);
+
+  // D15: sugestão de deload após 4 semanas intensas (12+ sessões em 28 dias), restaurada do b9b62ff.
+  const isDeloadRecommended = (() => {
+    if (history.length < 12) return false;
+    const now = Date.now();
+    const fourWeeksMs = 28 * 86400000;
+    const recent = history.filter(s => {
+      const t = new Date(s.endTime || s.startTime).getTime();
+      return Number.isFinite(t) && now - t <= fourWeeksMs;
+    });
+    return recent.length >= 12;
+  })();
+
   const handle = (action: (typeof ROWS)[number]['action']) => {
     if (action === 'programs') onOpenPrograms();
     else onOpen(action);
@@ -35,6 +51,40 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPr
       <p className="text-[13px] leading-snug text-[#a3a3a3] mb-4">
         Seu plano, rotinas, programas e biblioteca.
       </p>
+
+      {isDeloadRecommended && !dismissedDeload && (
+        <div data-block="deload" className="mb-4 rounded-[15px] border border-[#34755b] bg-[#123024] p-3">
+          <div className="flex items-start gap-2">
+            <ShieldAlert className="w-[18px] h-[18px] shrink-0 text-[#34d399] mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-[#34d399] [font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif]">
+                Recuperação &amp; supercompensação
+              </p>
+              <p className="text-[13px] leading-snug font-bold text-[#ededed] mt-0.5">
+                Sugestão de semana de deload
+              </p>
+              <p className="text-[12px] leading-snug text-[#d4d4d4] mt-1">
+                Quatro semanas seguidas de treino regular. Reduzir 30 a 40% do volume de séries, mantendo o plano, alivia tendões e acelera ganhos. Pare se houver dor aguda.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDismissedDeload(true)}
+                className="min-h-11 mt-1 -ml-1 px-1 text-[12px] font-bold text-[#34d399]"
+              >
+                Entendido
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedDeload(true)}
+              aria-label="Dispensar sugestão de deload"
+              className="min-h-11 min-w-11 -mt-1 -mr-1 flex items-center justify-center text-[#a3a3a3]"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         {ROWS.map(({ id, icon: Icon, title, support, action }) => (

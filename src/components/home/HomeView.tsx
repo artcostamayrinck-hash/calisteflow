@@ -62,23 +62,34 @@ function dayKey(date: Date): string {
 
 const TIP_REPEAT_DAYS = 7;
 const TIP_REPEAT_MS = TIP_REPEAT_DAYS * 86400000;
-type TipEntry = { muscle: string; at: number };
+type TipEntry = { muscle: string; tip?: string; at: number };
 
 /** Dicas ainda dentro da janela de 7 dias, descartando lixo e datas futuras. */
 function recentTips(entries: TipEntry[], now: number): TipEntry[] {
   return entries.filter(e => Number.isFinite(e.at) && e.at > now - TIP_REPEAT_MS && e.at <= now);
 }
 
-/** Dica do dia real: biblioteca do app + músculo primário com impressão mais antiga, sem repetir 7 dias. */
+/**
+ * Dica do dia real: biblioteca do app + músculo primário com impressão mais antiga.
+ * O que não se repete em 7 dias é a DICA (frase) já mostrada, não o músculo:
+ * quem treina o mesmo grupo em dias seguidos continua recebendo orientação.
+ */
 function buildDailyTip(
   history: WorkoutSession[],
   todayMuscles: MuscleGroup[],
   shown: TipEntry[],
   now: number
 ): { muscle: MuscleGroup; tip: string } | null {
-  if (history.length < 3 || todayMuscles.length === 0) return null;
+  if (history.length < 3) return null;
 
-  const recentlyShown = new Set(recentTips(shown, now).map(e => e.muscle));
+  // Uma dica por dia: voltar à home repete a mesma frase e não consome o estoque.
+  const today = dayKey(new Date(now));
+  const todayTip = shown.find(e => e.tip && Number.isFinite(e.at) && dayKey(new Date(e.at)) === today);
+  if (todayTip?.tip) return { muscle: todayTip.muscle as MuscleGroup, tip: todayTip.tip };
+
+  if (todayMuscles.length === 0) return null;
+
+  const usedTexts = new Set(recentTips(shown, now).map(e => e.tip).filter(Boolean) as string[]);
 
   const lastSeen = new Map<MuscleGroup, number>();
   history.forEach(s => {
@@ -90,12 +101,10 @@ function buildDailyTip(
     });
   });
 
-  const ranked = [...todayMuscles]
-    .filter(m => !recentlyShown.has(m))
-    .sort((a, b) => (lastSeen.get(a) ?? 0) - (lastSeen.get(b) ?? 0));
+  const ranked = [...todayMuscles].sort((a, b) => (lastSeen.get(a) ?? 0) - (lastSeen.get(b) ?? 0));
   for (const muscle of ranked) {
     const tip = MUSCLE_ANATOMY_INFO[muscle]?.calisthenicsTip;
-    if (tip) return { muscle, tip };
+    if (tip && !usedTexts.has(tip)) return { muscle, tip };
   }
   return null;
 }
@@ -130,13 +139,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const muscles = (() => {
     const set = new Set<MuscleGroup>();
-    todayPlan?.blocks.forEach(b =>
+    // Só o trabalho principal define os músculos do card: aquecimento e volta à calma
+    // trazem ombros/antebraço de outros grupos e contaminavam a ilustração (ex.: dia de pernas).
+    const mainBlocks = (todayPlan?.blocks ?? []).filter(b => b.type === 'main');
+    const source = mainBlocks.length > 0 ? mainBlocks : (todayPlan?.blocks ?? []);
+    source.forEach(b =>
       b.exercises.forEach(e => {
         const ex = getExerciseById(e.exerciseId);
         ex?.primaryMuscles.forEach(m => set.add(m));
       })
     );
-    return Array.from(set).slice(0, 8);
+    const collected = Array.from(set);
+    // Mantém o que o dia declara e os exercícios realmente tocam; sem isso, um exercício
+    // acessório de outro grupo aparecia antes do músculo que nomeia o treino.
+    const declared = (todayPlan?.focuses ?? []).filter((f): f is MuscleGroup =>
+      collected.includes(f as MuscleGroup)
+    );
+    return (declared.length > 0 ? declared : collected).slice(0, 8);
   })();
 
   const illustrationSide: 'front' | 'back' =
@@ -175,14 +194,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const tip = buildDailyTip(history, muscles, getAppSettings().tipHistory ?? [], Date.now());
 
   // Registra a dica exibida em appSettings.tipHistory (campo dentro do objeto já persistido, sem chave nova).
+  // Espera 1,2 s: durante a montagem o plano pode chegar em duas etapas e só a dica final é a que o usuário vê.
   useEffect(() => {
     if (!tip) return;
-    const now = Date.now();
-    const settings = getAppSettings();
-    const entries = recentTips(settings.tipHistory ?? [], now);
-    if (entries.some(e => e.muscle === tip.muscle)) return;
-    saveAppSettings({ ...settings, tipHistory: [...entries, { muscle: tip.muscle, at: now }] });
-  }, [tip?.muscle]);
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      const settings = getAppSettings();
+      const entries = recentTips(settings.tipHistory ?? [], now);
+      const today = dayKey(new Date(now));
+      if (entries.some(e => Number.isFinite(e.at) && dayKey(new Date(e.at)) === today)) return;
+      if (entries.some(e => e.tip === tip.tip)) return;
+      saveAppSettings({ ...settings, tipHistory: [...entries, { muscle: tip.muscle, tip: tip.tip, at: now }] });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [tip?.tip]);
 
   const [titleLead, titleAccent] = isFirstAccess
     ? ['Comece por um programa', '']
@@ -198,7 +223,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {todayLabel()}
         </p>
         <h1 className="cf-display text-[27px] leading-[1.12] font-bold tracking-tight text-[var(--cf-text)] mt-0.5 mb-3">
-          {titleLead}{titleAccent ? <span className="text-[var(--cf-accent)] underline decoration-[var(--cf-accent)]/45 decoration-2 underline-offset-4">{titleAccent}</span> : null}
+          {titleLead}{titleAccent ? <>{' '}<span className="text-[var(--cf-accent)] underline decoration-[var(--cf-accent)]/45 decoration-2 underline-offset-4">{titleAccent}</span></> : null}
         </h1>
       </div>
 

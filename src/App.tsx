@@ -345,13 +345,19 @@ export function App() {
             className="flex items-center gap-2 cursor-pointer active:scale-95 transition min-h-11"
             aria-label="CalisteFlow, ir para Início"
           >
-            <img
-              src={logoImg}
-              alt=""
-              width="45"
-              height="32"
-              className="h-7 w-auto object-contain"
-              loading="eager"
+            <span
+              aria-hidden="true"
+              className="block h-7 w-[40px] shrink-0 bg-[var(--cf-accent)]"
+              style={{
+                maskImage: `url(${logoImg})`,
+                WebkitMaskImage: `url(${logoImg})`,
+                maskSize: 'contain',
+                WebkitMaskSize: 'contain',
+                maskRepeat: 'no-repeat',
+                WebkitMaskRepeat: 'no-repeat',
+                maskPosition: 'center',
+                WebkitMaskPosition: 'center',
+              }}
             />
             <div>
               <span className="cf-display font-bold text-[15px] tracking-tight text-[var(--cf-text)] flex items-center">
@@ -450,6 +456,7 @@ export function App() {
 
         {activeTab === 'treinos' && (
           <TreinosHubView
+            history={history}
             onOpen={tab => setActiveTab(tab)}
             onOpenPrograms={() => {
               setInitialProgramId(null);

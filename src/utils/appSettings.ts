@@ -26,8 +26,8 @@ export interface AppSettings {
   voiceEnabled: boolean;
   weekStartsOn: 'sunday' | 'monday';
   avatar: AvatarSettings;
-  /** Dicas do dia já mostradas, para não repetir o mesmo músculo em 7 dias. */
-  tipHistory?: Array<{ muscle: string; at: number }>;
+  /** Dicas do dia já mostradas, para não repetir a mesma frase em 7 dias. */
+  tipHistory?: Array<{ muscle: string; tip?: string; at: number }>;
 }
 
 const KEY = 'calistheflow_app_settings_v1';
