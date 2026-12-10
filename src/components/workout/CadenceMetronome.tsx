@@ -123,7 +123,7 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
           <button
             type="button"
             onClick={() => setShowConfig(!showConfig)}
-            className="p-1 rounded text-slate-400 hover:text-white"
+            className="w-11 h-11 flex items-center justify-center rounded text-slate-400 hover:text-white"
             title="Ajustar tempo"
           >
             {showConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -132,7 +132,7 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
           <button
             type="button"
             onClick={() => setIsActive(!isActive)}
-            className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition ${
+            className={`min-h-11 px-3 py-1 rounded-xl font-bold flex items-center gap-1 transition ${
               isActive
                 ? 'bg-amber-500 text-slate-950'
                 : 'bg-slate-800 text-emerald-400 hover:bg-slate-700'

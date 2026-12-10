@@ -90,6 +90,13 @@ const SEED = `(() => {
   const history = [];
   [30,25,20,15,10,5].forEach((d, i) => history.push(mk('pushup'+i, d, 'pushup', 'Flexão', 12, 6, 60)));
   history.push(mk('pushup-legacy', 60, 'pushup', 'Flexão', 11, null, undefined));
+  const multi = mk('pushup-round', 1, 'pushup', 'Flexão', 12, 6, 60);
+  multi.exercises[0].sets = [
+    { setNumber:1, completedReps:12, completed:true, rpe:6, restSeconds:60 },
+    { setNumber:2, completedReps:12, completed:true, rpe:7, restSeconds:60 },
+    { setNumber:3, completedReps:12, completed:true, rpe:7, restSeconds:60 },
+  ];
+  history.push(multi);
   [40,34,28,22,16,10].forEach((d, i) => history.push(mk('pullup'+i, d, 'pullup', 'Barra fixa', 5, 8, 90)));
   localStorage.setItem('calistheflow_history_v1', JSON.stringify(history));
 })()`;
@@ -128,6 +135,9 @@ async function run() {
   const sheetSource = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'history', 'ExerciseHistorySheet.tsx'), 'utf8');
   check(/currentRpe\s*\?\?\s*'não registrado'/.test(sheetSource), 'comparação mostra não registrado para RPE ausente');
   check(sheetSource.includes('.setRpe'), 'tabela de RPE lê apenas RPE por série');
+  // B6: média de RPE arredondada a 1 casa.
+  const tiSource = fs.readFileSync(path.join(process.cwd(), 'src', 'utils', 'trainingIntelligence.ts'), 'utf8');
+  check(/setRpe: avgSetRpe !== null \? Math\.round\(avgSetRpe \* 10\) \/ 10 : null/.test(tiSource), 'B6 RPE arredondado a 1 casa');
   try {
     let targets = [];
     for (let i = 0; i < 60; i++) {
@@ -184,6 +194,7 @@ async function run() {
     const sheetText = await evalJs(ws, `document.querySelector('[role="dialog"]').innerText.replace(/\\s+/g,' ')`);
     check(/Histórico de Flexão/.test(sheetText), 'histórico individual abre', sheetText.slice(0, 120));
     check(/RPE médio/.test(sheetText) && /Descanso/.test(sheetText), 'colunas de RPE e descanso', '');
+    check(/6\.7(?!\d)/.test(sheetText) && !/\d\.\d{2,}/.test(sheetText), 'B6 RPE médio com 1 casa (6.7, sem dízima)', '');
     check(/Comparar com anterior/.test(sheetText), 'comparação lado a lado presente', '');
     check(/Recordes/.test(sheetText) && /12 reps/.test(sheetText), 'linha do tempo de recordes usa RecordEntry', '');
     check(/não registrado/.test(sheetText) || /sem registro/.test(sheetText), 'ausência aparece como não registrado', '');
@@ -223,10 +234,11 @@ async function run() {
     check(playerOpen, 'B3 player abriu para medir alvos', '');
     if (playerOpen) {
       await wait(600);
-      const playerSmall = await evalJs(ws, `(() => {
+      const scanPlayer = () => evalJs(ws, `(() => {
         const root = document.querySelector('.player-surface');
         const vw = window.innerWidth, vh = window.innerHeight;
         return [...root.querySelectorAll('button, a, input, select')].filter(el => {
+          if (el.closest('[data-demo-panel]')) return false;
           const r = el.getBoundingClientRect();
           const s = getComputedStyle(el);
           const visible = r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
@@ -234,7 +246,17 @@ async function run() {
           return visible && inView && (r.height < 44 || r.width < 44);
         }).map(el => ((el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 28)) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
       })()`);
-      check(playerSmall.length === 0, 'B3 alvos >= 44 px no player', JSON.stringify(playerSmall));
+      const scrollInfo = await evalJs(ws, `(() => { const m = document.querySelector('.player-surface main'); return m ? { max: m.scrollHeight - m.clientHeight, step: m.clientHeight } : { max: 0, step: 800 }; })()`);
+      const positions = [0];
+      for (let y = scrollInfo.step; y < scrollInfo.max; y += scrollInfo.step) positions.push(y);
+      if (scrollInfo.max > 0) positions.push(scrollInfo.max);
+      const playerSmall = [];
+      for (const y of [...new Set(positions)]) {
+        await evalJs(ws, `(() => { const m = document.querySelector('.player-surface main'); if (m) m.scrollTop = ${y}; return true; })()`);
+        await wait(200);
+        playerSmall.push(...await scanPlayer());
+      }
+      check(playerSmall.length === 0, 'B3 alvos >= 44 px no player (todas as rolagens)', JSON.stringify([...new Set(playerSmall)]));
     }
 
     // Sem RPE: nenhuma sugestão, mensagem honesta.

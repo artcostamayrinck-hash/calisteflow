@@ -62,6 +62,12 @@ const fixed = normalizeSessionV3(session('fixed', 1, 'pushup', [set(1, { complet
 assert.equal(fixed.exercises[0].sets[0].rpe, 8);
 assert.equal(fixed.exercises[0].sets[0].restSeconds, 90);
 
+const roundedRpe = exercisePerformance(
+  session('round', 1, 'pushup', [set(1, { completedReps: 10, rpe: 6 }), set(2, { completedReps: 10, rpe: 7 }), set(3, { completedReps: 10, rpe: 7 })]),
+  'pushup'
+);
+assert.equal(roundedRpe.setRpe, 6.7, 'média de RPE por série arredonda a 1 casa');
+
 // RPE da sessão tem prioridade quando a série não traz RPE.
 assert.equal(sessionRpe(session('rpe', 1, 'pushup', [legacySet], { sessionRpe: 8, perceivedEffort: 5 })), 8);
 

@@ -133,7 +133,7 @@ export function exercisePerformance(session: WorkoutSession, exerciseId: string)
     seconds,
     loadVolume,
     rpe,
-    setRpe: avgSetRpe,
+    setRpe: avgSetRpe !== null ? Math.round(avgSetRpe * 10) / 10 : null,
     completed: sets.length > 0 && sets.every(set => set.completed),
     sets,
   };
