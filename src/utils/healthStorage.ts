@@ -35,6 +35,10 @@ export async function getBodyMeasurements(): Promise<BodyMeasurement[]> {
   return all.sort((a, b) => new Date(b.measuredAt || b.date).getTime() - new Date(a.measuredAt || a.date).getTime());
 }
 
+export async function deleteBodyMeasurement(id: string): Promise<boolean> {
+  return idbStorage.delete('measurements', id);
+}
+
 export async function saveAssessment(assessment: Assessment): Promise<SaveResult> {
   if (!assessment.protocol) return { ok: false, error: 'avaliação sem protocolo' };
   return saveOne('assessments', assessment);

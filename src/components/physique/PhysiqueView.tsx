@@ -1,8 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import type { WorkoutSession, WeeklyPlan, PersonalRecord } from '../../types';
-import { computeConsistency, bandFor, type AttributeResult } from '../../utils/physiqueAttributes';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Assessment, BodyMeasurement, PersonalRecord, RecordEntry, WeeklyPlan, WorkoutSession } from '../../types';
+import {
+  computeConsistency,
+  computeStrength,
+  computeEndurance,
+  computeMobility,
+  computeControl,
+  bandFor,
+  validSessions,
+  type AttributeId,
+  type AttributeResult,
+  type ControlSkill,
+} from '../../utils/physiqueAttributes';
+import { getAssessments, getBodyMeasurements, getRecordEntries } from '../../utils/healthStorage';
+import { getStrengthAssessments } from '../../utils/storage';
+import { deriveAssessmentFromStrength } from '../../utils/schemaV3';
 import { getSkillProgressMap } from '../../utils/gamificationStorage';
 import { SKILL_TREE_NODES } from '../../data/skillsData';
+import { Sheet, secondaryButtonClass } from './Sheet';
+import { AssessmentSheets } from './AssessmentSheets';
+import { MeasurementsSheet } from './MeasurementsSheet';
+import { WeeklyBars } from './WeeklyBars';
+import { ATTRIBUTE_META } from './attributeMeta';
 
 interface PhysiqueViewProps {
   history: WorkoutSession[];
@@ -11,252 +30,403 @@ interface PhysiqueViewProps {
 }
 
 type Period = '30' | '90' | 'tudo';
+type SheetState =
+  | { kind: 'detail'; attribute: AttributeId }
+  | { kind: 'hub' }
+  | { kind: 'assessment'; initial: 'strength' | 'mobility' | 'control' | null }
+  | { kind: 'measurements' }
+  | null;
 
-interface AttributeRow {
-  id: string;
-  nome: string;
-  result: AttributeResult | null;
-  mede: string;
-  como: string;
-  avaliar: string;
+const DAY = 86400000;
+const ATTRIBUTE_ORDER: AttributeId[] = ['forca', 'resistencia', 'mobilidade', 'controle', 'consistencia'];
+
+function daysSince(iso: string): number {
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / DAY)) : 0;
 }
 
-const MIN_DAYS_PERIOD: Record<Period, number> = { '30': 30, '90': 90, tudo: 36500 };
-
-function formatDate(iso: string): string {
+function shortDate(iso: string): string {
   const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('pt-BR') : '—';
 }
 
-function collectRecords(history: WorkoutSession[], days: number): PersonalRecord[] {
-  const from = Date.now() - days * 86400000;
-  const best = new Map<string, PersonalRecord>();
-  history.forEach(session => {
-    (session.newPRs || []).forEach(pr => {
-      const t = new Date(pr.achievedAt).getTime();
-      if (!Number.isFinite(t) || t < from) return;
-      const key = `${pr.exerciseId}:${pr.type}`;
-      const current = best.get(key);
-      if (!current || pr.value > current.value) best.set(key, pr);
-    });
-  });
-  return Array.from(best.values()).sort(
-    (a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime()
-  );
+function formatNumber(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 }
+
+const VolumeBars: React.FC<{ history: WorkoutSession[] }> = ({ history }) => {
+  const weeks = useMemo(() => {
+    const now = Date.now();
+    const out: number[] = [];
+    for (let w = 7; w >= 0; w -= 1) {
+      const end = now - w * 7 * DAY;
+      const start = end - 7 * DAY;
+      out.push(
+        history.reduce((sum, s) => {
+          const t = new Date(s.endTime || s.startTime).getTime();
+          return Number.isFinite(t) && t > start && t <= end ? sum + (s.totalSetsCompleted || 0) : sum;
+        }, 0)
+      );
+    }
+    return out;
+  }, [history]);
+  const max = Math.max(1, ...weeks);
+  const total = weeks.reduce((a, b) => a + b, 0);
+
+  return (
+    <figure className="m-0">
+      <div className="flex items-end gap-1.5 h-12" role="img" aria-label={`Volume: ${total} séries nas últimas 8 semanas`}>
+        {weeks.map((sets, i) => (
+          <span key={i} className="flex-1 rounded-t-[3px]" style={{ height: `${Math.max(4, (sets / max) * 100)}%`, background: sets === 0 ? 'var(--cf-track)' : 'var(--cf-accent)' }} />
+        ))}
+      </div>
+      <table className="sr-only">
+        <caption>Volume de séries por semana</caption>
+        <tbody>{weeks.map((sets, i) => <tr key={i}><td>{i === 7 ? 'esta semana' : `há ${7 - i}`}</td><td>{sets} séries</td></tr>)}</tbody>
+      </table>
+    </figure>
+  );
+};
 
 export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan, currentStreakDays }) => {
-  const [period, setPeriod] = useState<Period>('tudo');
+  const [period, setPeriod] = useState<Period>('30');
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [assessments, setAssessments] = useState<Assessment[]>([]);
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
+  const [records, setRecords] = useState<RecordEntry[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const consistency = useMemo(
-    () => computeConsistency(history, weeklyPlan, currentStreakDays),
-    [history, weeklyPlan, currentStreakDays]
-  );
+  const reload = useCallback(async () => {
+    const [a, m, r] = await Promise.all([getAssessments(), getBodyMeasurements(), getRecordEntries()]);
+    setAssessments(a);
+    setMeasurements(m);
+    setRecords(r);
+    setLoading(false);
+  }, []);
 
-  const attributes: AttributeRow[] = [
-    {
-      id: 'forca',
-      nome: 'Força',
-      result: null,
-      mede: 'Capacidade de produzir força e progredir nos exercícios.',
-      como: 'Ainda sem fórmula implementada nesta versão. Não mostramos número estimado.',
-      avaliar: 'A avaliação de força já existe no app; a fórmula pública entra na próxima fase.',
-    },
-    {
-      id: 'resistencia',
-      nome: 'Resistência',
-      result: null,
-      mede: 'Sustentar esforço e volume ao longo da sessão.',
-      como: 'Ainda sem fórmula implementada nesta versão.',
-      avaliar: 'Precisa de 4 semanas de sessões com séries concluídas.',
-    },
-    {
-      id: 'mobilidade',
-      nome: 'Mobilidade',
-      result: null,
-      mede: 'Prática de mobilidade e amplitude alcançada.',
-      como: 'Ainda sem fórmula implementada nesta versão.',
-      avaliar: 'Precisa de 3 sessões de mobilidade ou 1 avaliação de amplitude.',
-    },
-    {
-      id: 'controle',
-      nome: 'Controle corporal',
-      result: null,
-      mede: 'Equilíbrio, estabilidade e domínio de habilidades.',
-      como: 'Ainda sem fórmula implementada nesta versão.',
-      avaliar: 'Precisa de passos de habilidade registrados e holds concluídos.',
-    },
-    {
-      id: 'consistencia',
-      nome: 'Consistência',
-      result: consistency,
-      mede: 'Manter o hábito, não treinar forte.',
-      como: '40% frequência (28 dias) + 25% semanas ativas + 20% sequência atual + 15% adesão ao plano. Sem plano, a adesão vira frequência.',
-      avaliar: 'Precisa de 14 dias desde a primeira sessão e pelo menos 3 sessões registradas.',
-    },
-  ];
+  useEffect(() => { void reload(); }, [reload]);
 
-  const periodDays = MIN_DAYS_PERIOD[period];
-  const records = collectRecords(history, periodDays);
-  const skills = getSkillProgressMap();
-  const mastered = Object.values(skills).filter(s => s.status === 'mastered');
-  const inProgress = Object.values(skills).filter(s => s.status === 'in_progress');
-  const masteredTitles = mastered
-    .map(s => SKILL_TREE_NODES.find(n => n.id === s.skillId)?.name)
-    .filter(Boolean)
-    .slice(0, 3) as string[];
+  const allAssessments = useMemo(() => {
+    const migrated = getStrengthAssessments()
+      .map(sa => deriveAssessmentFromStrength(sa, Date.now()))
+      .filter((a): a is Assessment => a !== null);
+    const ids = new Set(assessments.map(a => a.id));
+    return [...assessments, ...migrated.filter(a => !ids.has(a.id))];
+  }, [assessments]);
+
+  const skills = useMemo<ControlSkill[]>(() => {
+    const progress = getSkillProgressMap();
+    return Object.values(progress)
+      .filter(p => p.status !== 'locked')
+      .map(p => {
+        const node = SKILL_TREE_NODES.find(n => n.id === p.skillId);
+        const level = node?.difficulty
+          ? node.difficulty.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          : undefined;
+        return { status: p.status, level };
+      });
+  }, []);
+
+  const computeAt = useCallback((id: AttributeId, at: Date): AttributeResult => {
+    switch (id) {
+      case 'forca': return computeStrength(allAssessments, at);
+      case 'resistencia': return computeEndurance(history, at);
+      case 'mobilidade': return computeMobility({ assessments: allAssessments, history }, at);
+      case 'controle': return computeControl({ history, skills, assessments: allAssessments }, at);
+      default: return computeConsistency(history, weeklyPlan, currentStreakDays, at);
+    }
+  }, [allAssessments, history, skills, weeklyPlan, currentStreakDays]);
+
+  const results = useMemo(() => {
+    const now = new Date();
+    return Object.fromEntries(ATTRIBUTE_ORDER.map(id => [id, computeAt(id, now)])) as Record<AttributeId, AttributeResult>;
+  }, [computeAt]);
+
+  const pending = ATTRIBUTE_ORDER.filter(id => id !== 'consistencia' && results[id].valor === null).length;
+  const withValue = ATTRIBUTE_ORDER.filter(id => results[id].valor !== null);
+  const strongest = withValue.reduce<AttributeId | null>((best, id) =>
+    best === null || (results[id].valor as number) > (results[best].valor as number) ? id : best, null);
+  const weakest = withValue.reduce<AttributeId | null>((worst, id) =>
+    worst === null || (results[id].valor as number) < (results[worst].valor as number) ? id : worst, null);
+
+  const latest = measurements[0] ?? null;
+  const waist = measurements.find(m => m.circumferencesCm?.waist)?.circumferencesCm?.waist ?? null;
+  const imc = latest?.weightKg && latest?.heightCm
+    ? Math.round((latest.weightKg / Math.pow(latest.heightCm / 100, 2)) * 10) / 10
+    : null;
+
+  const recentRecords = useMemo<PersonalRecord[]>(() => {
+    if (records.length > 0) {
+      return records.slice(0, 3).map(r => ({
+        exerciseId: r.exerciseId, exerciseName: r.exerciseName, type: r.type === 'isometric_seconds' ? 'isometric_seconds' : 'reps',
+        value: r.value, achievedAt: r.achievedAt, sessionId: r.sessionId,
+      }));
+    }
+    const best = new Map<string, PersonalRecord>();
+    history.forEach(s => (s.newPRs || []).forEach(pr => {
+      const key = `${pr.exerciseId}:${pr.type}`;
+      const cur = best.get(key);
+      if (!cur || pr.value > cur.value) best.set(key, pr);
+    }));
+    return Array.from(best.values()).sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime()).slice(0, 3);
+  }, [records, history]);
+
+  const mastered = Object.values(getSkillProgressMap()).filter(s => s.status === 'mastered').length;
+  const inProgress = Object.values(getSkillProgressMap()).filter(s => s.status === 'in_progress').length;
+
+  if (loading) {
+    return (
+      <section data-view="fisico" className="cf-body px-1">
+        <div className="h-7 w-40 rounded bg-[var(--cf-surface)] mb-3" />
+        <div className="space-y-2">
+          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="h-24 rounded-[15px] bg-[var(--cf-surface)]" />)}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section data-view="fisico" className="cf-body">
-      <h1 className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
-        Meu físico
-      </h1>
-      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-3">
-        Sua evolução, sem inventar número.
-      </p>
+      <h1 className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">Meu físico</h1>
+      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-3">Sua evolução, sem inventar número.</p>
 
-      <div className="flex gap-1.5 bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-xl p-1 mb-4" role="tablist" aria-label="Período">
-        {([
-          ['30', '30 dias'],
-          ['90', '90 dias'],
-          ['tudo', 'Tudo'],
-        ] as Array<[Period, string]>).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={period === id}
-            onClick={() => setPeriod(id)}
-            className={`flex-1 min-h-11 rounded-[9px] text-[12px] font-semibold cf-display ${
-              period === id ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'text-[var(--cf-muted)]'
-            }`}
-          >
+      <div className="flex gap-1.5 bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-xl p-1 mb-4" role="tablist" aria-label="Período de comparação">
+        {([['30', '30 dias'], ['90', '90 dias'], ['tudo', 'Tudo']] as Array<[Period, string]>).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={period === id} onClick={() => setPeriod(id)}
+            className={`flex-1 min-h-11 rounded-[9px] text-[12px] font-semibold cf-display ${period === id ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'text-[var(--cf-muted)]'}`}>
             {label}
           </button>
         ))}
       </div>
 
+      {/* 1. Atributos */}
       <div className="flex items-center justify-between min-h-11 mb-1">
         <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Atributos</h2>
-        <span className="text-[12px] text-[var(--cf-muted)]">28 dias</span>
+        <span className="text-[12px] text-[var(--cf-muted)]">janela do motor</span>
       </div>
-
       <div className="attr-grid">
-        {attributes.map(attr => {
-          const valor = attr.result?.valor ?? null;
-          const band = bandFor(valor);
-          const na = valor === null;
+        {ATTRIBUTE_ORDER.map(id => {
+          const result = results[id];
+          const band = bandFor(result.valor);
+          const na = result.valor === null;
           return (
-            <details key={attr.id} className="attr-card border border-[var(--cf-border)] bg-[var(--cf-surface)] [&[open]]:col-span-3">
-              <summary className="list-none cursor-pointer min-h-[124px] p-2.5 flex flex-col justify-between">
-                <div>
-                  <span className="block cf-display text-[13px] leading-tight font-bold text-[var(--cf-text)]">
-                    {attr.nome}
-                  </span>
-                  <span className={`block text-[12px] font-semibold mt-0.5 ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>
-                    {band.palavra}
-                  </span>
-                </div>
-                <span className="block cf-mono text-[22px] leading-none font-bold text-[var(--cf-text)] my-1.5">
-                  {valor === null ? '—' : Math.round(valor)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="block h-1.5 rounded-full overflow-hidden"
-                  style={{
-                    background: na
-                      ? 'repeating-linear-gradient(45deg, var(--cf-track), var(--cf-track) 4px, var(--cf-surface-2) 4px, var(--cf-surface-2) 8px)'
-                      : 'var(--cf-track)',
-                  }}
-                >
-                  {!na && <i className="block h-full rounded-full bg-[var(--cf-accent)]" style={{ width: `${valor}%` }} />}
-                </span>
-              </summary>
-              <div className="border-t border-[var(--cf-border)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--cf-muted)]">
-                <p><b className="text-[var(--cf-text)]">O que mede:</b> {attr.mede}</p>
-                <p className="mt-1.5"><b className="text-[var(--cf-text)]">Como é calculado:</b> {attr.como}</p>
-                {na && <p className="mt-1.5"><b className="text-[var(--cf-text)]">O que falta:</b> {attr.result?.motivo ?? attr.avaliar}</p>}
-                {attr.result && attr.result.valor !== null && (
-                  <p className="mt-1.5">
-                    <b className="text-[var(--cf-text)]">Fontes:</b> {attr.result.fontes.join(', ')} · janela de {attr.result.janelaDias} dias.
-                  </p>
-                )}
-              </div>
-            </details>
+            <button key={id} type="button" data-attribute={id} onClick={() => setSheet({ kind: 'detail', attribute: id })}
+              className="attr-card border border-[var(--cf-border)] bg-[var(--cf-surface)] text-left min-h-[126px] p-2.5 flex flex-col justify-between">
+              <span>
+                <span className="block cf-display text-[13px] leading-tight font-bold text-[var(--cf-text)]">{ATTRIBUTE_META[id].curto}</span>
+                <span className={`block text-[12px] font-semibold mt-0.5 ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>{na ? 'Pendente' : band.palavra}</span>
+              </span>
+              <span className="block cf-mono text-[22px] leading-none font-bold text-[var(--cf-text)] my-1.5">{na ? '—' : Math.round(result.valor as number)}</span>
+              <span aria-hidden="true" className="block h-1.5 rounded-full overflow-hidden" style={{
+                background: na ? 'repeating-linear-gradient(45deg, var(--cf-track), var(--cf-track) 4px, var(--cf-surface-2) 4px, var(--cf-surface-2) 8px)' : 'var(--cf-track)',
+              }}>
+                {!na && <i className="block h-full rounded-full bg-[var(--cf-accent)]" style={{ width: `${result.valor as number}%` }} />}
+              </span>
+            </button>
           );
         })}
       </div>
+      <p className="text-[12.5px] leading-snug text-[var(--cf-muted)] mt-2 mb-4">
+        {withValue.length < 2
+          ? `Ainda coletando: ${withValue.length} de 5 atributos com dados.`
+          : `Ponto forte: ${ATTRIBUTE_META[strongest as AttributeId].curto}. A melhorar: ${ATTRIBUTE_META[weakest as AttributeId].curto}.`}
+      </p>
 
-      <div className="flex items-center justify-between min-h-11 mt-4 mb-1">
-        <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Composição corporal</h2>
+      {/* 2. Composição corporal */}
+      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
+        <div className="flex items-center justify-between min-h-9">
+          <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Composição corporal</h2>
+        </div>
+        <div className="grid grid-cols-3 gap-2 my-2">
+          {[['Peso', latest?.weightKg ? `${formatNumber(latest.weightKg)} kg` : '—'], ['Altura', latest?.heightCm ? `${formatNumber(latest.heightCm)} cm` : '—'], ['IMC', imc ? formatNumber(imc) : '—']].map(([k, v]) => (
+            <div key={k} className="rounded-[10px] bg-[var(--cf-bg)] border border-[var(--cf-border)] p-2 text-center">
+              <p className="text-[11px] text-[var(--cf-muted)]">{k}</p>
+              <p className="cf-mono text-[14px] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-[12px] text-[var(--cf-muted)] mb-2">
+          {waist ? `Cintura ${formatNumber(waist)} cm · ${daysSince(latest?.measuredAt || new Date().toISOString())} dias` : 'Cintura não informada'}
+        </p>
+        <button type="button" data-action="measurements" onClick={() => setSheet({ kind: 'measurements' })} className={secondaryButtonClass}>Registrar medida</button>
       </div>
-      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
-        {[
-          ['Peso', 'Não informado'],
-          ['Altura', 'Não informado'],
-          ['Gordura corporal', 'Não informado'],
-          ['Medidas', 'Nenhuma registrada'],
-        ].map(([k, v], i) => (
-          <div key={k} className={`flex items-baseline justify-between text-[13px] py-1.5 ${i > 0 ? 'border-t border-[var(--cf-border)]' : ''}`}>
-            <span className="text-[var(--cf-muted)]">{k}</span>
-            <span className="font-bold text-[var(--cf-text)]">{v}</span>
+
+      {/* 3. Desenvolvimento */}
+      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
+        <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-2">Desenvolvimento</h2>
+        <p className="cf-display text-[12px] font-bold text-[var(--cf-text)] mb-1">Recordes</p>
+        {recentRecords.length === 0 ? (
+          <p className="text-[12.5px] text-[var(--cf-muted)]">Nenhum recorde registrado.</p>
+        ) : recentRecords.map(pr => (
+          <div key={`${pr.exerciseId}-${pr.type}`} className="flex items-baseline justify-between gap-2 text-[13px] py-1 border-t border-[var(--cf-border)] first:border-t-0">
+            <span className="text-[var(--cf-text)] truncate">{pr.exerciseName}</span>
+            <span className="cf-mono font-bold text-[var(--cf-text)] shrink-0">{pr.value}<span className="cf-body font-normal text-[11px] text-[var(--cf-muted)] ml-1">{pr.type === 'reps' ? 'reps' : 's'} · {shortDate(pr.achievedAt)}</span></span>
           </div>
         ))}
-        <p className="text-[12px] leading-snug text-[var(--cf-muted)] mt-2">
-          O registro de medidas e o cálculo de composição entram depois da trava de migração de dados. Nada é estimado sem método.
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between min-h-11 mt-4 mb-1">
-        <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Desenvolvimento</h2>
-      </div>
-      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
-        <p className="cf-display text-[12px] font-bold text-[var(--cf-text)] mb-1">Recordes</p>
-        {records.length === 0 ? (
-          <p className="text-[12.5px] text-[var(--cf-muted)]">Nenhum recorde registrado no período.</p>
-        ) : (
-          records.slice(0, 3).map(pr => (
-            <div key={`${pr.exerciseId}-${pr.type}`} className="flex items-baseline justify-between gap-2 text-[13px] py-1.5 border-t border-[var(--cf-border)] first:border-t-0">
-              <span className="text-[var(--cf-text)] truncate">{pr.exerciseName}</span>
-              <span className="cf-mono font-bold text-[var(--cf-text)] shrink-0">
-                {pr.value}
-                <span className="cf-body font-normal text-[11px] text-[var(--cf-muted)] ml-1">
-                  {pr.type === 'reps' ? 'reps' : 's'} · {formatDate(pr.achievedAt)}
-                </span>
-              </span>
-            </div>
-          ))
-        )}
-
         <p className="cf-display text-[12px] font-bold text-[var(--cf-text)] mt-3 mb-1">Habilidades</p>
-        {mastered.length === 0 && inProgress.length === 0 ? (
-          <p className="text-[12.5px] text-[var(--cf-muted)]">Nenhuma habilidade marcada até agora.</p>
-        ) : (
-          <div className="text-[12.5px] text-[var(--cf-muted)]">
-            <p>
-              <b className="text-[var(--cf-text)]">{mastered.length}</b> dominadas ·{' '}
-              <b className="text-[var(--cf-text)]">{inProgress.length}</b> em prática
-            </p>
-            {masteredTitles.length > 0 && (
-              <p className="mt-1">Últimas: {masteredTitles.join(', ')}.</p>
-            )}
-          </div>
-        )}
+        <p className="text-[12.5px] text-[var(--cf-muted)]"><b className="text-[var(--cf-text)]">{mastered}</b> dominadas · <b className="text-[var(--cf-text)]">{inProgress}</b> em prática</p>
+        <p className="cf-display text-[12px] font-bold text-[var(--cf-text)] mt-3 mb-1">Volume de 8 semanas</p>
+        <VolumeBars history={history} />
       </div>
 
-      <details className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] mt-3">
-        <summary className="list-none cursor-pointer min-h-[52px] flex items-center justify-between px-3.5 text-[13px] font-semibold cf-display text-[var(--cf-text)]">
-          Recuperação
-          <span className="text-[12px] font-normal text-[var(--cf-muted)]">sono e fadiga</span>
-        </summary>
-        <div className="px-3.5 pb-3 text-[12.5px] leading-relaxed text-[var(--cf-muted)]">
-          Sem registro de sono ou fadiga. O modelo de recuperação entra na fase de dados, com migração versionada.
+      {/* 4. Avaliações */}
+      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Avaliações</h2>
+            <p className="text-[12.5px] text-[var(--cf-muted)] mt-0.5">
+              {pending > 0 ? `${pending} atributo${pending > 1 ? 's' : ''} pendente${pending > 1 ? 's' : ''} · 15 min` : 'Avaliações em dia · próxima em 4 semanas'}
+            </p>
+          </div>
+          <button type="button" data-action="assessments" onClick={() => setSheet({ kind: 'hub' })} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)] shrink-0">
+            {pending > 0 ? 'Avaliar' : 'Reavaliar'}
+          </button>
         </div>
-      </details>
+      </div>
 
       <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
         Estimativa a partir dos seus registros no app. Atributo não é diagnóstico de saúde.
       </p>
+
+      {sheet?.kind === 'detail' && (
+        <AttributeDetail
+          id={sheet.attribute}
+          result={results[sheet.attribute]}
+          period={period}
+          computeAt={computeAt}
+          assessments={allAssessments}
+          history={history}
+          onClose={() => setSheet(null)}
+          onEvaluate={() => {
+            const map: Partial<Record<AttributeId, 'strength' | 'mobility' | 'control'>> = { forca: 'strength', mobilidade: 'mobility', controle: 'control' };
+            setSheet({ kind: 'assessment', initial: map[sheet.attribute] ?? null });
+          }}
+        />
+      )}
+      {sheet?.kind === 'hub' && (
+        <AssessmentSheets initialKind={null} assessments={allAssessments} onClose={() => setSheet(null)} onSaved={reload} />
+      )}
+      {sheet?.kind === 'assessment' && (
+        <AssessmentSheets initialKind={sheet.initial} assessments={allAssessments} onClose={() => setSheet(null)} onSaved={reload} />
+      )}
+      {sheet?.kind === 'measurements' && (
+        <MeasurementsSheet measurements={measurements} onClose={() => setSheet(null)} onChanged={reload} />
+      )}
+
+      <span className="sr-only" aria-live="polite">{pending} atributos pendentes de avaliação</span>
     </section>
+  );
+};
+
+// ---------- Detalhe ----------
+const AttributeDetail: React.FC<{
+  id: AttributeId;
+  result: AttributeResult;
+  period: Period;
+  computeAt: (id: AttributeId, at: Date) => AttributeResult;
+  assessments: Assessment[];
+  history: WorkoutSession[];
+  onClose: () => void;
+  onEvaluate: () => void;
+}> = ({ id, result, period, computeAt, assessments, history, onClose, onEvaluate }) => {
+  const meta = ATTRIBUTE_META[id];
+  const band = bandFor(result.valor);
+  const na = result.valor === null;
+
+  const series = useMemo(() => {
+    const now = Date.now();
+    return Array.from({ length: 8 }, (_, i) => computeAt(id, new Date(now - (7 - i) * 7 * DAY)).valor);
+  }, [id, computeAt]);
+
+  const comparison = (days: number): string => {
+    if (period === 'tudo') return '';
+    const now = new Date();
+    const before = computeAt(id, new Date(now.getTime() - days * DAY));
+    const current = computeAt(id, now);
+    if (before.valor === null || current.valor === null) return 'Sem comparação no período';
+    const delta = Math.round((current.valor - before.valor) * 10) / 10;
+    return `${days} dias: ${Math.round(before.valor)} → ${Math.round(current.valor)} (${delta >= 0 ? '+' : ''}${formatNumber(delta)})`;
+  };
+
+  const dataUsed = useMemo(() => {
+    if (id === 'forca' || id === 'mobilidade' || id === 'controle') {
+      const kind = id === 'forca' ? 'strength' : id === 'mobilidade' ? 'mobility' : 'control';
+      return assessments.filter(a => a.kind === kind)
+        .sort((a, b) => new Date(b.date || b.createdAt).getTime() - new Date(a.date || a.createdAt).getTime())
+        .slice(0, 3)
+        .map(a => `${shortDate(a.date || a.createdAt)} · ${a.protocol}`);
+    }
+    return [...history]
+      .sort((a, b) => new Date(b.endTime || b.startTime).getTime() - new Date(a.endTime || a.startTime).getTime())
+      .slice(0, 3)
+      .map(s => `${shortDate(s.endTime || s.startTime)} · ${s.routineTitle}`);
+  }, [id, assessments, history]);
+
+  const since28 = Date.now() - 28 * DAY;
+  const mobilitySessions = validSessions(history, new Date()).filter(s => {
+    const t = new Date(s.endTime || s.startTime).getTime();
+    return t >= since28 && /mobilidade|alongamento|mobility|stretch/i.test(s.routineTitle || '');
+  }).length;
+  const sessions28 = validSessions(history, new Date()).filter(s => new Date(s.endTime || s.startTime).getTime() >= since28).length;
+  const sessions60 = validSessions(history, new Date()).filter(s => new Date(s.endTime || s.startTime).getTime() >= Date.now() - 60 * DAY).length;
+  const skillCount = Object.values(getSkillProgressMap()).filter(s => s.status !== 'locked').length;
+
+  const why = id === 'forca'
+    ? (na ? 'Sem avaliação completa nos últimos 120 dias.' : 'Avaliação de força mais recente.')
+    : id === 'resistencia'
+      ? `${sessions60} sessões nos últimos 60 dias.`
+      : id === 'mobilidade'
+        ? (na ? 'Sem bateria e menos de 4 sessões de mobilidade em 28 dias.' : `${mobilitySessions} sessões de mobilidade em 28 dias.`)
+        : id === 'controle'
+          ? `${skillCount} habilidades em prática ou concluídas.`
+          : `${sessions28} sessões nos últimos 28 dias.`;
+
+  return (
+    <Sheet title={meta.nome} subtitle={na ? 'Avaliação pendente' : band.palavra} onClose={onClose}
+      footer={meta.dependeDeTeste ? <button type="button" className={secondaryButtonClass} onClick={onEvaluate}>Atualizar avaliação</button> : undefined}>
+      <div className="flex items-end justify-between gap-3 mb-3">
+        <div>
+          <p className={`text-[12px] font-semibold ${na ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-band)]'}`}>{na ? 'Avaliação pendente' : band.palavra}</p>
+          <p className="cf-mono text-[40px] leading-none font-bold text-[var(--cf-text)] mt-1">{na ? '—' : Math.round(result.valor as number)}</p>
+          <p className="text-[11.5px] text-[var(--cf-muted)]">de 100</p>
+        </div>
+        <span className="text-[11.5px] text-[var(--cf-muted)] text-right">Estimativa pelos<br />seus registros no app</span>
+      </div>
+
+      {na ? (
+        <div className="rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+          <p className="text-[12.5px] text-[var(--cf-muted)]"><b className="text-[var(--cf-text)]">Como avaliar:</b> {result.motivo ?? meta.avalia}</p>
+        </div>
+      ) : (
+        <>
+          <WeeklyBars values={series} label={meta.nome} />
+          <div className="mt-3 space-y-0.5 text-[12.5px] text-[var(--cf-text)]">
+            {period !== 'tudo' && <p>{comparison(30)}</p>}
+            {period !== 'tudo' && <p>{comparison(90)}</p>}
+          </div>
+          <p className="text-[12.5px] text-[var(--cf-muted)] mt-2"><b className="text-[var(--cf-text)]">Por que mudou:</b> {why}</p>
+        </>
+      )}
+
+      <div className="mt-3 text-[12.5px] leading-relaxed text-[var(--cf-muted)]">
+        <p><b className="text-[var(--cf-text)]">O que mede:</b> {meta.mede}</p>
+        <p className="mt-1.5"><b className="text-[var(--cf-text)]">O que não dá para afirmar:</b> {meta.naoAfirma}</p>
+      </div>
+
+      <details className="mt-3 rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+        <summary className="cursor-pointer min-h-11 flex items-center text-[12.5px] font-semibold text-[var(--cf-text)]">Como é calculado</summary>
+        <p className="text-[12px] leading-relaxed text-[var(--cf-muted)] mt-2">{meta.como}</p>
+        <p className="text-[12px] leading-relaxed text-[var(--cf-muted)] mt-1.5">
+          Janela de {result.janelaDias} dias · confiança {result.confianca ?? 'não informada'} · fontes: {result.fontes.join(', ')}.
+        </p>
+      </details>
+
+      <div className="mt-3">
+        <p className="text-[12px] font-semibold text-[var(--cf-text)] mb-1">Dados usados</p>
+        {dataUsed.length === 0 ? (
+          <p className="text-[12px] text-[var(--cf-muted)]">Nenhum registro no período.</p>
+        ) : dataUsed.map((line, i) => <p key={i} className="text-[12px] text-[var(--cf-muted)]">{line}</p>)}
+      </div>
+    </Sheet>
   );
 };

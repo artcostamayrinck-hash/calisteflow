@@ -489,12 +489,15 @@ export function computeControl(input: ControlInput, now: Date = new Date()): Att
   const meta = input.exerciseMeta ?? {};
   const skills = (input.skills ?? []).filter(s => s.status !== 'locked');
 
-  const isSkillExercise = (exerciseId: string) => {
-    const m = meta[exerciseId];
-    return m?.padrao === 'skills' || m?.category === 'Skill';
+  const isSkillExercise = (exercise: { exerciseId: string; exerciseName?: string }) => {
+    const m = meta[exercise.exerciseId];
+    if (m) return m.padrao === 'skills' || m.category === 'Skill';
+    // Sem catálogo injetado, reconhece holds/padrões de skill pelo nome real.
+    return /prancha|l-sit|lsit|hollow|parada de m|handstand|lever|planche|muscle|bandeira|v-sit|vsit|crow|frog|dragon/i
+      .test(exercise.exerciseName || '');
   };
 
-  const skillSessions = sessions.filter(s => s.exercises.some(ex => isSkillExercise(ex.exerciseId)));
+  const skillSessions = sessions.filter(s => s.exercises.some(ex => isSkillExercise(ex)));
 
   // Teste formal de controle (3 holds) entra como hold e como mínimo.
   const controlAssessment = (input.assessments ?? [])
@@ -532,7 +535,7 @@ export function computeControl(input: ControlInput, now: Date = new Date()): Att
   let bestHold = assessmentHold;
   skillSessions.forEach(s => {
     s.exercises.forEach(ex => {
-      if (!isSkillExercise(ex.exerciseId)) return;
+      if (!isSkillExercise(ex)) return;
       ex.sets.forEach(set => {
         if (set.completedSeconds && set.completedSeconds > bestHold) bestHold = set.completedSeconds;
       });
