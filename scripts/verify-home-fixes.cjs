@@ -83,8 +83,14 @@ async function waitFor(ws, expr, timeout = 25000) {
 }
 
 // Plano PPL: o dia ativo (Legs) passa a ser o dia de hoje.
-const plan = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ppl-legs-day.json'), 'utf8'));
+const EXPECTED_LEGS = 'Legs (Pernas e Glúteos)';
+const fixturePath = path.join(__dirname, 'fixtures', 'ppl-legs-day.json');
+const fixtureRaw = fs.readFileSync(fixturePath);
+if (fixtureRaw[0] === 0xEF) throw new Error('fixture com BOM');
+if (/\u2500|\u2551|\u00c3|\u00e2\u20ac/.test(fixtureRaw.toString('utf8'))) throw new Error('fixture com mojibake');
+const plan = JSON.parse(fixtureRaw.toString('utf8'));
 const legsDay = plan.days.find(d => d.isActive);
+if (!legsDay || legsDay.name !== EXPECTED_LEGS) throw new Error('fixture nao tem o nome esperado: ' + (legsDay && legsDay.name));
 const todayNum = new Date().getDay();
 const seededPlan = {
   ...plan,
@@ -186,7 +192,7 @@ async function run() {
     const first = await evalJs(ws, MEASURE);
     console.log('\n=== 375x844 home PPL ===');
     console.log(JSON.stringify({ h1: first.h1, heroTitle: first.heroTitle, heroText: first.heroText, musclesLine: (first.heroText.match(/(Quadríceps|Glúteos|Core|Ombros|Antebraço|Peito|Costas|Bíceps|Tríceps)[^]*$/) || [null])[0], stripText: first.stripText, tipText: first.tipText, bodyBgHex: first.bodyBgHex, mark: first.markColor }, null, 1));
-    check(/Legs/.test(first.heroTitle || ''), 'B1 titulo do card e Legs', first.heroTitle);
+    check(first.heroTitle === EXPECTED_LEGS, 'B1 titulo do card e Legs (Pernas e Glúteos)', JSON.stringify(first.heroTitle));
     check(/Quadríceps/.test(first.heroText) && /Glúteos/.test(first.heroText), 'B1 musculos do card com quadriceps e gluteos', first.heroText && first.heroText.slice(-80));
     check(!/Ombros/.test(first.heroText) && !/Antebraço/.test(first.heroText), 'B1 sem ombros/antebraco no card de pernas');
     check(first.bodyBgHex === '#0a0a0a', 'B8 body neutro', first.bodyBgHex);
@@ -233,6 +239,57 @@ async function run() {
     console.log('\n=== B4 Perfil ===');
     console.log(JSON.stringify(perfil, null, 1));
     check(perfil.hasWeek && perfil.hasUnit && perfil.hasLargeText, 'B4 ajustes semana, unidade e texto grande no Perfil');
+
+    // B4b: Texto grande precisa mudar a tipografia de verdade (home e uma segunda tela)
+    const TXT = `(() => {
+      const el = document.querySelector('h1');
+      const r = el ? el.getBoundingClientRect() : null;
+      return {
+        htmlClass: document.documentElement.className,
+        h1Font: el ? getComputedStyle(el).fontSize : null,
+        h1Box: r ? +r.height.toFixed(2) : null,
+        bodyZoom: getComputedStyle(document.body).zoom,
+      };
+    })()`;
+
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'')==='Aba Início'); b.click(); return true; })()`);
+    await wait(600);
+    const homeNormal = await evalJs(ws, TXT);
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/?shortcut=history` });
+    await wait(1800);
+    const historyNormal = await evalJs(ws, TXT);
+
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await wait(1800);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'')==='Aba Perfil'); b.click(); return true; })()`);
+    await wait(600);
+    await evalJs(ws, `(() => {
+      const label = [...document.querySelectorAll('[data-view="perfil"] label')].find(l => /Texto grande/.test(l.textContent));
+      const input = label && label.querySelector('input');
+      if (!input) throw new Error('controle Texto grande nao encontrado');
+      if (!input.checked) input.click();
+      return input.checked;
+    })()`);
+    await wait(300);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'')==='Aba Início'); b.click(); return true; })()`);
+    await wait(600);
+    const homeLarge = await evalJs(ws, TXT);
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/?shortcut=history` });
+    await wait(1800);
+    const historyLarge = await evalJs(ws, TXT);
+
+    const ratio = (a, b) => (a && b) ? +(parseFloat(a) / parseFloat(b)).toFixed(3) : null;
+    console.log('\n=== B4b Texto grande ===');
+    console.log(JSON.stringify({ homeNormal, homeLarge, historyNormal, historyLarge, homeBoxRatio: ratio(homeLarge.h1Box, homeNormal.h1Box), historyBoxRatio: ratio(historyLarge.h1Box, historyNormal.h1Box) }, null, 1));
+    check(/cf-large-text/.test(homeLarge.htmlClass), 'B4b classe cf-large-text aplicada', homeLarge.htmlClass);
+    check(String(homeLarge.bodyZoom) !== String(homeNormal.bodyZoom), 'B4b multiplicador aplicado no body', `${homeNormal.bodyZoom} -> ${homeLarge.bodyZoom}`);
+    check((ratio(homeLarge.h1Box, homeNormal.h1Box) || 0) > 1.05, 'B4b home com texto maior', `${homeNormal.h1Box}px -> ${homeLarge.h1Box}px`);
+    check((ratio(historyLarge.h1Box, historyNormal.h1Box) || 0) > 1.05, 'B4b segunda tela com texto maior', `${historyNormal.h1Box}px -> ${historyLarge.h1Box}px`);
+
+    // Desliga para não afetar as medições seguintes
+    await send(ws, 'Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await wait(1500);
+    await evalJs(ws, `(() => { const s = JSON.parse(localStorage.getItem('calistheflow_app_settings_v1')); s.largeText = false; localStorage.setItem('calistheflow_app_settings_v1', JSON.stringify(s)); document.documentElement.classList.remove('cf-large-text'); return true; })()`);
 
     // 1265: mesmos pontos essenciais
     await send(ws, 'Emulation.setDeviceMetricsOverride', { width: 1265, height: 800, deviceScaleFactor: 1, mobile: false });

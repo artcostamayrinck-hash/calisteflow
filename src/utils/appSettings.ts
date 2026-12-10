@@ -55,9 +55,14 @@ const DEFAULTS: AppSettings = {
   avatar: { ...DEFAULT_AVATAR_SETTINGS },
 };
 
-/** Aplica classes CSS de tema ('theme-light', 'theme-high-contrast') e modo outdoor ('mode-outdoor') no <html> */
-export function applyThemeAndOutdoorClasses(theme: 'dark' | 'light' | 'auto' | 'high-contrast', outdoorMode: boolean): void {
+/** Aplica classes CSS de tema ('theme-light', 'theme-high-contrast'), modo outdoor ('mode-outdoor') e texto grande ('cf-large-text') no <html> */
+export function applyThemeAndOutdoorClasses(
+  theme: 'dark' | 'light' | 'auto' | 'high-contrast',
+  outdoorMode: boolean,
+  largeText = false
+): void {
   if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('cf-large-text', largeText);
 
   const isHighContrast = theme === 'high-contrast' || outdoorMode;
   const isLight =
@@ -85,14 +90,14 @@ if (typeof window !== 'undefined') {
     const saved = raw ? JSON.parse(raw) : null;
     const initialTheme = saved?.theme || DEFAULTS.theme;
     const initialOutdoor = Boolean(saved?.outdoorMode);
-    applyThemeAndOutdoorClasses(initialTheme, initialOutdoor);
+    applyThemeAndOutdoorClasses(initialTheme, initialOutdoor, Boolean(saved?.largeText));
 
     // Listener para transições do sistema quando em modo 'auto'
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
         const current = getAppSettings();
         if (current.theme === 'auto') {
-          applyThemeAndOutdoorClasses('auto', current.outdoorMode);
+          applyThemeAndOutdoorClasses('auto', current.outdoorMode, current.largeText);
         }
       });
     }
@@ -114,7 +119,7 @@ export function getAppSettings(): AppSettings {
 export function saveAppSettings(settings: AppSettings): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(settings));
-    applyThemeAndOutdoorClasses(settings.theme, settings.outdoorMode);
+    applyThemeAndOutdoorClasses(settings.theme, settings.outdoorMode, settings.largeText);
   } catch {
     // quota exceeded – silently ignore
   }

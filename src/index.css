@@ -53,6 +53,14 @@
     box-sizing: border-box;
   }
 
+  /* Texto grande: amplia a interface inteira em 8%, texto incluído.
+     ponytail: as medidas do app são px fixos, então um multiplicador real de fonte por elemento
+     quebraria a hierarquia (em resolve pelo pai). Migrar as medidas para rem troca isto por
+     font-size na raiz. */
+  html.cf-large-text body {
+    zoom: 1.08;
+  }
+
   /* Remoção de atraso de toque de 300ms e manipulação suave em todos os controles interativos */
   button,
   a,

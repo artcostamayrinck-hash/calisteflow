@@ -32,7 +32,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
       outdoorMode: newTheme === 'high-contrast',
     };
     saveAppSettings(updated);
-    applyThemeAndOutdoorClasses(newTheme, updated.outdoorMode);
+    applyThemeAndOutdoorClasses(newTheme, updated.outdoorMode, updated.largeText);
     onThemeChange?.(newTheme);
   };
 
