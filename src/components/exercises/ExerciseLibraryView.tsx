@@ -2,15 +2,14 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import type { Exercise, MuscleGroup, MovementPattern, ExerciseDifficulty, EquipmentType, ExercisePhase } from '../../types';
 import { BASE_EXERCISES, MUSCLE_LABELS, MUSCLE_DEFINITIONS, getExerciseById } from '../../data/exercisesData';
 import { MuscleMap } from '../visuals/MuscleMap';
-import { ExerciseVideoPlayer } from '../workout/ExerciseVideoPlayer';
 import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import { ExerciseGalleryModal } from '../visuals/figure/ExerciseGalleryModal';
 import { StyleComparisonGalleryModal } from '../visuals/figure/StyleComparisonGalleryModal';
 import { BiomechanicsInspectorModal } from '../visuals/figure/BiomechanicsInspectorModal';
 import { MuscleInspectorModal } from '../visuals/figure/MuscleInspectorModal';
 import { ExerciseCompareModal } from './ExerciseCompareModal';
+import { ExerciseDetailPage } from './ExerciseDetailPage';
 import { soundManager } from '../../utils/audio';
-import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
 import {
   getFavoriteExerciseIds,
@@ -28,9 +27,6 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
-  CheckCircle2,
-  ArrowRight,
-  ArrowLeft,
   ShieldCheck,
   Timer,
   Activity,
@@ -39,7 +35,6 @@ import {
   Clock,
   Flame,
   Target,
-  Compass,
   ArrowLeftRight,
 } from 'lucide-react';
 
@@ -48,6 +43,9 @@ interface ExerciseLibraryViewProps {
   onSelectExerciseToSwap?: (exercise: Exercise) => void;
   onActiveExerciseChange?: (exerciseId: string | null) => void;
   onOpenMobility?: () => void;
+  onStartExercise?: (exercise: Exercise) => void;
+  canReturnToOrigin?: boolean;
+  onReturnToOrigin?: () => void;
 }
 
 type ModalTab = 'como_fazer' | 'erros' | 'regressoes' | 'progressoes' | 'variacoes' | 'adaptacoes' | 'revisao';
@@ -205,15 +203,24 @@ function sortExerciseGroup(list: Exercise[], muscles: MuscleGroup[], isPrimaryGr
   });
 }
 
+function urlParam(name: string): string | null {
+  try { return new URLSearchParams(window.location.search).get(name); } catch { return null; }
+}
+
 export const ExerciseLibraryView = ({
   initialExerciseId = null,
   onSelectExerciseToSwap,
   onActiveExerciseChange,
   onOpenMobility,
+  onStartExercise,
+  canReturnToOrigin = false,
+  onReturnToOrigin,
 }: ExerciseLibraryViewProps) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPattern, setSelectedPattern] = useState<MovementPattern | 'Todos'>('Todos');
+  const [searchQuery, setSearchQuery] = useState(() => urlParam('q') ?? '');
+  const [selectedPattern, setSelectedPattern] = useState<MovementPattern | 'Todos'>(() => (urlParam('padrao') as MovementPattern) || 'Todos');
   const [selectedPhase, setSelectedPhase] = useState<ExercisePhase>(() => {
+    const fromUrl = urlParam('fase');
+    if (fromUrl === 'aquecimento' || fromUrl === 'treino' || fromUrl === 'alongamento') return fromUrl;
     try {
       const saved = localStorage.getItem('calisteflow_library_phase');
       if (saved === 'aquecimento' || saved === 'treino' || saved === 'alongamento') {
@@ -239,11 +246,14 @@ export const ExerciseLibraryView = ({
     const al = BASE_EXERCISES.filter(ex => ex.fase === 'alongamento').length;
     return { aquecimento: aq, treino: tr, alongamento: al };
   }, []);
-  const [selectedDifficulty, setSelectedDifficulty] = useState<ExerciseDifficulty | 'Todos'>('Todos');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<ExerciseDifficulty | 'Todos'>(() => (urlParam('dificuldade') as ExerciseDifficulty) || 'Todos');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<'Todos' | 'Pull' | 'Push' | 'Legs' | 'Core' | 'Skills'>('Todos');
-  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType | 'Todos'>('Todos');
-  const [selectedJointSafety, setSelectedJointSafety] = useState<'punho' | 'ombro' | 'joelho' | 'lombar' | 'sem-equipamento' | 'Todos'>('Todos');
-  const [selectedMuscles, setSelectedMuscles] = useState<MuscleGroup[]>([]);
+  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType | 'Todos'>(() => (urlParam('equip') as EquipmentType) || 'Todos');
+  const [selectedJointSafety, setSelectedJointSafety] = useState<'punho' | 'ombro' | 'joelho' | 'lombar' | 'sem-equipamento' | 'Todos'>(() => (urlParam('articulacao') as 'punho' | 'ombro' | 'joelho' | 'lombar' | 'sem-equipamento') || 'Todos');
+  const [selectedMuscles, setSelectedMuscles] = useState<MuscleGroup[]>(() => {
+    const raw = urlParam('musculo');
+    return raw ? raw.split(',').filter(Boolean) as MuscleGroup[] : [];
+  });
   const [visibleCount, setVisibleCount] = useState<number>(24);
 
   // D2: Estado de Favoritos e Recentes
@@ -261,31 +271,151 @@ export const ExerciseLibraryView = ({
   const prevFilterKeyRef = useRef<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const pathExerciseId = (() => {
+    try {
+      const match = window.location.pathname.match(/\/exercicios\/([^/]+)/);
+      return match ? decodeURIComponent(match[1]) : null;
+    } catch { return null; }
+  })();
+  const effectiveInitialId = initialExerciseId ?? pathExerciseId;
+
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(() => {
-    if (initialExerciseId) {
-      return getExerciseById(initialExerciseId) || null;
+    if (effectiveInitialId) {
+      return getExerciseById(effectiveInitialId) || null;
     }
     return null;
   });
+  const [missingExerciseId, setMissingExerciseId] = useState<string | null>(() =>
+    effectiveInitialId && !getExerciseById(effectiveInitialId) ? effectiveInitialId : null
+  );
+  const openedFromListRef = useRef(false);
+  const filtersReadyRef = useRef(true);
+
+  const buildLibraryUrl = () => {
+    const params = new URLSearchParams();
+    if (selectedPhase !== 'treino') params.set('fase', selectedPhase);
+    if (selectedPattern !== 'Todos') params.set('padrao', selectedPattern);
+    if (selectedMuscles.length > 0) params.set('musculo', selectedMuscles.join(','));
+    if (selectedDifficulty !== 'Todos') params.set('dificuldade', selectedDifficulty);
+    if (selectedEquipment !== 'Todos') params.set('equip', selectedEquipment);
+    if (selectedJointSafety !== 'Todos') params.set('articulacao', selectedJointSafety);
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    const qs = params.toString();
+    return `/exercicios${qs ? `?${qs}` : ''}`;
+  };
+
+  const restoreListScroll = () => {
+    try {
+      const saved = Number(sessionStorage.getItem('cf_library_scroll'));
+      if (Number.isFinite(saved) && saved > 0) {
+        requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: saved, behavior: 'auto' })));
+      }
+    } catch {}
+  };
+
+  // Filtros vêm do URL e alimentam o URL, sem empilhar histórico.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const phase = params.get('fase');
+    if (phase === 'aquecimento' || phase === 'treino' || phase === 'alongamento') setSelectedPhase(phase);
+    const pattern = params.get('padrao');
+    if (pattern) setSelectedPattern(pattern as MovementPattern);
+    const muscles = params.get('musculo');
+    if (muscles) setSelectedMuscles(muscles.split(',').filter(Boolean) as MuscleGroup[]);
+    const difficulty = params.get('dificuldade');
+    if (difficulty) setSelectedDifficulty(difficulty as ExerciseDifficulty);
+    const equipment = params.get('equip');
+    if (equipment) setSelectedEquipment(equipment as EquipmentType);
+    const joint = params.get('articulacao');
+    if (joint) setSelectedJointSafety(joint as typeof selectedJointSafety);
+    const query = params.get('q');
+    if (query) setSearchQuery(query);
+    filtersReadyRef.current = true;
+  }, []);
 
   useEffect(() => {
-    if (initialExerciseId) {
-      const ex = getExerciseById(initialExerciseId);
+    if (!filtersReadyRef.current || selectedExercise || missingExerciseId) return;
+    try {
+      window.history.replaceState(window.history.state, '', buildLibraryUrl());
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPhase, selectedPattern, selectedMuscles, selectedDifficulty, selectedEquipment, selectedJointSafety, searchQuery, selectedExercise, missingExerciseId]);
+
+  useEffect(() => {
+    if (effectiveInitialId) {
+      const ex = getExerciseById(effectiveInitialId);
       if (ex) {
         setSelectedExercise(ex);
+        setMissingExerciseId(null);
+        const legacyHash = window.location.hash.startsWith('#exercicio-');
+        const legacyQuery = new URLSearchParams(window.location.search).has('ex');
+        if (legacyHash || legacyQuery) {
+          try { window.history.replaceState({ cfDetail: true }, '', `/exercicios/${encodeURIComponent(ex.id)}`); } catch {}
+        }
+      } else {
+        setSelectedExercise(null);
+        setMissingExerciseId(effectiveInitialId);
       }
+    } else {
+      setSelectedExercise(null);
+      setMissingExerciseId(null);
+      restoreListScroll();
     }
-  }, [initialExerciseId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveInitialId]);
 
-  useBodyScrollLock(Boolean(selectedExercise), () => setSelectedExercise(null));
 
-  const [activeTab, setActiveTab] = useState<ModalTab>('como_fazer');
+  const [, setActiveTab] = useState<ModalTab>('como_fazer');
   const [showInteractiveMap, setShowInteractiveMap] = useState<boolean>(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [showBiomechanicsModal, setShowBiomechanicsModal] = useState<boolean>(false);
+  const [biomechanicsExercise, setBiomechanicsExercise] = useState<Exercise | null>(null);
   const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
   const [showCompareModal, setShowCompareModal] = useState<boolean>(false);
   const [compareLeftId, setCompareLeftId] = useState<string | null>(null);
+
+  const openExercisePage = (ex: Exercise) => {
+    try { sessionStorage.setItem('cf_library_scroll', String(window.scrollY)); } catch {}
+    openedFromListRef.current = true;
+    setSelectedExercise(ex);
+    try { window.history.pushState({ cfDetail: true }, '', `/exercicios/${encodeURIComponent(ex.id)}`); } catch {}
+  };
+
+  const closeExercisePage = () => {
+    const fromList = openedFromListRef.current;
+    openedFromListRef.current = false;
+    setSelectedExercise(null);
+    if (fromList) {
+      window.history.back();
+    } else if (canReturnToOrigin) {
+      onReturnToOrigin?.();
+    } else {
+      try { window.history.replaceState(window.history.state, '', buildLibraryUrl()); } catch {}
+      restoreListScroll();
+    }
+  };
+
+  const openExerciseById = (id: string) => {
+    const target = getExerciseById(id);
+    if (!target) {
+      setMissingExerciseId(id);
+      setSelectedExercise(null);
+      return;
+    }
+    try { sessionStorage.setItem('cf_library_scroll', String(window.scrollY)); } catch {}
+    openedFromListRef.current = true;
+    setSelectedExercise(target);
+    try { window.history.pushState({ cfDetail: true }, '', `/exercicios/${encodeURIComponent(target.id)}`); } catch {}
+  };
+
+  const seeAllSubstitutes = (context: string) => {
+    if (context === 'sem-equipamento' || context === 'sem-barra') {
+      setSelectedEquipment('nenhum');
+    } else if (context === 'punho' || context === 'ombro' || context === 'joelho' || context === 'lombar') {
+      setSelectedJointSafety(context);
+    }
+    closeExercisePage();
+  };
 
   useEffect(() => {
     onActiveExerciseChange?.(selectedExercise?.id ?? null);
@@ -528,7 +658,7 @@ export const ExerciseLibraryView = ({
     soundManager.triggerHaptic([20]);
     const updated = addRecentExercise(ex.id);
     setRecentIds(updated);
-    setSelectedExercise(ex);
+    openExercisePage(ex);
     setActiveTab(defaultTab);
   };
 
@@ -538,7 +668,7 @@ export const ExerciseLibraryView = ({
       soundManager.triggerHaptic([25]);
       const updated = addRecentExercise(target.id);
       setRecentIds(updated);
-      setSelectedExercise(target);
+      openExerciseById(target.id);
       setActiveTab(defaultTab);
     }
   };
@@ -546,6 +676,7 @@ export const ExerciseLibraryView = ({
   const renderExerciseCard = (ex: Exercise) => (
     <div
       key={ex.id}
+      data-exercise-id={ex.id}
       className="glass-card rounded-3xl p-5 shadow-xl hover:border-white/15 transition-all duration-300 flex flex-col justify-between space-y-4"
     >
       <div>
@@ -691,6 +822,63 @@ export const ExerciseLibraryView = ({
       </div>
     </div>
   );
+
+  if (missingExerciseId) {
+    return (
+      <div className="view-4telas safe-dock-pb px-3 py-8" data-view="exercise-missing">
+        <div className="mx-auto max-w-[640px] rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-5 space-y-3">
+          <h1 className="text-[18px] font-bold text-[var(--cf-text)]">Exercício não encontrado.</h1>
+          <p className="text-[13px] text-[var(--cf-muted)]">O link pode estar incompleto ou o exercício saiu do catálogo.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setMissingExerciseId(null);
+              try { window.history.replaceState(window.history.state, '', buildLibraryUrl()); } catch {}
+            }}
+            className="min-h-11 rounded-xl bg-[var(--cf-accent)] px-4 font-bold text-[var(--cf-accent-ink)]"
+          >
+            Voltar para a biblioteca
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedExercise) {
+    return (
+      <>
+        <ExerciseDetailPage
+          exercise={selectedExercise}
+          onBack={closeExercisePage}
+          onOpenExercise={openExerciseById}
+          onStartExercise={ex => onStartExercise?.(ex)}
+          onOpenBiomechanics={ex => { setBiomechanicsExercise(ex); setShowBiomechanicsModal(true); }}
+          onOpenCompare={id => { setCompareLeftId(id); setShowCompareModal(true); }}
+          onSeeAllSubstitutes={seeAllSubstitutes}
+        />
+        {showBiomechanicsModal && biomechanicsExercise && (
+          <BiomechanicsInspectorModal
+            exercise={biomechanicsExercise}
+            isOpen={showBiomechanicsModal}
+            onClose={() => setShowBiomechanicsModal(false)}
+          />
+        )}
+        <ExerciseCompareModal
+          isOpen={showCompareModal}
+          initialLeftId={compareLeftId}
+          onClose={() => setShowCompareModal(false)}
+          onOpenExerciseDetails={id => { setShowCompareModal(false); openExerciseById(id); }}
+        />
+        <MuscleInspectorModal
+          muscle={inspectedMuscle}
+          exercise={selectedExercise}
+          onSelectMuscle={setInspectedMuscle}
+          onSelectExercise={id => { setInspectedMuscle(null); openExerciseById(id); }}
+          onClose={() => setInspectedMuscle(null)}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="view-4telas space-y-6 safe-dock-pb">
@@ -1398,436 +1586,6 @@ export const ExerciseLibraryView = ({
       </div>
 
       
-      {/* MODAL MULTI-ABAS DE DETALHES COMPLETOS DO EXERCÍCIO */}
-      {selectedExercise && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setSelectedExercise(null)}
-        >
-          <div
-            className="w-full max-w-2xl max-h-[min(92dvh,calc(100dvh-2rem))] sm:max-h-[88dvh] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Cabeçalho do Modal */}
-            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
-              <div className="pr-4">
-                <span className="text-xs font-black uppercase tracking-widest text-emerald-400">
-                  {selectedExercise.padrao ? MOVEMENT_PATTERN_LABELS[selectedExercise.padrao] || selectedExercise.category : selectedExercise.category} • {selectedExercise.difficulty}
-                </span>
-                <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight leading-snug">
-                  {selectedExercise.name}
-                </h2>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCompareLeftId(selectedExercise.id);
-                    setShowCompareModal(true);
-                  }}
-                  className="tap-icon px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-cyan-300 flex items-center gap-1 min-h-[40px]"
-                  title="Comparar com outra variação"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Comparar</span>
-                </button>
-                <button
-                  onClick={() => setSelectedExercise(null)}
-                  className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                  aria-label="Fechar"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Abas Superiores de Navegação */}
-            <div className="flex items-center gap-1 overflow-x-auto px-4 py-2.5 border-b border-white/[0.08] bg-black/20 scrollbar-none shrink-0">
-              <button
-                onClick={() => setActiveTab('como_fazer')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'como_fazer' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" /> Como Fazer
-              </button>
-              <button
-                onClick={() => setActiveTab('erros')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'erros' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" /> Erros Comuns
-              </button>
-              <button
-                onClick={() => setActiveTab('regressoes')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'regressoes' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Regressões
-              </button>
-              <button
-                onClick={() => setActiveTab('progressoes')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'progressoes' ? 'bg-purple-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <ArrowRight className="w-3.5 h-3.5" /> Progressões
-              </button>
-              <button
-                onClick={() => setActiveTab('variacoes')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'variacoes' ? 'bg-teal-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" /> Variações
-              </button>
-              <button
-                onClick={() => setActiveTab('adaptacoes')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'adaptacoes' ? 'bg-rose-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" /> Adaptações
-              </button>
-              <button
-                onClick={() => setActiveTab('revisao')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 ${
-                  activeTab === 'revisao' ? 'bg-indigo-400 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" /> Status da Revisão
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  setShowBiomechanicsModal(true);
-                }}
-                className="px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap min-h-[40px] flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 shadow-sm active:scale-95"
-                title="Abrir análise técnica de biomecânica, ângulos articulares e ativação muscular"
-              >
-                <Compass className="w-3.5 h-3.5" /> Biomecânica
-              </button>
-            </div>
-
-            {/* Conteúdo da Aba */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
-              {/* Visualização de Vídeo ou SVG Biomecânico */}
-              <ExerciseVideoPlayer exercise={selectedExercise} autoLoop={true} />
-
-              {/* ABA 1: COMO FAZER */}
-              {activeTab === 'como_fazer' && (
-                <div className="space-y-4 animate-in fade-in duration-200">
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium bg-white/[0.03] p-4 rounded-2xl border border-white/5">
-                    {selectedExercise.description}
-                  </p>
-
-                  {/* Passos de Execução */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                      Passo a Passo Biomecânico
-                    </h4>
-                    {selectedExercise.executionSteps.map(step => (
-                      <div
-                        key={step.step}
-                        className="glass-card p-3.5 rounded-2xl border border-white/5 flex items-start gap-3"
-                      >
-                        <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
-                          {step.step}
-                        </span>
-                        <div>
-                          <h5 className="text-xs font-bold text-slate-100">{step.title}</h5>
-                          <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{step.description}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Dica de Respiração */}
-                  {selectedExercise.breathingTip && (
-                    <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-200 text-xs">
-                      <span className="font-bold">Respiração Ideal: </span>
-                      {selectedExercise.breathingTip}
-                    </div>
-                  )}
-
-                  {/* Metadados de Prescrição */}
-                  <div className="p-4 glass-card rounded-2xl border border-white/10 text-xs flex items-center justify-around text-center shadow-md">
-                    <div>
-                      <div className="text-slate-400 text-[11px] font-semibold">Séries Padrão</div>
-                      <div className="text-base font-black text-slate-100 font-mono mt-0.5">{selectedExercise.defaultSets}</div>
-                    </div>
-                    <div className="border-r border-white/10 h-7" />
-                    <div>
-                      <div className="text-slate-400 text-[11px] font-semibold">
-                        {selectedExercise.type === 'isometric' ? 'Isometria' : 'Repetições'}
-                      </div>
-                      <div className="text-base font-black text-slate-100 font-mono mt-0.5">
-                        {selectedExercise.type === 'isometric'
-                          ? `${selectedExercise.defaultHoldSeconds}s`
-                          : `${selectedExercise.defaultReps} reps`}
-                      </div>
-                    </div>
-                    <div className="border-r border-white/10 h-7" />
-                    <div>
-                      <div className="text-slate-400 text-[11px] font-semibold">Descanso</div>
-                      <div className="text-base font-black text-slate-100 font-mono mt-0.5">
-                        {selectedExercise.defaultRestSeconds}s
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ABA 2: ERROS COMUNS */}
-              {activeTab === 'erros' && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-2">
-                    Principais Falhas Técnicas & Como Corrigir
-                  </h4>
-                  {selectedExercise.commonMistakes.map((m, idx) => (
-                    <div
-                      key={idx}
-                      className="glass-card p-4 rounded-2xl border border-rose-500/20 bg-rose-500/[0.04] space-y-2"
-                    >
-                      <div className="flex items-start gap-2 text-rose-300 text-xs font-bold">
-                        <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
-                        <span>Erro: {m.mistake}</span>
-                      </div>
-                      <div className="flex items-start gap-2 text-emerald-300 text-xs pl-6">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
-                        <span>Correção: {m.correction}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* ABA 3: REGRESSÕES */}
-              {activeTab === 'regressoes' && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-1">
-                    Regressões Diretas (Mais Fáceis)
-                  </h4>
-                  <p className="text-xs text-slate-400 mb-3">
-                    Se este exercício estiver gerando fadiga excessiva ou perda de alinhamento, dê um passo atrás em:
-                  </p>
-                  {selectedExercise.regressoes && selectedExercise.regressoes.length > 0 ? (
-                    <div className="space-y-2">
-                      {selectedExercise.regressoes.map(regId => {
-                        const target = getExerciseById(regId);
-                        if (!target) return null;
-                        return (
-                          <div
-                            key={regId}
-                            className="glass-card p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-3 hover:border-cyan-400/40 transition"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-slate-100">{target.name}</div>
-                              <div className="text-[11px] text-slate-400">{target.difficulty} • {target.category}</div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {onSelectExerciseToSwap && (
-                                <button
-                                  onClick={() => onSelectExerciseToSwap(target)}
-                                  className="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
-                                >
-                                  Trocar no Treino
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleNavigateToExerciseId(regId, 'como_fazer')}
-                                className="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-cyan-300 hover:text-white"
-                              >
-                                Ver Guia
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-center glass-card rounded-2xl text-xs text-slate-400">
-                      Este é o exercício base fundamental deste padrão motor.
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* ABA 4: PROGRESSÕES */}
-              {activeTab === 'progressoes' && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-1">
-                    Próximas Progressões de Força
-                  </h4>
-                  {selectedExercise.criterioAvanco && (
-                    <div className="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-200 text-xs mb-3">
-                      <span className="font-bold">Critério Para Avançar: </span>
-                      {selectedExercise.criterioAvanco}
-                    </div>
-                  )}
-                  {selectedExercise.progressoes && selectedExercise.progressoes.length > 0 ? (
-                    <div className="space-y-2">
-                      {selectedExercise.progressoes.map(progId => {
-                        const target = getExerciseById(progId);
-                        if (!target) return null;
-                        return (
-                          <div
-                            key={progId}
-                            className="glass-card p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-3 hover:border-purple-400/40 transition"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-slate-100">{target.name}</div>
-                              <div className="text-[11px] text-slate-400">{target.difficulty} • {target.category}</div>
-                            </div>
-                            <button
-                              onClick={() => handleNavigateToExerciseId(progId, 'como_fazer')}
-                              className="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-purple-300 hover:text-white flex items-center gap-1"
-                            >
-                              Ver Desafio <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-center glass-card rounded-2xl text-xs text-slate-400">
-                      🏆 Você está no topo da cadeia evolutiva deste movimento!
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* ABA 5: VARIAÇÕES */}
-              {activeTab === 'variacoes' && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-1">
-                    Variações de Estímulo & Ângulo
-                  </h4>
-                  <p className="text-xs text-slate-400 mb-3">
-                    Modificações de pegada, ritmo e apoio para quebrar platôs musculares:
-                  </p>
-                  {selectedExercise.variacoes && selectedExercise.variacoes.length > 0 ? (
-                    <div className="space-y-2">
-                      {selectedExercise.variacoes.map(varId => {
-                        const target = getExerciseById(varId);
-                        if (!target) return null;
-                        return (
-                          <div
-                            key={varId}
-                            className="glass-card p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-3 hover:border-teal-400/40 transition"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-slate-100">{target.name}</div>
-                              <div className="text-[11px] text-slate-400">{target.difficulty}</div>
-                            </div>
-                            <button
-                              onClick={() => handleNavigateToExerciseId(varId, 'como_fazer')}
-                              className="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-teal-300 hover:text-white"
-                            >
-                              Explorar
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-center glass-card rounded-2xl text-xs text-slate-400">
-                      Nenhuma variação secundária cadastrada.
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* ABA 6: ADAPTAÇÕES POR DOR / LIMITAÇÃO */}
-              {activeTab === 'adaptacoes' && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-1">
-                    Adaptações Clínicas & Articulares
-                  </h4>
-                  <p className="text-xs text-slate-400 mb-3">
-                    Alternativas para treinar com segurança sem interromper o hábito:
-                  </p>
-                  {selectedExercise.adaptacoes && Object.keys(selectedExercise.adaptacoes).length > 0 ? (
-                    <div className="space-y-3">
-                      {Object.entries(selectedExercise.adaptacoes).map(([joint, altIds]) => (
-                        <div key={joint} className="glass-card p-3.5 rounded-2xl border border-white/10 space-y-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                            Se sentir desconforto em: {joint}
-                          </span>
-                          <div className="space-y-1.5 pl-2">
-                            {altIds && altIds.map(altId => {
-                              const target = getExerciseById(altId);
-                              if (!target) return null;
-                              return (
-                                <div key={altId} className="flex items-center justify-between gap-2">
-                                  <span className="text-xs text-slate-200">{target.name}</span>
-                                  <button
-                                    onClick={() => handleNavigateToExerciseId(altId, 'como_fazer')}
-                                    className="text-[11px] text-emerald-400 hover:underline font-bold"
-                                  >
-                                    Ver versão segura
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-center glass-card rounded-2xl text-xs text-slate-400">
-                      Exercício suave com baixo risco biomecânico documentado.
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* ABA 7: STATUS DE REVISÃO */}
-              {activeTab === 'revisao' && (
-                <div className="space-y-4 animate-in fade-in duration-200">
-                  <div className="glass-card p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-2">
-                    <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
-                      <AlertTriangle className="w-5 h-5 text-amber-400" />
-                      <span>Status da revisão profissional</span>
-                    </div>
-                    <div className="text-xs text-slate-300 leading-relaxed">
-                      Não há revisão profissional ou fontes verificáveis confirmadas para este exercício. O conteúdo é informativo e não substitui orientação individual.
-                    </div>
-                  </div>
-
-                  {/* Avisos de Segurança */}
-                  <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs space-y-1.5">
-                    <span className="font-bold flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 text-amber-400" /> Diretrizes de Proteção:
-                    </span>
-                    <ul className="list-disc pl-4 space-y-1 text-slate-300">
-                      <li>Interrompa o exercício se sentir dor aguda ou sintomas incomuns.</li>
-                      <li>Escolha uma variação compatível com sua condição atual.</li>
-                      <li>Procure orientação profissional se tiver dúvidas ou limitações de saúde.</li>
-                    </ul>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Rodapé do Modal com Safe Area */}
-            <div className="p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] border-t border-white/10 glass-panel flex items-center justify-between shrink-0">
-              <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
-                ID: {selectedExercise.id}
-              </span>
-              <button
-                onClick={() => setSelectedExercise(null)}
-                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 glow-emerald min-h-[44px]"
-              >
-                Fechar Guia
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Modal Árvore de Habilidades Calistênicas (D14) */}
       {showSkillTree && (
         <SkillTreeModal
@@ -1852,34 +1610,6 @@ export const ExerciseLibraryView = ({
         />
       )}
 
-      {/* Modal Inspetor Técnico de Biomecânica */}
-      {showBiomechanicsModal && selectedExercise && (
-        <BiomechanicsInspectorModal
-          exercise={selectedExercise}
-          isOpen={showBiomechanicsModal}
-          onClose={() => setShowBiomechanicsModal(false)}
-        />
-      )}
-
-      {/* Inspetor Anatômico Muscular */}
-      <MuscleInspectorModal
-        muscle={inspectedMuscle}
-        exercise={selectedExercise ?? undefined}
-        onSelectMuscle={setInspectedMuscle}
-        onSelectExercise={id => {
-          setInspectedMuscle(null);
-          handleNavigateToExerciseId(id, 'como_fazer');
-        }}
-        onClose={() => setInspectedMuscle(null)}
-      />
-
-      {/* Comparador Lado a Lado de Variações */}
-      <ExerciseCompareModal
-        isOpen={showCompareModal}
-        initialLeftId={compareLeftId}
-        onClose={() => setShowCompareModal(false)}
-        onOpenExerciseDetails={id => handleNavigateToExerciseId(id, 'como_fazer')}
-      />
     </div>
   );
 };

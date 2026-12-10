@@ -43,6 +43,18 @@
   ],
   "rewrites": [
     {
+      "source": "/exercicios/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/exercicios",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/calisteflow/exercicios/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/calisteflow/(.*)",
       "destination": "/$1"
     }
