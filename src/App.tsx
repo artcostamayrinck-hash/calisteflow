@@ -18,6 +18,8 @@ import {
 } from './utils/storage';
 import { completeProgramSession } from './utils/gamificationStorage';
 import { idbStorage } from './utils/indexedDb';
+import { runSchemaV3Migration } from './utils/schemaV3';
+import { createBrowserMigrationAdapter } from './utils/schemaV3Browser';
 import { HomeView } from './components/home/HomeView';
 import { RoutineListView } from './components/routines/RoutineListView';
 import { RoutineDetailModal } from './components/routines/RoutineDetailModal';
@@ -159,10 +161,15 @@ export function App() {
     pwaManager.checkForUpdate();
 
     // Migração e resiliência com IndexedDB (proteção contra o descarte de 7 dias do Safari)
-    idbStorage.migrateFromLocalStorage().then(() => {
-      syncHistoryFromIndexedDB().then((restored) => {
-        if (restored) setHistory(restored);
-      });
+    idbStorage.migrateFromLocalStorage().then(async () => {
+      // Schema v3: aditivo, com snapshot e rollback. Sem UI nesta fase.
+      try {
+        await runSchemaV3Migration(createBrowserMigrationAdapter());
+      } catch (error) {
+        console.warn('[SchemaV3] Migração adiada:', error);
+      }
+      const restored = await syncHistoryFromIndexedDB();
+      if (restored) setHistory(restored);
     });
 
     const handleVisibilityChange = () => {

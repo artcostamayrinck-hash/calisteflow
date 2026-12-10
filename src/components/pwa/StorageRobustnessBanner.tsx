@@ -55,7 +55,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
 
   const handleDownloadBackup = () => {
     soundManager.triggerHaptic([40]);
-    downloadFullBackupFile();
+    void downloadFullBackupFile();
     setShowBackupReminder(false);
   };
 

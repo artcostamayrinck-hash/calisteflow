@@ -168,6 +168,10 @@ export interface WorkoutSetRecord {
   completedReps?: number;
   completedSeconds?: number;
   weightKg?: number;
+  /** Esforço percebido da série (1–10), opcional a partir do schema v3. */
+  rpe?: number;
+  /** Descanso real entre séries em segundos, opcional a partir do schema v3. */
+  restSeconds?: number;
   completed: boolean;
 }
 
@@ -176,6 +180,8 @@ export interface WorkoutExerciseRecord {
   exerciseName: string;
   sets: WorkoutSetRecord[];
   completed: boolean;
+  /** Padrão motor congelado no dia (schema v3); derivado do nome antes disso. */
+  pattern?: MovementPattern;
 }
 
 export interface WorkoutSession {
@@ -194,6 +200,16 @@ export interface WorkoutSession {
   musclesWorked: MuscleGroup[];
   jointPainFeedback?: ('nenhum' | 'punho' | 'ombro' | 'joelho' | 'lombar' | 'cotovelo')[];
   newPRs?: PersonalRecord[];
+  /** Versão do esquema de dados que gravou a sessão (2 legado, 3 reforma). */
+  schemaVersion?: 2 | 3;
+  /** RPE percebido da sessão inteira (1–10), separado do esforço por série. */
+  sessionRpe?: number;
+  /** Cache descartável de leitura; nunca é fonte de verdade. */
+  derived?: {
+    volumeReps?: number;
+    volumeSeconds?: number;
+    workDensity?: number;
+  };
 }
 
 export interface PersonalRecord {
@@ -204,6 +220,75 @@ export interface PersonalRecord {
   previousValue?: number;
   achievedAt: string;
   sessionId?: string;
+}
+
+export type AssessmentKind = 'strength' | 'mobility' | 'control';
+
+/**
+ * Avaliação registrada (schema v3). Protocolo fixo identifica a bateria e a
+ * tabela de referência usada. `raw` guarda os valores crus medidos.
+ */
+export interface Assessment {
+  id: string;
+  date: string; // YYYY-MM-DD local
+  kind: AssessmentKind;
+  protocol: string;
+  raw: Record<string, number>;
+  /** Contexto do protocolo (ex.: sexo e idade para a tabela de mobilidade). */
+  context?: { sex?: 'female' | 'male' | 'other'; age?: number };
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 3;
+}
+
+export interface BodyCircumferences {
+  waist?: number;
+  chest?: number;
+  hip?: number;
+  armL?: number;
+  armR?: number;
+  thighL?: number;
+  thighR?: number;
+  calfL?: number;
+  calfR?: number;
+}
+
+/** Medida corporal informada manualmente. O app nunca estima composição. */
+export interface BodyMeasurement {
+  id: string;
+  date: string; // YYYY-MM-DD local
+  measuredAt: string; // ISO
+  weightKg?: number;
+  heightCm?: number;
+  /** Só aceito quando o usuário informa o método medido. */
+  bodyFatPct?: number;
+  bodyFatMethod?: string;
+  circumferencesCm?: BodyCircumferences;
+  note?: string;
+  source: 'manual';
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 3;
+}
+
+export type RecordEntryType = 'reps' | 'isometric_seconds' | 'reps_added_load';
+
+/** Histórico de recordes, não apenas o PR atual. */
+export interface RecordEntry {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  type: RecordEntryType;
+  value: number;
+  unit: 'reps' | 'seconds' | 'kg';
+  loadKg?: number;
+  achievedAt: string;
+  sessionId?: string;
+  source: 'session' | 'manual';
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 3;
 }
 
 export interface StrengthAssessment {

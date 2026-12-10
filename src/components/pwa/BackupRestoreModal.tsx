@@ -50,9 +50,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const currentPRs = getPersonalRecords();
   const prsCount = Object.keys(currentPRs).length;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     soundManager.triggerHaptic([30]);
-    const success = downloadFullBackupFile();
+    const success = await downloadFullBackupFile();
     if (success) {
       soundManager.playSuccessChime();
       setStatusMessage({
@@ -115,7 +115,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     reader.readAsText(file);
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (!selectedFileContent || !validationResult?.valid) return;
 
     const confirmed = window.confirm(
@@ -127,7 +127,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     soundManager.triggerHaptic([50]);
     setIsProcessing(true);
 
-    const result = importBackupFromJSON(selectedFileContent);
+    const result = await importBackupFromJSON(selectedFileContent);
 
     if (result.success) {
       soundManager.playSuccessChime();
