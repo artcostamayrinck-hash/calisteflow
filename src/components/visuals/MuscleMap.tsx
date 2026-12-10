@@ -9,6 +9,10 @@ interface MuscleMapProps {
   onSelectMuscle?: (muscle: MuscleGroup) => void;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Versão discreta: uma vista só, sem legenda, para heróis e cards. */
+  compact?: boolean;
+  /** Vista usada no modo compact (padrão: frontal). */
+  side?: 'front' | 'back';
 }
 
 export const MuscleMap = ({
@@ -19,6 +23,8 @@ export const MuscleMap = ({
   onSelectMuscle,
   className = '',
   size = 'md',
+  compact = false,
+  side = 'front',
 }: MuscleMapProps) => {
   const isMuscleSelected = (muscle: MuscleGroup) => {
     if (selectedMuscles && selectedMuscles.length > 0) {
@@ -28,6 +34,12 @@ export const MuscleMap = ({
   };
 
   const getMuscleColor = (muscle: MuscleGroup) => {
+    if (compact) {
+      if (isMuscleSelected(muscle)) return '#d4d4d4';
+      if (primaryMuscles.includes(muscle)) return '#34d399';
+      if (secondaryMuscles.includes(muscle)) return '#34755b';
+      return '#262626';
+    }
     if (isMuscleSelected(muscle)) {
       return '#f59e0b'; // Amber for currently selected
     }
@@ -83,12 +95,15 @@ export const MuscleMap = ({
   return (
     <div className={`w-full flex flex-col items-center select-none ${className}`}>
       {/* Front and Back Human Body SVG Silhouettes */}
-      <div className={`w-full ${containerSizes[size]} grid grid-cols-2 gap-3 glass-card p-4 sm:p-5 rounded-3xl border border-white/10 shadow-2xl`}>
+      <div className={`w-full ${compact ? 'max-w-[88px]' : containerSizes[size]} grid ${compact ? 'grid-cols-1' : 'grid-cols-2 gap-3'} ${compact ? '' : 'glass-card p-4 sm:p-5 rounded-3xl border border-white/10 shadow-2xl'}`}>
         {/* Front View */}
+        {(!compact || side === 'front') && (
         <div className="flex flex-col items-center">
+          {!compact && (
           <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
             Vista Frontal
           </span>
+          )}
           <svg
             viewBox="0 0 100 200"
             className="w-full h-auto drop-shadow-lg filter"
@@ -194,8 +209,10 @@ export const MuscleMap = ({
             <ellipse cx="63" cy="180" rx="4" ry="4" fill="#334155" opacity="0.4" />
           </svg>
         </div>
+        )}
 
         {/* Back View */}
+        {(!compact || side === 'back') && (
         <div className="flex flex-col items-center">
           <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
             Vista Posterior
@@ -300,7 +317,11 @@ export const MuscleMap = ({
             <ellipse cx="61" cy="177" rx="3.5" ry="4" fill="#334155" opacity="0.4" />
           </svg>
         </div>
+        )}
       </div>
+
+      {!compact && (
+        <>
 
       {/* Color Code Legend & Targeted Muscle Badges */}
       <div className="w-full mt-3.5 flex flex-wrap items-center justify-center gap-3 text-xs">
@@ -344,6 +365,8 @@ export const MuscleMap = ({
             </button>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

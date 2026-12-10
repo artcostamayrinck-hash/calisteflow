@@ -1,0 +1,188 @@
+{
+  "id": "plan-ppl-test",
+  "version": 1,
+  "title": "Divisão Push / Pull / Legs (PPL)",
+  "userLevel": "Intermediário",
+  "equipments": [
+    "nenhum",
+    "barra",
+    "paralelas"
+  ],
+  "days": [
+    {
+      "dayOfWeek": 0,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    },
+    {
+      "dayOfWeek": 1,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    },
+    {
+      "dayOfWeek": 2,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    },
+    {
+      "dayOfWeek": 3,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    },
+    {
+      "dayOfWeek": 4,
+      "dayName": "Quinta-feira",
+      "shortName": "QUI",
+      "isActive": true,
+      "name": "Legs (Pernas e Glúteos)",
+      "focuses": [
+        "quadriceps",
+        "gluteos",
+        "abdomen"
+      ],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": [
+        {
+          "id": "block-warmup-1796875639034",
+          "title": "Aquecimento & Mobilidade",
+          "type": "warmup",
+          "exercises": [
+            {
+              "exerciseId": "flexao-escapular",
+              "sets": 2,
+              "targetReps": 15,
+              "restSeconds": 30,
+              "notes": "Aquecimento articular: execute com fluidez e controle respiratório."
+            },
+            {
+              "exerciseId": "dead-hang",
+              "sets": 2,
+              "targetHoldSeconds": 30,
+              "restSeconds": 30,
+              "notes": "Aquecimento articular: execute com fluidez e controle respiratório."
+            }
+          ]
+        },
+        {
+          "id": "block-main-1796875639034",
+          "title": "Bloco Principal de Força",
+          "type": "main",
+          "exercises": [
+            {
+              "exerciseId": "russian-twist",
+              "sets": 4,
+              "targetReps": 20,
+              "restSeconds": 45,
+              "notes": "Respiração: Expire a cada giro tocando o solo ao lado do quadril."
+            },
+            {
+              "exerciseId": "dragon-flag-uma-perna",
+              "sets": 4,
+              "targetReps": 5,
+              "restSeconds": 90,
+              "notes": "Respiração: Solte o ar com força na tração; inspire concentrado durante a descida."
+            },
+            {
+              "exerciseId": "flutter-kicks",
+              "sets": 4,
+              "targetReps": 30,
+              "restSeconds": 60,
+              "notes": "Respiração: Mantenha respiração contínua e rítmica, sem trancar a glote."
+            },
+            {
+              "exerciseId": "cossack-squat",
+              "sets": 4,
+              "targetReps": 10,
+              "restSeconds": 60,
+              "notes": "Respiração: Inspire agachando para um lado; solte o ar subindo de volta ao centro."
+            }
+          ]
+        },
+        {
+          "id": "block-core-1796875639034",
+          "title": "Isometria & Estabilidade do Core",
+          "type": "isometric_core",
+          "exercises": [
+            {
+              "exerciseId": "front-lever-uma-perna",
+              "sets": 3,
+              "targetHoldSeconds": 8,
+              "restSeconds": 45,
+              "notes": "Estabilização: mantenha retroversão pélvica e tensão uniforme."
+            }
+          ]
+        },
+        {
+          "id": "block-cooldown-1796875639034",
+          "title": "Alongamento & Volta à Calma",
+          "type": "cooldown",
+          "exercises": [
+            {
+              "exerciseId": "greatest-stretch",
+              "sets": 1,
+              "targetHoldSeconds": 35,
+              "restSeconds": 20,
+              "notes": "Volta à calma: respire profundamente e relaxe a musculatura trabalhada."
+            },
+            {
+              "exerciseId": "dead-hang-passivo",
+              "sets": 1,
+              "targetHoldSeconds": 30,
+              "restSeconds": 20,
+              "notes": "Volta à calma: respire profundamente e relaxe a musculatura trabalhada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "dayOfWeek": 5,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    },
+    {
+      "dayOfWeek": 6,
+      "dayName": "x",
+      "shortName": "x",
+      "isActive": false,
+      "name": "Descanso Ativo",
+      "focuses": [],
+      "targetDurationMinutes": 45,
+      "goal": "hipertrofia",
+      "blocks": []
+    }
+  ],
+  "createdAt": "2026-12-10T00:00:00.000Z",
+  "updatedAt": "2026-12-10T00:00:00.000Z"
+}

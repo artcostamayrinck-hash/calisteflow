@@ -111,9 +111,12 @@ async function run() {
 
     await send(ws, 'Page.navigate', { url });
     if (!await waitFor(ws, `Boolean(document.querySelector('nav button'))`, 25000)) throw new Error('app nao carregou');
-    const navOk = await waitFor(ws, `Boolean(Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Rotinas')))`, 10000);
-    if (!navOk) throw new Error('aba Rotinas nao apareceu');
-    await evalJs(ws, `(() => { const b=Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Rotinas')); b.click(); return true; })()`);
+    const navOk = await waitFor(ws, `Boolean(Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Treinos')))`, 10000);
+    if (!navOk) throw new Error('aba Treinos nao apareceu');
+    await evalJs(ws, `(() => { const b=Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Treinos')); b.click(); return true; })()`);
+    const hubOk = await waitFor(ws, `Boolean(document.querySelector('[aria-label="Abrir Rotinas"]'))`, 10000);
+    if (!hubOk) throw new Error('atalho Rotinas nao apareceu no hub de Treinos');
+    await evalJs(ws, `(() => { document.querySelector('[aria-label="Abrir Rotinas"]').click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('.view-4telas button'))`, 10000);
     await wait(400);
 
