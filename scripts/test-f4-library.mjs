@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { rankSubstitutes, substituteContextsFor, contextLabel } from '../src/utils/exerciseSubstitutes.ts';
-import { resolveDemonstration } from '../src/utils/exerciseDemo.ts';
+import { register } from 'node:module';
+
+register('./ts-extension-hook.mjs', import.meta.url);
+
+const { rankSubstitutes, substituteContextsFor, contextLabel } = await import('../src/utils/exerciseSubstitutes.ts');
+const { resolveDemonstration, hasAuditedFrames, sameDemonstrationVisual } = await import('../src/utils/exerciseDemo.ts');
+const { EXERCISES_DATABASE } = await import('../src/data/exercisesData.ts');
 
 const base = {
   id: 'base', name: 'Base', category: 'Push', difficulty: 'Iniciante', type: 'reps',
@@ -41,25 +46,31 @@ assert.ok(contexts.some(item => item.context === 'sem-barra'), 'contexto de equi
 assert.ok(contexts.every(item => item.matches.length > 0), 'contexto exibido sempre tem substituto real');
 assert.equal(contextLabel('punho'), 'Desconforto no punho');
 
-// Demo própria: exercício base.
-const own = resolveDemonstration({ ...base, id: 'own', progressoes: ['child'] }, all);
-assert.equal(own.inheritedFrom, null);
-assert.equal(own.mediaExercise.id, 'own');
+// Demo própria: exercício com quadro auditado e desenho distinto do base.
+const own = EXERCISES_DATABASE.find(item => item.id === 'flexao-aberta');
+const ownResolved = resolveDemonstration(own, EXERCISES_DATABASE);
+assert.equal(hasAuditedFrames(own.id), true, 'flexão aberta tem quadro próprio auditado');
+assert.equal(ownResolved.inheritedFrom, null, 'exercício com desenho próprio não herda');
+assert.equal(ownResolved.mediaExercise.id, own.id, 'demo própria desenha o próprio exercício');
 
-// Demo herdada: folha sem quadro próprio, mesmo caminho do pai.
-const parent = { ...base, id: 'parent', variacoes: ['leaf'], animationType: 'pushup' };
-const leaf = { ...base, id: 'leaf', name: 'Folha', difficulty: 'Intermediário', variacoes: [], progressoes: [], animationType: 'pushup' };
-const inherited = resolveDemonstration(leaf, [parent, leaf]);
-assert.equal(inherited.inheritedFrom?.id, 'parent', 'variação herda o movimento base');
-assert.equal(inherited.mediaExercise.id, 'parent');
+// B7: quadro próprio idêntico ao base não é demo própria; herda e rotula.
+for (const id of ['barra-com-elastico', 'dead-hang-toalha', 'hip-thrust-banco', 'remada-argolas']) {
+  const item = EXERCISES_DATABASE.find(ex => ex.id === id);
+  const resolved = resolveDemonstration(item, EXERCISES_DATABASE);
+  assert.ok(resolved.inheritedFrom, `${id}: desenho igual ao base precisa herdar e rotular`);
+  assert.equal(resolved.mediaExercise.id, resolved.inheritedFrom.id, `${id}: desenha o base`);
+  assert.equal(sameDemonstrationVisual(id, resolved.inheritedFrom.id), true, `${id}: quadro é o mesmo do base`);
+}
 
-// Demo própria quando o caminho articular muda.
-const changed = resolveDemonstration({ ...leaf, id: 'leaf2', padrao: 'puxar-horizontal' }, [{ ...parent, variacoes: ['leaf2'] }, { ...leaf, id: 'leaf2', padrao: 'puxar-horizontal' }]);
-assert.equal(changed.inheritedFrom, null, 'mudança de padrão não herda');
-assert.equal(changed.mediaExercise.id, 'leaf2');
+// Regra de honestidade: todo exercício sem quadro próprio audita a herança, nunca a demo própria.
+const unlabeled = EXERCISES_DATABASE.filter(item => !hasAuditedFrames(item.id)
+  && resolveDemonstration(item, EXERCISES_DATABASE).inheritedFrom === null);
+assert.deepEqual(unlabeled.map(item => item.id), [], 'nenhum exercício sem quadro auditado exibe demo sem rótulo');
 
-// Sem ficha: sem demonstração específica, sem inventar quadro.
-const noSteps = resolveDemonstration({ ...leaf, id: 'leaf3', executionSteps: [] }, [parent]);
-assert.equal(noSteps.hasSpecific, false);
+// Toda demo herdada aponta para um exercício com quadro auditado.
+const badInheritance = EXERCISES_DATABASE
+  .map(item => resolveDemonstration(item, EXERCISES_DATABASE))
+  .filter(resolved => resolved.inheritedFrom && !hasAuditedFrames(resolved.inheritedFrom.id));
+assert.equal(badInheritance.length, 0, 'herança sempre vem de quadro auditado');
 
 console.log('F4 biblioteca: substitutos, contextos e resolução de demonstração verificados.');

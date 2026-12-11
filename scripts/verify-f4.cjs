@@ -129,11 +129,18 @@ async function run() {
     const invalid = await evalJs(ws, `({ body: document.body.innerText, btn: [...document.querySelectorAll('button')].some(b => b.innerText.includes('Voltar para a biblioteca')) })`);
     check(/Exercício não encontrado\./.test(invalid.body) && invalid.btn, '4 id inválido com saída', '');
 
-    // 7. Demo herdada rotulada (variação de pegada).
-    await goto(ws, `${origin}/exercicios/flexao-aberta`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
+    // 7. Demo herdada rotulada (sem quadro próprio auditado).
+    await goto(ws, `${origin}/exercicios/diamond_pushup`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
     const inherited = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
     check(/Demonstração do movimento base:/.test(inherited), '7 demo herdada rotulada', inherited.slice(0, 160));
     check(/Ver movimento base/.test(inherited), '7 link para o movimento base', '');
+
+    // 7b. B7: quadro próprio igual ao base herda com rótulo (provas do Xerife).
+    for (const id of ['barra-com-elastico', 'dead-hang-toalha', 'hip-thrust-banco', 'remada-argolas']) {
+      await goto(ws, `${origin}/exercicios/${id}`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
+      const proof = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
+      check(/Demonstração do movimento base:/.test(proof), `7b ${id} herda com rótulo`, proof.slice(0, 120));
+    }
 
     // 6. Substitutos: máx. 3, abrem ficha e voltam.
     await goto(ws, `${origin}/exercicios/pushup`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
@@ -217,6 +224,8 @@ async function run() {
       small.push(...found);
     }
     check(small.length === 0, '10 alvos >= 44 no escopo F4 (todas as rolagens)', JSON.stringify([...new Set(small)]));
+    const chipFont = await evalJs(ws, `(() => { const el = document.querySelector('.cf-detail-chips span'); return el ? parseFloat(getComputedStyle(el).fontSize) : 0; })()`);
+    check(chipFont >= 12, '10 chips com fonte >= 12 px', String(chipFont));
     const overflow = await evalJs(ws, `document.documentElement.scrollWidth - document.documentElement.clientWidth`);
     check(overflow <= 1, '10 sem overflow horizontal em 375', String(overflow));
     const palette = await evalJs(ws, `[...document.querySelectorAll('[data-view="exercise-detail"] [class*="purple"], [data-view="exercise-detail"] [class*="cyan"], [data-view="exercise-detail"] [class*="indigo"]')].length`);

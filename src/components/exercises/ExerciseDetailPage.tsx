@@ -163,14 +163,12 @@ export const ExerciseDetailPage = ({
             </button>
           </div>
         )}
-        {!demo.hasSpecific && (
-          <p className="text-[12px] text-[var(--cf-muted)]">Sem demonstração específica. Sem animação; veja os passos.</p>
-        )}
+        
 
         <div className="cf-detail-chips grid grid-cols-3 gap-2" aria-label="Prescrição padrão">
           {chips.map(chip => (
             <div key={chip.label} className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] px-2 py-2 text-center">
-              <span className="block text-[10px] uppercase tracking-wide text-[var(--cf-muted)]">{chip.label}</span>
+              <span className="block text-[12px] uppercase tracking-wide text-[var(--cf-muted)]">{chip.label}</span>
               <span className="text-[14px] font-bold text-[var(--cf-text)]">{chip.value}</span>
             </div>
           ))}
