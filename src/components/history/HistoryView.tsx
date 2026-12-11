@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
 import type { WorkoutSession, WorkoutStats, PersonalRecord, TrainingDiaryEntry, DiaryFeeling, RecordEntry } from '../../types';
-import { MUSCLE_LABELS, EXERCISES_DATABASE } from '../../data/exercisesData';
+import { MUSCLE_LABELS } from '../../utils/muscleLabels';
+import { getVisiblePersonalExercises } from '../../data/personalExercises';
 import {
   getPersonalRecords,
   getAdaptiveProgressionDecisions,
@@ -83,11 +84,11 @@ export const HistoryView = ({
   }, []);
 
   const catalog = useMemo(
-    () => EXERCISES_DATABASE.map(exercise => ({
+    () => getVisiblePersonalExercises().map(exercise => ({
       id: exercise.id,
       name: exercise.name,
-      type: exercise.type,
-      progressions: exercise.progressoes,
+      type: 'reps' as const,
+      progressions: undefined,
     })),
     []
   );
@@ -665,7 +666,7 @@ export const HistoryView = ({
                     return (
                       <div key={muscle} className="space-y-1">
                         <div className="flex justify-between text-xs font-bold">
-                          <span className="text-slate-300">{MUSCLE_LABELS[muscle] || muscle}</span>
+                          <span className="text-slate-300">{MUSCLE_LABELS[muscle as keyof typeof MUSCLE_LABELS] || muscle}</span>
                           <span className="text-emerald-400 font-mono">{totalSets} séries estimuladas</span>
                         </div>
                         <div className="w-full bg-slate-950/80 h-2.5 rounded-full overflow-hidden border border-white/5">
@@ -869,7 +870,7 @@ export const HistoryView = ({
                                 className="glass-card p-3 rounded-2xl border border-white/5 text-xs"
                               >
                                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                                  <div className="font-bold text-slate-200">{ex.exerciseName}</div>
+                                  <div className="font-bold text-slate-200">{ex.exerciseName}{ex.perSide ? ' · cada lado' : ''}</div>
                                   <button
                                     type="button"
                                     onClick={() => setSelectedExercise({ id: ex.exerciseId, name: ex.exerciseName })}

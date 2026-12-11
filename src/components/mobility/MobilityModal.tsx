@@ -5,12 +5,10 @@ import {
   MOBILITY_REGION_LABELS,
   POSTURE_BIOMECHANICS_GUIDE,
 } from '../../data/mobilityRoutinesData';
-import { getExerciseById } from '../../data/exercisesData';
 import { getFavoriteMobilityIds, toggleFavoriteMobility } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useFocusTrap } from '../../utils/useFocusTrap';
-import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
 import {
   X,
   Activity,
@@ -99,7 +97,6 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
   });
 
   const activeStep = activeRoutine?.steps[stepIdx] ?? null;
-  const activeStepExercise = activeStep ? getExerciseById(activeStep.exerciseId) : undefined;
 
   return (
     <div
@@ -152,11 +149,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
               </button>
             </div>
 
-            {activeStepExercise && (
-              <div className="flex justify-center bg-slate-900/70 rounded-2xl p-3 border border-white/10">
-                <ExerciseMedia exercise={activeStepExercise} mode="detail" />
-              </div>
-            )}
+            {/* Passo ilustrado apenas com o texto do roteiro pessoal. */}
 
             <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2 text-center">
               <h3 className="text-base font-black text-white">{activeStep.title}</h3>

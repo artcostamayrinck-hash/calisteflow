@@ -138,6 +138,8 @@ export interface RoutineExercise {
   targetHoldSeconds?: number;
   restSeconds: number;
   notes?: string;
+  /** Fase 7: etapa de aquecimento, sem recorde e fora do volume de treino. */
+  isWarmup?: boolean;
 }
 
 export type RoutineTargetAudience =
@@ -178,6 +180,10 @@ export interface WorkoutSetRecord {
 export interface WorkoutExerciseRecord {
   exerciseId: string;
   exerciseName: string;
+  /** Fase 7: contagem por lado visível no registro. */
+  perSide?: boolean;
+  /** Fase 7: aquecimento não entra como série de treino. */
+  isWarmup?: boolean;
   sets: WorkoutSetRecord[];
   completed: boolean;
   /** Padrão motor congelado no dia (schema v3); derivado do nome antes disso. */
@@ -348,6 +354,10 @@ export interface Goal {
   unit?: string;
   status: GoalStatus;
   criteria: GoalCriteria;
+  /** Observação curta escrita pelo usuário. */
+  note?: string;
+  /** ISO real do momento em que foi concluída; ausente enquanto ativa. */
+  achievedAt?: string;
   createdAt: string;
   updatedAt: string;
   schemaVersion: 3;
@@ -518,6 +528,8 @@ export interface WorkoutBlock {
 
 export interface WeeklyDayPlan {
   dayOfWeek: number; // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+  /** Fase 7: vínculo declarado com a rotina; sem cópia de exercícios. */
+  routineId?: string;
   dayName: string;
   shortName: string;
   isActive: boolean; // Treino ativo ou descanso

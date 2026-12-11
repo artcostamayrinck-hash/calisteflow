@@ -24,7 +24,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.error('[App] Falha de renderização:', error, info);
+    console.error('[App] Falha de renderização:', error instanceof Error ? error.stack : error, info.componentStack);
   }
 
   render() {

@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import type { PersonalExercise, PersonalExercisePhoto } from '../../data/personalExercises';
+
+interface Props {
+  exercise: PersonalExercise;
+  photo?: PersonalExercisePhoto;
+  /** Lista usa miniatura; ficha/player usam proporção grande. */
+  variant?: 'thumb' | 'large';
+}
+
+/** Foto real do diretor; ausência ou erro cai num bloco neutro rotulado. */
+export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large' }: Props) {
+  const [failed, setFailed] = useState(false);
+  const initial = exercise.name.trim().charAt(0).toUpperCase() || '?';
+
+  if (photo && !failed) {
+    return (
+      <img
+        src={photo.src}
+        alt={photo.alt || exercise.name}
+        width={photo.width}
+        height={photo.height}
+        loading={variant === 'thumb' ? 'lazy' : 'eager'}
+        onError={() => setFailed(true)}
+        className={variant === 'thumb' ? 'w-12 h-12 rounded-[10px] object-cover' : 'w-full rounded-[12px] object-cover aspect-[4/3]'}
+      />
+    );
+  }
+
+  if (variant === 'thumb') {
+    return (
+      <span aria-hidden="true" className="w-12 h-12 rounded-[10px] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] flex items-center justify-center cf-display text-[16px] font-bold text-[var(--cf-muted)]">
+        {initial}
+      </span>
+    );
+  }
+
+  return (
+    <div data-photo-state="missing" className="w-full aspect-[4/3] rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface-2)] flex flex-col items-center justify-center p-3 text-center">
+      <p className="cf-display text-[16px] font-bold text-[var(--cf-text)] break-words">{exercise.name}</p>
+      <p className="text-[12px] text-[var(--cf-muted)] mt-1">Foto ainda não enviada</p>
+      <p className="text-[13px] text-[var(--cf-text)] mt-2 break-words">{exercise.description}</p>
+    </div>
+  );
+}

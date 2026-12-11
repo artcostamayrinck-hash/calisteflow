@@ -1,5 +1,5 @@
 import type { MuscleGroup } from '../../types';
-import { MUSCLE_LABELS } from '../../data/exercisesData';
+import { MUSCLE_LABELS } from '../../utils/muscleLabels';
 
 interface MuscleMapProps {
   primaryMuscles?: MuscleGroup[];

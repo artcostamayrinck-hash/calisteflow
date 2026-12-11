@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { CalendarDays, Dumbbell, Layers, BookOpen, History, ChevronRight, ShieldAlert, X } from 'lucide-react';
+import { Dumbbell, BookOpen, History, ChevronRight, ShieldAlert, X } from 'lucide-react';
 import type { NavTab } from '../layout/BottomNav';
 import type { WorkoutSession } from '../../types';
 
 interface TreinosHubViewProps {
   onOpen: (tab: NavTab) => void;
-  onOpenPrograms: () => void;
   history: WorkoutSession[];
 }
 
@@ -14,16 +13,14 @@ const ROWS: Array<{
   icon: React.ElementType;
   title: string;
   support: string;
-  action: 'planner' | 'routines' | 'programs' | 'exercises' | 'history';
+  action: 'planner' | 'routines' | 'exercises' | 'history';
 }> = [
-  { id: 'semana', icon: CalendarDays, title: 'Semana', support: 'Seu plano dos 7 dias', action: 'planner' },
-  { id: 'rotinas', icon: Dumbbell, title: 'Rotinas', support: 'Treinos prontos e os seus', action: 'routines' },
-  { id: 'programas', icon: Layers, title: 'Programas', support: 'Planos guiados, semana a semana', action: 'programs' },
-  { id: 'biblioteca', icon: BookOpen, title: 'Biblioteca', support: 'Exercícios, execução e músculos', action: 'exercises' },
-  { id: 'historico', icon: History, title: 'Histórico', support: 'Sessões e treinos anteriores', action: 'history' },
+  { id: 'rotinas', icon: Dumbbell, title: 'Minhas rotinas', support: 'Rotinas fixas e os dias de cada uma', action: 'routines' },
+  { id: 'exercicios', icon: BookOpen, title: 'Exercícios', support: 'A base do diretor', action: 'exercises' },
+  { id: 'historico', icon: History, title: 'Histórico', support: 'Sessões salvas desde a reforma', action: 'history' },
 ];
 
-export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPrograms, history }) => {
+export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, history }) => {
   const [dismissedDeload, setDismissedDeload] = useState(false);
 
   // D15: sugestão de deload após 4 semanas intensas (12+ sessões em 28 dias), restaurada do b9b62ff.
@@ -39,8 +36,7 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPr
   })();
 
   const handle = (action: (typeof ROWS)[number]['action']) => {
-    if (action === 'programs') onOpenPrograms();
-    else onOpen(action);
+    onOpen(action);
   };
 
   return (
@@ -49,7 +45,7 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenPr
         Treinos
       </h1>
       <p className="text-[13px] leading-snug text-[#a3a3a3] mb-4">
-        Seu plano, rotinas, programas e biblioteca.
+        Seu plano, rotinas e histórico.
       </p>
 
       {isDeloadRecommended && !dismissedDeload && (

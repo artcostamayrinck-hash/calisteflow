@@ -104,6 +104,17 @@ async function run() {
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     await send(ws, 'Page.enable');
     await send(ws, 'Runtime.enable');
+    ws.addEventListener('message', event => {
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg.method === 'Runtime.exceptionThrown') {
+          console.log('[page exception]', (msg.params?.exceptionDetails?.exception?.description || msg.params?.exceptionDetails?.text || '').slice(0, 2000));
+        }
+        if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
+          console.log('[page console]', (msg.params.args || []).map(arg => arg.value ?? arg.description ?? '').join(' ').slice(0, 300));
+        }
+      } catch {}
+    });
     await wait(800);
     await send(ws, 'Page.addScriptToEvaluateOnNewDocument', {
       source: `localStorage.setItem('calistheflow_health_disclaimer_accepted_v1','true'); localStorage.setItem('calistheflow_onboarding_dismissed','true'); localStorage.setItem('calistheflow_user_profile_v1', JSON.stringify({name:'Teste'}));`,
@@ -111,18 +122,19 @@ async function run() {
 
     await send(ws, 'Page.navigate', { url });
     if (!await waitFor(ws, `Boolean(document.querySelector('nav button'))`, 25000)) throw new Error('app nao carregou');
-    const navOk = await waitFor(ws, `Boolean(Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Treinos')))`, 10000);
+    const navOk = await waitFor(ws, `Boolean(document.querySelector('nav button[aria-label^="Aba Treinos"]'))`, 10000);
     if (!navOk) throw new Error('aba Treinos nao apareceu');
-    await evalJs(ws, `(() => { const b=Array.from(document.querySelectorAll('nav button')).find(x=>(x.getAttribute('aria-label')||'').startsWith('Aba Treinos')); b.click(); return true; })()`);
-    const hubOk = await waitFor(ws, `Boolean(document.querySelector('[aria-label="Abrir Rotinas"]'))`, 10000);
-    if (!hubOk) throw new Error('atalho Rotinas nao apareceu no hub de Treinos');
-    await evalJs(ws, `(() => { document.querySelector('[aria-label="Abrir Rotinas"]').click(); return true; })()`);
-    await waitFor(ws, `Boolean(document.querySelector('.view-4telas button'))`, 10000);
+    await waitFor(ws, `(() => { const b=document.querySelector('nav button[aria-label^="Aba Treinos"]'); if(!b) return false; b.click(); return true; })()`, 10000);
+    const hubOk = await waitFor(ws, `Boolean(document.querySelector('[aria-label="Abrir Minhas rotinas"]'))`, 10000);
+    if (!hubOk) throw new Error('atalho Minhas rotinas nao apareceu no hub de Treinos');
+    await waitFor(ws, `(() => { const b=document.querySelector('[aria-label="Abrir Minhas rotinas"]'); if(!b) return false; b.click(); return true; })()`, 10000);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"] button'))`, 10000);
     await wait(400);
 
-    await waitFor(ws, `[...document.querySelectorAll('.view-4telas button')].some(x=>/^Treinar/.test(x.textContent.trim()))`, 10000);
-    const started = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('.view-4telas button')].find(x=>/^Treinar/.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
-    check('iniciar treino abre o player', started && await waitFor(ws, `Boolean(document.querySelector('[aria-label="Finalizar Treino"]'))`, 10000));
+    await waitFor(ws, `[...document.querySelectorAll('[data-view="routines"] button')].some(x=>/^Treinar/.test(x.textContent.trim()))`, 10000);
+    const started = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/^Treinar/.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
+    const playerOpened = started && await waitFor(ws, `Boolean(document.querySelector('[aria-label="Finalizar Treino"]'))`, 10000);
+    check('iniciar treino abre o player', playerOpened, playerOpened ? '' : await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ').slice(0,220)`));
 
     const completed = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>/^CONCLUIR SÉRIE/i.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
     const restOk = completed && await waitFor(ws, `Boolean(document.querySelector('[role="timer"]'))`, 5000);

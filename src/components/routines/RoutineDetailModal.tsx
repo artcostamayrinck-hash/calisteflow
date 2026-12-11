@@ -1,9 +1,8 @@
 import { useRef } from 'react';
-import type { Routine, MuscleGroup } from '../../types';
-import { EXERCISES_DATABASE } from '../../data/exercisesData';
-import { MuscleMap } from '../visuals/MuscleMap';
-import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
-import { X, Play, Clock, Dumbbell, Shield, Info, AlertTriangle } from 'lucide-react';
+import type { Routine } from '../../types';
+import { getPersonalExercise, personalExercisePhoto } from '../../data/personalExercises';
+import { PersonalExercisePhotoBlock } from '../exercises/PersonalExercisePhoto';
+import { X, Play, Clock, Dumbbell, Shield, Info } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useFocusTrap } from '../../utils/useFocusTrap';
 
@@ -26,35 +25,9 @@ export const RoutineDetailModal = ({
 
   if (!routine) return null;
 
-  // Aggregate all muscles worked across this routine
-  const allPrimaryMuscles = Array.from(
-    new Set(
-      routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-        return ex ? ex.primaryMuscles : [];
-      })
-    )
-  ) as MuscleGroup[];
-
-  const allSecondaryMuscles = Array.from(
-    new Set(
-      routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-        return ex ? ex.secondaryMuscles.filter(m => !allPrimaryMuscles.includes(m)) : [];
-      })
-    )
-  ) as MuscleGroup[];
+  // Rotina pessoal: sem dados de pose ou fases herdadas.
 
   const totalSets = routine.exercises.reduce((acc, curr) => acc + curr.sets, 0);
-
-  const hasWarmup = routine.exercises.some(re => {
-    const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-    return ex?.fase === 'aquecimento' || ex?.fasesSecundarias?.includes('aquecimento');
-  });
-  const hasStretch = routine.exercises.some(re => {
-    const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-    return ex?.fase === 'alongamento' || ex?.fasesSecundarias?.includes('alongamento');
-  });
 
   return (
     <div
@@ -112,18 +85,6 @@ export const RoutineDetailModal = ({
             </div>
           </div>
 
-          {/* Muscle Anatomy Diagram for this Routine */}
-          <div className="glass-card p-5 rounded-3xl border border-white/10 shadow-lg">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5">
-              <span>Mapa Muscular Deste Treino</span>
-            </h3>
-            <MuscleMap
-              primaryMuscles={allPrimaryMuscles}
-              secondaryMuscles={allSecondaryMuscles}
-              size="sm"
-            />
-          </div>
-
           {/* Exercises Sequence */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -135,25 +96,9 @@ export const RoutineDetailModal = ({
               </span>
             </div>
 
-            {(!hasWarmup || !hasStretch) && (
-              <div className="p-3.5 rounded-2xl glass-card border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200 flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="font-bold">Estrutura de Fases Recomendada:</div>
-                  <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                    {!hasWarmup && !hasStretch
-                      ? 'Esta rotina possui apenas exercícios principais. Recomendamos realizar um bloco de Aquecimento antes e Alongamento ao final.'
-                      : !hasWarmup
-                      ? 'Recomendamos adicionar exercícios de Aquecimento articular antes de iniciar as séries intensas.'
-                      : 'Recomendamos finalizar o treino com exercícios de Alongamento estático para recuperação miofascial.'}
-                  </p>
-                </div>
-              </div>
-            )}
-
             <div className="space-y-2.5">
               {routine.exercises.map((re, index) => {
-                const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+                const ex = getPersonalExercise(re.exerciseId);
                 return (
                   <div
                     key={index}
@@ -161,9 +106,11 @@ export const RoutineDetailModal = ({
                   >
                     <div className="flex items-center gap-3.5">
                       {ex ? (
-                        <div className="w-10 h-10 rounded-xl overflow-hidden border border-white/10 shrink-0 shadow-md bg-slate-900/60">
-                          <ExerciseMedia exercise={ex} mode="card" className="w-full h-full" />
-                        </div>
+                        <PersonalExercisePhotoBlock
+                          exercise={ex}
+                          photo={personalExercisePhoto(ex)}
+                          variant="thumb"
+                        />
                       ) : (
                         <div className="w-8 h-8 rounded-xl bg-white/[0.06] text-slate-300 font-black text-xs flex items-center justify-center shrink-0 border border-white/10 font-mono">
                           {index + 1}
@@ -174,20 +121,10 @@ export const RoutineDetailModal = ({
                           <span className="font-extrabold text-sm text-slate-100">
                             {ex ? ex.name : re.exerciseId}
                           </span>
-                          {ex && (
-                            <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${
-                              ex.fase === 'aquecimento'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                : ex.fase === 'alongamento'
-                                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
-                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            }`}>
-                              {ex.fase === 'aquecimento' ? 'Aquec.' : ex.fase === 'alongamento' ? 'Along.' : 'Treino'}
-                            </span>
-                          )}
+
                           {ex && (
                             <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/5">
-                              {ex.type === 'isometric' ? 'Isometria' : 'Repetições'}
+                              {ex.muscleGroup ?? 'Exercício'}
                             </span>
                           )}
                         </div>
@@ -200,7 +137,7 @@ export const RoutineDetailModal = ({
                         </div>
                         {re.notes && (
                           <p className="text-[11px] text-amber-300/80 mt-1 italic font-medium">
-                            💡 Nota: {re.notes}
+                            Nota: {re.notes}
                           </p>
                         )}
                       </div>

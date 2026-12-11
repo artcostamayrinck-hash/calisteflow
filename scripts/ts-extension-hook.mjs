@@ -9,3 +9,11 @@ export async function resolve(specifier, context, nextResolve) {
   }
   return nextResolve(specifier, context);
 }
+
+/** Assets de imagem não existem no Node: devolvem um caminho fictício. */
+export async function load(url, context, nextLoad) {
+  if (/\.(webp|png|jpe?g|svg)$/.test(url.split('?')[0])) {
+    return { format: 'module', source: 'export default "asset://test";', shortCircuit: true };
+  }
+  return nextLoad(url, context);
+}

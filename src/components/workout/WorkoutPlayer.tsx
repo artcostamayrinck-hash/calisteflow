@@ -1,18 +1,41 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Routine, WorkoutSession, WorkoutExerciseRecord, MuscleGroup, ActiveWorkoutBackup, Exercise, PersonalRecord } from '../../types';
-import { EXERCISES_DATABASE, getExerciseById } from '../../data/exercisesData';
+import { getPersonalExercise, personalExercisePhoto } from '../../data/personalExercises';
+import { PersonalExercisePhotoBlock } from '../exercises/PersonalExercisePhoto';
+
+/** Converte a base nova para o formato que o player já consome. */
+function personalAsExercise(id: string): Exercise | undefined {
+  const personal = getPersonalExercise(id);
+  if (!personal) return undefined;
+  return {
+    id: personal.id,
+    name: personal.name,
+    category: 'Full Body',
+    difficulty: 'Intermediário',
+    type: 'reps',
+    primaryMuscles: [],
+    secondaryMuscles: [],
+    defaultSets: 3,
+    defaultReps: 10,
+    defaultRestSeconds: 60,
+    description: personal.description,
+    executionSteps: [],
+    commonMistakes: [],
+    breathingTip: '',
+    fase: 'treino',
+    animationType: 'pushup',
+  };
+}
+
+function resolveExercise(id: string): Exercise | undefined {
+  return personalAsExercise(id);
+}
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, formatWeightValue } from '../../utils/appSettings';
 import { saveActiveWorkoutBackup, clearActiveWorkoutBackup, checkAndRecordPR } from '../../utils/storage';
 import { applySetRpe, applySetRest } from '../../utils/trainingIntelligence';
 import { speechVoice } from '../../utils/speechVoice';
-import { ExercisePostureVisual } from '../visuals/ExercisePostureVisual';
-import { ExerciseMedia } from '../visuals/figure/ExerciseMedia';
-import { MuscleMap } from '../visuals/MuscleMap';
-import { MuscleInspectorModal } from '../visuals/figure/MuscleInspectorModal';
 import { CadenceMetronome } from './CadenceMetronome';
-import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
-import { QuickProgressionReference } from '../exercises/QuickProgressionReference';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import {
   Play,
@@ -36,7 +59,6 @@ import {
   Sun,
   Maximize2,
   Minimize2,
-  ArrowUpDown,
   BellRing,
   Eye,
   EyeOff,
@@ -143,18 +165,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   // Audio / Sound toggle
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
-  // Active routine state supporting dynamic in-workout adaptation without session interruption
-  const [activeRoutine, setActiveRoutine] = useState<Routine>(routine);
+  // Active routine state (fixa; sem adaptação durante o treino)
+  const [activeRoutine] = useState<Routine>(routine);
 
   // Posture modal drawer
   const [showPostureDrawer, setShowPostureDrawer] = useState<boolean>(false);
-  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
 
   // Escada rápida de progressões e regressões
-  const [showProgressionDrawer, setShowProgressionDrawer] = useState<boolean>(false);
 
   // Adaptation / Regression drawer
-  const [showAdaptationModal, setShowAdaptationModal] = useState<boolean>(false);
 
   // Quick notice banner
   const [quickNotice, setQuickNotice] = useState<string | null>(null);
@@ -168,7 +187,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   // Set comfort / effort feedback
   const [lastSetFeedback, setLastSetFeedback] = useState<'facil' | 'ideal' | 'dificil' | 'dor' | null>(null);
 
-  // Confirm exit dialog
+  // Confirmação de encerramento
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
 
   // Completed records tracking (restores from backup if available)
@@ -178,10 +197,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       return initialBackup.completedRecords;
     }
     return routine.exercises.map(re => {
-      const ex = getExerciseById(re.exerciseId) || EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+      const ex = resolveExercise(re.exerciseId);
       return {
         exerciseId: re.exerciseId,
         exerciseName: ex ? ex.name : re.exerciseId,
+        perSide: getPersonalExercise(re.exerciseId)?.perSide === true,
+        isWarmup: re.isWarmup === true,
         completed: false,
         sets: Array.from({ length: re.sets }, (_, i) => ({
           setNumber: i + 1,
@@ -194,49 +215,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   });
 
   const currentRoutineExercise = activeRoutine.exercises[exerciseIndex];
-  const currentExerciseData = getExerciseById(currentRoutineExercise.exerciseId) || EXERCISES_DATABASE.find(e => e.id === currentRoutineExercise.exerciseId);
-  const activeExecutionType = overrideExecutionType || (currentExerciseData?.type === 'isometric' ? 'isometric' : 'reps');
+  const warmupBlockItems = activeRoutine.exercises.filter(item => item.isWarmup);
+  const warmupBlockPhoto = warmupBlockItems.length > 0
+    ? personalExercisePhoto(getPersonalExercise(warmupBlockItems[0].exerciseId) ?? { id: '', name: '', description: '' })
+    : undefined;
+  const currentExerciseData = resolveExercise(currentRoutineExercise.exerciseId);
+  const activeExecutionType = overrideExecutionType || ((currentRoutineExercise.targetHoldSeconds ?? 0) > 0 || currentExerciseData?.type === 'isometric' ? 'isometric' : 'reps');
   const isIsometric = activeExecutionType === 'isometric';
-
-  // Dynamic on-the-fly exercise adaptation
-  const handleSwapCurrentExercise = (newEx: Exercise) => {
-    soundManager.triggerHaptic([30]);
-    setActiveRoutine(prev => {
-      const nextExs = [...prev.exercises];
-      nextExs[exerciseIndex] = {
-        ...nextExs[exerciseIndex],
-        exerciseId: newEx.id,
-        notes: `Adaptado durante treino: ${newEx.name}`,
-        targetReps: newEx.defaultReps || nextExs[exerciseIndex].targetReps,
-        targetHoldSeconds: newEx.defaultHoldSeconds || nextExs[exerciseIndex].targetHoldSeconds,
-      };
-      return { ...prev, exercises: nextExs };
-    });
-
-    setCompletedRecords(prev => {
-      const copy = [...prev];
-      if (copy[exerciseIndex]) {
-        copy[exerciseIndex].exerciseId = newEx.id;
-        copy[exerciseIndex].exerciseName = newEx.name;
-      }
-      return copy;
-    });
-
-    if (newEx.type === 'isometric') {
-      const sec = newEx.defaultHoldSeconds || 30;
-      setIsometricSecondsLeft(sec);
-      setIsometricInitialSeconds(sec);
-      setIsometricTimerRunning(false);
-      setIsometricTargetTimestamp(null);
-    } else {
-      setCurrentReps(newEx.defaultReps || 10);
-    }
-
-    setShowAdaptationModal(false);
-    setLastSetFeedback(null);
-    setQuickNotice(`Exercício adaptado com sucesso para: ${newEx.name}`);
-    setTimeout(() => setQuickNotice(null), 4000);
-  };
 
   // RPE da série concluída fica preso ao número real da série (não à próxima).
   const recordSetFeedback = (feedback: 'facil' | 'ideal' | 'dificil' | 'dor', rpe: number | null) => {
@@ -302,7 +287,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     recordCurrentSet(currentReps, undefined, currentWeightKg);
 
     // D11: Registro de Recorde Pessoal (PR) de Repetições (apenas treino principal)
-    const isMainPhase = !currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento');
+    const isMainPhase = !currentRoutineExercise.isWarmup && (!currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento'));
     if (isMainPhase && currentReps > 0 && currentExerciseData) {
       const { isNewPR, record } = checkAndRecordPR(
         currentExerciseData.id,
@@ -313,7 +298,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       if (isNewPR) {
         soundManager.playSuccessChime();
         setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
-        setQuickNotice(`🔥 NOVO RECORDE PESSOAL: ${record.value} reps em ${currentExerciseData.name}!`);
+        setQuickNotice(` Recorde pessoal: ${record.value} reps em ${currentExerciseData.name}!`);
         setTimeout(() => setQuickNotice(null), 5000);
       }
     }
@@ -326,13 +311,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       const targetReps = currentRoutineExercise.targetReps || currentExerciseData.defaultReps || 10;
       if (currentReps >= targetReps) {
         const nextProgId = currentExerciseData.progressoes[0];
-        const nextProgEx = getExerciseById(nextProgId);
+        const nextProgEx = resolveExercise(nextProgId);
         if (nextProgEx) {
           setUnlockedProgressions(prev => {
             if (prev.some(p => p.to === nextProgId)) return prev;
             return [...prev, { from: currentExerciseData.name, to: nextProgId, toName: nextProgEx.name }];
           });
-          setQuickNotice(`🎉 Meta atingida em ${currentExerciseData.name}! Próxima progressão sugerida: ${nextProgEx.name}`);
+          setQuickNotice(` Meta atingida em ${currentExerciseData.name}! Próxima progressão sugerida: ${nextProgEx.name}`);
           setTimeout(() => setQuickNotice(null), 5000);
         }
       }
@@ -344,7 +329,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       return;
     }
 
-    const restTime = currentRoutineExercise.restSeconds || 60;
+    const restTime = currentRoutineExercise.restSeconds ?? 60;
     setLastSetFeedback(null);
     restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
@@ -355,7 +340,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
-      : (activeRoutine.exercises[exerciseIndex + 1] ? (getExerciseById(activeRoutine.exercises[exerciseIndex + 1].exerciseId)?.name || 'próximo exercício') : undefined);
+      : (activeRoutine.exercises[exerciseIndex + 1] ? (resolveExercise(activeRoutine.exercises[exerciseIndex + 1].exerciseId)?.name || 'próximo exercício') : undefined);
     speechVoice.speakRestStart(restTime, nextExercise);
   };
 
@@ -369,7 +354,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     recordCurrentSet(undefined, completedSec, currentWeightKg);
 
     // D3 & D11: Registro de Recorde Pessoal (PR) de Isometria (apenas treino principal)
-    const isMainPhase = !currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento');
+    const isMainPhase = !currentRoutineExercise.isWarmup && (!currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento'));
     if (isMainPhase && currentExerciseData && completedSec > 0) {
       const { isNewPR, record } = checkAndRecordPR(
         currentExerciseData.id,
@@ -380,7 +365,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       if (isNewPR) {
         soundManager.playSuccessChime();
         setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
-        setQuickNotice(`🔥 NOVO RECORDE DE ISOMETRIA: ${record.value}s em ${currentExerciseData.name}!`);
+        setQuickNotice(` Recorde de isometria: ${record.value}s em ${currentExerciseData.name}!`);
         setTimeout(() => setQuickNotice(null), 5000);
       }
     }
@@ -393,13 +378,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       const targetSec = currentRoutineExercise.targetHoldSeconds || currentExerciseData.defaultHoldSeconds || 20;
       if (completedSec >= targetSec) {
         const nextProgId = currentExerciseData.progressoes[0];
-        const nextProgEx = getExerciseById(nextProgId);
+        const nextProgEx = resolveExercise(nextProgId);
         if (nextProgEx) {
           setUnlockedProgressions(prev => {
             if (prev.some(p => p.to === nextProgId)) return prev;
             return [...prev, { from: currentExerciseData.name, to: nextProgId, toName: nextProgEx.name }];
           });
-          setQuickNotice(`🎉 Meta atingida em ${currentExerciseData.name}! Próxima progressão: ${nextProgEx.name}`);
+          setQuickNotice(` Meta atingida em ${currentExerciseData.name}! Próxima progressão: ${nextProgEx.name}`);
           setTimeout(() => setQuickNotice(null), 5000);
         }
       }
@@ -411,7 +396,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       return;
     }
 
-    const restTime = currentRoutineExercise.restSeconds || 60;
+    const restTime = currentRoutineExercise.restSeconds ?? 60;
     setLastSetFeedback(null);
     restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
@@ -422,7 +407,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     soundManager.playCountdownBeep();
     const nextExercise = (setIndex < currentRoutineExercise.sets - 1)
       ? currentExerciseData?.name
-      : (activeRoutine.exercises[exerciseIndex + 1] ? (getExerciseById(activeRoutine.exercises[exerciseIndex + 1].exerciseId)?.name || 'próximo exercício') : undefined);
+      : (activeRoutine.exercises[exerciseIndex + 1] ? (resolveExercise(activeRoutine.exercises[exerciseIndex + 1].exerciseId)?.name || 'próximo exercício') : undefined);
     speechVoice.speakRestStart(restTime, nextExercise);
   };
 
@@ -825,7 +810,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     if (!currentExerciseData) return;
     if (currentExerciseData.fase === 'aquecimento') {
       const firstWorkoutIdx = activeRoutine.exercises.findIndex(re => {
-        const ex = getExerciseById(re.exerciseId) || EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+        const ex = resolveExercise(re.exerciseId);
         return ex && ex.fase === 'treino';
       });
       if (firstWorkoutIdx > -1) {
@@ -850,8 +835,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     let totalIsoSecDone = 0;
 
     completedRecords.forEach(ex => {
-      const exData = getExerciseById(ex.exerciseId) || EXERCISES_DATABASE.find(e => e.id === ex.exerciseId);
-      const isWarmupOrStretch = exData?.fase === 'aquecimento' || exData?.fase === 'alongamento';
+      const exData = resolveExercise(ex.exerciseId);
+      const isWarmupOrStretch = ex.isWarmup === true || exData?.fase === 'aquecimento' || exData?.fase === 'alongamento';
       ex.sets.forEach(s => {
         if (s.completed) {
           // Aquecimento e alongamento não contam no volume de séries ou repetições de sobrecarga
@@ -868,14 +853,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     const musclesWorked = Array.from(
       new Set(
         activeRoutine.exercises.flatMap(re => {
-          const ex = getExerciseById(re.exerciseId) || EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+          const ex = resolveExercise(re.exerciseId);
           return ex ? [...ex.primaryMuscles, ...ex.secondaryMuscles] : [];
         })
       )
     ) as MuscleGroup[];
 
     const progressionSummary = unlockedProgressions.length > 0
-      ? `🏆 Progressões recomendadas com base nas metas atingidas hoje: ${unlockedProgressions.map(p => `${p.from} ➔ ${p.toName}`).join(' | ')}`
+      ? ` Progressões recomendadas com base nas metas atingidas hoje: ${unlockedProgressions.map(p => `${p.from}  ${p.toName}`).join(' | ')}`
       : undefined;
 
     const session: WorkoutSession = {
@@ -885,7 +870,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       startTime: sessionStartTime,
       endTime: new Date().toISOString(),
       durationSeconds: totalElapsedSeconds,
-      exercises: completedRecords,
+      exercises: completedRecords.filter(record => record.isWarmup !== true),
       totalSetsCompleted: totalSetsDone || 1,
       totalRepsCompleted: totalRepsDone,
       totalIsometricSeconds: totalIsoSecDone,
@@ -925,7 +910,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const nextIsSameExercise = setIndex < currentRoutineExercise.sets - 1;
   const nextExerciseData = nextIsSameExercise
     ? currentExerciseData
-    : EXERCISES_DATABASE.find(e => e.id === routine.exercises[exerciseIndex + 1]?.exerciseId);
+    : resolveExercise(routine.exercises[exerciseIndex + 1]?.exerciseId ?? '');
 
   const isFirstSetOfFirstExercise = exerciseIndex === 0 && setIndex === 0;
   const isLastSetOfLastExercise =
@@ -1335,19 +1320,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
                     Exercício {exerciseIndex + 1} de {routine.exercises.length}
                   </span>
-                  {currentExerciseData?.fase && (
-                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 ${
-                      currentExerciseData.fase === 'aquecimento'
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                        : currentExerciseData.fase === 'alongamento'
-                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    }`}>
-                      {currentExerciseData.fase === 'aquecimento' ? '🔥 Aquecimento' :
-                       currentExerciseData.fase === 'alongamento' ? '🧘 Alongamento' :
-                       '🎯 Treino Principal'}
-                    </span>
-                  )}
+                  {(() => {
+                    const isWarmupPhase = currentRoutineExercise.isWarmup === true || currentExerciseData?.fase === 'aquecimento';
+                    const phaseLabel = isWarmupPhase ? 'Aquecimento' : currentExerciseData?.fase === 'alongamento' ? 'Alongamento' : 'Treino Principal';
+                    const phaseClass = isWarmupPhase ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : currentExerciseData?.fase === 'alongamento' ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                    return (
+                      <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider ${phaseClass}`}>
+                        {phaseLabel}
+                      </span>
+                    );
+                  })()}
                   <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/[0.06] text-slate-300 border border-white/[0.08]">
                     {currentExerciseData?.difficulty}
                   </span>
@@ -1357,7 +1339,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                       onClick={handleSkipBlock}
                       className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 border border-amber-500/30 transition active:scale-95"
                     >
-                      Pular Aquecimento ➔
+                      Pular Aquecimento 
                     </button>
                   )}
                   {currentExerciseData?.fase === 'alongamento' && (
@@ -1366,7 +1348,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                       onClick={handleSkipBlock}
                       className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30 transition active:scale-95"
                     >
-                      Finalizar Treino ➔
+                      Finalizar Treino 
                     </button>
                   )}
                 </div>
@@ -1377,12 +1359,30 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span>Série {setIndex + 1}/{currentRoutineExercise.sets}</span>
                   <span aria-hidden="true">•</span>
                   <span>{isIsometric ? `${currentRoutineExercise.targetHoldSeconds || 30}s` : `${currentRoutineExercise.targetReps || currentExerciseData?.defaultReps || 10} reps`}</span>
+                  {getPersonalExercise(currentRoutineExercise.exerciseId)?.perSide && (
+                    <span className="text-amber-300/90">· cada lado</span>
+                  )}
                   <span aria-hidden="true">•</span>
-                  <span>Descanso {currentRoutineExercise.restSeconds || 60}s</span>
+                  <span>Descanso {currentRoutineExercise.restSeconds ?? 60}s</span>
                 </div>
+                {currentRoutineExercise.isWarmup && warmupBlockItems.length > 0 && (
+                  <div data-warmup-block className="mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2">
+                    <p className="cf-display text-[11px] font-bold uppercase tracking-wide text-[var(--cf-muted)]">Aquecimento</p>
+                    <div className="flex items-start gap-2 mt-1">
+                      {warmupBlockPhoto && <img src={warmupBlockPhoto.src} alt={warmupBlockPhoto.alt} width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="w-20 rounded-[8px] aspect-[4/3] object-cover shrink-0" />}
+                      <ul className="space-y-0.5 list-none p-0 m-0 min-w-0">
+                        {warmupBlockItems.map(item => (
+                          <li key={item.exerciseId} className="text-[12px] text-[var(--cf-text)] break-words">
+                            {getPersonalExercise(item.exerciseId)?.name ?? item.exerciseId} · {item.sets} x {item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
                 {currentRoutineExercise.notes && (
                   <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium whitespace-normal break-words">
-                    💡 {currentRoutineExercise.notes}
+                     {currentRoutineExercise.notes}
                   </p>
                 )}
                 {currentExerciseData?.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
@@ -1393,27 +1393,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 )}
               </div>
 
-              {/* View Posture Guide, Quick Adapt & Progression Buttons */}
+              {/* View Posture Guide */}
               <div className="flex items-center gap-1.5 shrink-0">
-                {currentExerciseData && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundManager.triggerHaptic([25]);
-                      setShowProgressionDrawer(true);
-                    }}
-                    className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-11 min-w-11 border ${
-                      isOutdoorMode
-                        ? 'border-2 border-cyan-400 bg-black text-cyan-300 font-black'
-                        : 'glass-card text-cyan-300 hover:text-white hover:bg-white/[0.08] border-cyan-500/30'
-                    }`}
-                    title="Escada rápida de progressões e regressões"
-                  >
-                    <ArrowUpDown className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span className="hidden sm:inline">Progressão</span>
-                  </button>
-                )}
-
                 {currentExerciseData && (
                   <button
                     type="button"
@@ -1423,18 +1404,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   >
                     <HelpCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span className="hidden sm:inline">Postura</span>
-                  </button>
-                )}
-
-                {currentExerciseData && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAdaptationModal(true)}
-                    className="px-2.5 py-2 rounded-xl glass-card text-amber-300 hover:text-white hover:bg-white/[0.08] border border-amber-500/30 text-xs font-bold flex items-center gap-1 transition active:scale-95 min-h-11 min-w-11"
-                    title="Sentiu dor ou está pesado? Trocar versão"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span className="hidden sm:inline">Adaptar</span>
                   </button>
                 )}
               </div>
@@ -1499,7 +1468,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 title="Alternar entre contagem de repetições e sustentação isométrica em segundos"
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span>{isIsometric ? '⏱️ Isometria (Segundos)' : '🔄 Repetições'}</span>
+                <span>{isIsometric ? '⏱ Isometria (Segundos)' : ' Repetições'}</span>
               </button>
             </div>
 
@@ -1775,13 +1744,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             )}
 
             {/* Continuous Video / Biomechanical Illustration Loop (Scrolling underneath) */}
-            {currentExerciseData && (
-              <ExerciseVideoPlayer
-                exercise={currentExerciseData}
-                isPaused={isWorkoutPaused}
-                phase={phase}
-                autoLoop={true}
-              />
+            {currentExerciseData && getPersonalExercise(currentRoutineExercise.exerciseId) && (
+              currentRoutineExercise.isWarmup && warmupBlockPhoto ? (
+                <img src={warmupBlockPhoto.src} alt={warmupBlockPhoto.alt} width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="w-full rounded-[12px] object-cover aspect-[4/3]" />
+              ) : (
+                <PersonalExercisePhotoBlock
+                  exercise={getPersonalExercise(currentRoutineExercise.exerciseId)!}
+                  photo={personalExercisePhoto(getPersonalExercise(currentRoutineExercise.exerciseId)!)}
+                />
+              )
             )}
           </div>
         ) : (
@@ -2002,7 +1973,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   aria-pressed={lastSetFeedback === 'dor'}
                   onClick={() => {
                     recordSetFeedback('dor', null);
-                    setShowAdaptationModal(true);
                   }}
                   className={`min-h-11 rounded-xl text-xs font-semibold transition ${
                     lastSetFeedback === 'dor' ? 'bg-rose-500 text-white font-bold' : 'bg-white/[0.04] text-rose-300 hover:text-white'
@@ -2012,18 +1982,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 </button>
               </div>
 
-              {(lastSetFeedback === 'dificil' || lastSetFeedback === 'dor') && (
-                <div className="pt-2 border-t border-white/5 flex items-center justify-between">
+              {lastSetFeedback === 'dificil' && (
+                <div className="pt-2 border-t border-white/5">
                   <span className="text-[11px] text-amber-300 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Sentiu desconforto?
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Série difícil registrada. Ajuste as próximas séries conforme a sensação.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAdaptationModal(true)}
-                    className="text-[11px] font-bold text-cyan-400 hover:underline"
-                  >
-                    Trocar por regressão
-                  </button>
                 </div>
               )}
             </div>
@@ -2032,17 +1995,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {nextExerciseData && (
               <div className="w-full glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs border border-white/10 shadow-lg">
                 <div className="flex items-center gap-3 min-w-0">
-                  {nextExerciseData.videoThumbnail ? (
-                    <img
-                      src={nextExerciseData.videoThumbnail}
-                      alt={nextExerciseData.name}
-                      className="w-11 h-11 rounded-xl object-cover bg-black/40 border border-white/10 shrink-0 shadow-md"
+                  {getPersonalExercise(nextExerciseData.id) ? (
+                    <PersonalExercisePhotoBlock
+                      exercise={getPersonalExercise(nextExerciseData.id)!}
+                      photo={personalExercisePhoto(getPersonalExercise(nextExerciseData.id)!)}
+                      variant="thumb"
                     />
-                  ) : (
-                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/10 shrink-0 shadow-md bg-slate-900/60">
-                      <ExerciseMedia exercise={nextExerciseData} mode="card" className="w-full h-full" />
-                    </div>
-                  )}
+                  ) : null}
                   <div className="min-w-0">
                     <span className="text-emerald-400 font-extrabold block text-[10px] uppercase tracking-widest">
                       A Seguir:
@@ -2129,28 +2088,20 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               </button>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
-              <ExercisePostureVisual exercise={currentExerciseData} />
-              <MuscleMap
-                primaryMuscles={currentExerciseData.primaryMuscles}
-                secondaryMuscles={currentExerciseData.secondaryMuscles}
-                onSelectMuscle={muscle => {
-                  soundManager.triggerHaptic([20]);
-                  setInspectedMuscle(muscle);
-                }}
-                size="sm"
-              />
-              {currentExerciseData.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
-                <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-1 text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Atenção & Proteção Articular
-                  </span>
-                  <ul className="list-disc list-inside text-[11px] text-rose-200/90 space-y-1">
-                    {currentExerciseData.safetyCautions.map((caution, i) => (
-                      <li key={i}>{caution}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {currentRoutineExercise.isWarmup && warmupBlockPhoto ? (
+                <>
+                  <img src={warmupBlockPhoto.src} alt={warmupBlockPhoto.alt} width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="w-full rounded-[12px] object-cover aspect-[4/3]" />
+                  <p className="text-[13px] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
+                </>
+              ) : getPersonalExercise(currentRoutineExercise.exerciseId) ? (
+                <>
+                  <PersonalExercisePhotoBlock
+                    exercise={getPersonalExercise(currentRoutineExercise.exerciseId)!}
+                    photo={personalExercisePhoto(getPersonalExercise(currentRoutineExercise.exerciseId)!)}
+                  />
+                  <p className="text-[13px] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
+                </>
+              ) : null}
             </div>
             <div className="p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] border-t border-white/10 flex justify-end shrink-0">
               <button
@@ -2164,207 +2115,28 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         </div>
       )}
 
-      {/* Slide-over In-Workout Adaptation & Regression Drawer */}
-      {showAdaptationModal && currentExerciseData && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setShowAdaptationModal(false)}
-        >
-          <div
-            className="w-full max-w-lg max-h-[min(85dvh,calc(100dvh-2rem))] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="p-4 border-b border-white/10 flex items-center justify-between shrink-0">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                  Ajuste sem Interromper a Sessão
-                </span>
-                <h3 className="font-black text-sm text-slate-100">
-                  Trocar: {currentExerciseData.name}
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowAdaptationModal(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
-              {/* Regressões Diretas */}
-              {currentExerciseData.regressoes && currentExerciseData.regressoes.length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-                    Regressão Direta (Carga Mais Leve):
-                  </span>
-                  {currentExerciseData.regressoes.map(regId => {
-                    const target = getExerciseById(regId);
-                    if (!target) return null;
-                    return (
-                      <div key={regId} className="glass-card p-3 rounded-2xl border border-white/10 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-bold text-slate-100">{target.name}</div>
-                          <div className="text-[10px] text-slate-400">{target.difficulty} • {target.category}</div>
-                        </div>
-                        <button
-                          onClick={() => handleSwapCurrentExercise(target)}
-                          className="px-3.5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs shadow-md active:scale-95"
-                        >
-                          Trocar Agora
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Adaptações por Articulação */}
-              {currentExerciseData.adaptacoes && Object.keys(currentExerciseData.adaptacoes).length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-                    Adaptações por Desconforto Articular:
-                  </span>
-                  {Object.entries(currentExerciseData.adaptacoes).map(([joint, altIds]) => (
-                    <div key={joint} className="glass-card p-3 rounded-2xl border border-white/5 space-y-1.5">
-                      <span className="text-[11px] font-bold text-amber-300 capitalize">
-                        Para alívio no {joint}:
-                      </span>
-                      <div className="space-y-1 pl-2">
-                        {altIds?.map(altId => {
-                          const target = getExerciseById(altId);
-                          if (!target) return null;
-                          return (
-                            <div key={altId} className="flex items-center justify-between gap-2">
-                              <span className="text-xs text-slate-200">{target.name}</span>
-                              <button
-                                onClick={() => handleSwapCurrentExercise(target)}
-                                className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] active:scale-95"
-                              >
-                                Usar esta versão
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="p-3 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] border-t border-white/10 flex justify-end shrink-0">
-              <button
-                onClick={() => setShowAdaptationModal(false)}
-                className="px-5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white"
-              >
-                Manter Exercício Atual
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Slide-over Quick Progression & Regression Ladder Drawer */}
-      {showProgressionDrawer && currentExerciseData && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setShowProgressionDrawer(false)}
-        >
-          <div
-            className="w-full max-w-lg max-h-[min(90dvh,calc(100dvh-2rem))] bg-slate-900 border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="p-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-slate-950/60">
-              <div className="flex items-center gap-2">
-                <ArrowUpDown className="w-5 h-5 text-cyan-400" />
-                <div>
-                  <h3 className="font-black text-sm text-slate-100">
-                    Escada de Progressões: {currentExerciseData.name}
-                  </h3>
-                  <span className="text-[10px] text-slate-400">
-                    Orientações de alavanca para facilitar ou intensificar
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowProgressionDrawer(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white"
-                aria-label="Fechar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4">
-              <QuickProgressionReference
-                exercise={currentExerciseData}
-                onSelectExercise={ex => {
-                  handleSwapCurrentExercise(ex);
-                  setShowProgressionDrawer(false);
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Exit Confirmation Dialog */}
-      {showExitConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
-          onClick={() => setShowExitConfirm(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="exit-workout-title"
-            className="w-full max-w-sm glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4"
-            onClick={e => e.stopPropagation()}
-          >
-            <h3 id="exit-workout-title" className="text-lg font-black text-slate-100 tracking-tight">Sair do Treino em Andamento?</h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              Você pode finalizar e salvar todo o progresso realizado até agora ou descartar esta sessão.
-            </p>
-            <div className="flex flex-col gap-2.5 pt-2">
-              <button
-                onClick={() => {
-                  setShowExitConfirm(false);
-                  handleTriggerFinish();
-                }}
-                className="w-full min-h-11 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs transition active:scale-98 glow-emerald"
-              >
-                Concluir e Salvar no Histórico
-              </button>
-              <button
-                onClick={() => {
-                  setShowExitConfirm(false);
-                  clearActiveWorkoutBackup();
-                  onExitWorkout();
-                }}
-                className="w-full min-h-11 py-2.5 rounded-2xl bg-rose-500/10 text-rose-300 border border-rose-500/25 text-xs font-bold hover:bg-rose-500/20 transition active:scale-98"
-              >
-                Descartar Sessão e Sair
-              </button>
-              <button
-                onClick={() => setShowExitConfirm(false)}
-                className="w-full min-h-11 py-2 rounded-2xl text-slate-400 hover:text-white text-xs font-bold"
-              >
-                Continuar Treinando
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Inspetor Anatômico Muscular no Treino */}
-      <MuscleInspectorModal
-        muscle={inspectedMuscle}
-        exercise={currentExerciseData}
-        onSelectMuscle={setInspectedMuscle}
-        onClose={() => setInspectedMuscle(null)}
-      />
+
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowExitConfirm(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="exit-title" className="w-full max-w-sm rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4" onClick={e => e.stopPropagation()}>
+            <h2 id="exit-title" className="cf-display text-[16px] font-bold text-[var(--cf-text)]">Finalizar treino?</h2>
+            <p className="text-[13px] text-[var(--cf-muted)] mt-1">O que já foi feito fica no resumo antes de salvar.</p>
+            <div className="mt-4 flex flex-col gap-2">
+              <button type="button" onClick={() => { setShowExitConfirm(false); handleTriggerFinish(); }} className="min-h-11 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-bg)] font-bold text-[13px]">
+                Concluir e Salvar
+              </button>
+              <button type="button" onClick={() => setShowExitConfirm(false)} className="min-h-11 rounded-xl border border-[var(--cf-border)] text-[var(--cf-text)] font-semibold text-[13px]">
+                Continuar treino
+              </button>
+              <button type="button" onClick={() => { setShowExitConfirm(false); onExitWorkout(); }} className="min-h-11 rounded-xl text-[var(--cf-muted)] text-[13px]">
+                Sair sem salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

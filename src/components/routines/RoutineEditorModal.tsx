@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import type { Routine, RoutineExercise, ExerciseCategory, ExerciseDifficulty } from '../../types';
-import { EXERCISES_DATABASE } from '../../data/exercisesData';
+import { useEffect, useState } from 'react';
+import type { Routine, RoutineExercise } from '../../types';
+import { getVisiblePersonalExercises, hasRealPersonalExercises, PERSONAL_MUSCLE_LABELS } from '../../data/personalExercises';
+import { validatePersonalRoutine } from '../../utils/personalPlan';
 import { soundManager } from '../../utils/audio';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface RoutineEditorModalProps {
@@ -12,461 +13,240 @@ interface RoutineEditorModalProps {
   onSave: (routine: Routine) => void;
 }
 
-export const RoutineEditorModal = ({
-  routineToEdit,
-  isOpen,
-  onClose,
-  onSave,
-}: RoutineEditorModalProps) => {
+export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: RoutineEditorModalProps) => {
   useBodyScrollLock(isOpen, onClose);
 
   const [title, setTitle] = useState(routineToEdit?.title || '');
   const [description, setDescription] = useState(routineToEdit?.description || '');
-  const [category, setCategory] = useState<ExerciseCategory>(routineToEdit?.category || 'Push');
-  const [difficulty, setDifficulty] = useState<ExerciseDifficulty>(routineToEdit?.difficulty || 'Intermediário');
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number>(routineToEdit?.estimatedMinutes || 30);
-  const [exercises, setExercises] = useState<RoutineExercise[]>(
-    routineToEdit?.exercises || [
-      { exerciseId: 'pushup', sets: 3, targetReps: 12, restSeconds: 60, notes: '' },
-    ]
-  );
-  const [showAddDrawer, setShowAddDrawer] = useState(false);
-  const [pickerPhaseFilter, setPickerPhaseFilter] = useState<'todos' | 'aquecimento' | 'treino' | 'alongamento'>('todos');
+  const [exercises, setExercises] = useState<RoutineExercise[]>(routineToEdit?.exercises || []);
+  const [showAdd, setShowAdd] = useState(false);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('todos');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setTitle(routineToEdit?.title || '');
+    setDescription(routineToEdit?.description || '');
+    setExercises(routineToEdit?.exercises || []);
+    setErrors([]);
+    setSaved(false);
+    setShowAdd(false);
+    setQuery('');
+  }, [isOpen, routineToEdit]);
 
   if (!isOpen) return null;
 
-  const handleAddExercise = (exerciseId: string) => {
-    const exData = EXERCISES_DATABASE.find(e => e.id === exerciseId);
-    if (!exData) return;
+  const base = getVisiblePersonalExercises();
+  const groups = Array.from(new Set(base.map(item => item.muscleGroup).filter(Boolean))) as string[];
+  const filtered = base.filter(item => {
+    const matchesQuery = item.name.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesGroup = group === 'todos' || item.muscleGroup === group;
+    return matchesQuery && matchesGroup;
+  });
 
-    const newExercise: RoutineExercise = {
+  const update = (index: number, patch: Partial<RoutineExercise>) => {
+    setExercises(current => current.map((item, i) => i === index ? { ...item, ...patch } : item));
+    setSaved(false);
+  };
+
+  const add = (exerciseId: string) => {
+    const exercise = base.find(item => item.id === exerciseId);
+    if (exercises.some(item => item.exerciseId === exerciseId)) {
+      setErrors(['Este exercício já está na rotina.']);
+      return;
+    }
+    setExercises(current => [...current, {
       exerciseId,
-      sets: exData.defaultSets || 3,
-      targetReps: exData.type === 'reps' ? exData.defaultReps || 10 : undefined,
-      targetHoldSeconds: exData.type === 'isometric' ? exData.defaultHoldSeconds || 30 : undefined,
-      restSeconds: exData.defaultRestSeconds || 60,
-      notes: '',
-    };
-
-    // Sugerir o bloco correto pela fase do exercício: Aquecimento -> Treino -> Alongamento
-    let insertIndex = exercises.length;
-    if (exData.fase === 'aquecimento') {
-      let lastWarmupIdx = -1;
-      exercises.forEach((item, idx) => {
-        const itemEx = EXERCISES_DATABASE.find(e => e.id === item.exerciseId);
-        if (itemEx?.fase === 'aquecimento') lastWarmupIdx = idx;
-      });
-      insertIndex = lastWarmupIdx + 1;
-    } else if (exData.fase === 'treino') {
-      const firstStretchIdx = exercises.findIndex(item => {
-        const itemEx = EXERCISES_DATABASE.find(e => e.id === item.exerciseId);
-        return itemEx?.fase === 'alongamento';
-      });
-      if (firstStretchIdx > -1) {
-        insertIndex = firstStretchIdx;
-      }
-    }
-
-    const updated = [...exercises];
-    updated.splice(insertIndex, 0, newExercise);
-    setExercises(updated);
-    setShowAddDrawer(false);
+      sets: 3,
+      ...(exercise?.measurement === 'seconds'
+        ? { targetHoldSeconds: 30 }
+        : { targetReps: 10 }),
+      restSeconds: 60,
+    }]);
+    setErrors([]);
+    setShowAdd(false);
   };
 
-  const handleRemoveExercise = (index: number) => {
-    setExercises(exercises.filter((_, i) => i !== index));
-  };
-
-  const handleMoveExercise = (index: number, direction: 'up' | 'down') => {
-    const targetIdx = direction === 'up' ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= exercises.length) return;
-
-    const updated = [...exercises];
-    const [moved] = updated.splice(index, 1);
-    updated.splice(targetIdx, 0, moved);
-    setExercises(updated);
-  };
-
-  const handleUpdateExercise = (index: number, patch: Partial<RoutineExercise>) => {
-    const updated = [...exercises];
-    updated[index] = { ...updated[index], ...patch };
-    setExercises(updated);
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      alert('Por favor, informe o título da rotina.');
+  const save = (event: React.FormEvent) => {
+    event.preventDefault();
+    const validation = validatePersonalRoutine(title, exercises);
+    if (!validation.valid) {
+      setErrors(validation.errors);
       return;
     }
-    if (exercises.length === 0) {
-      alert('Adicione pelo menos um exercício na rotina.');
-      return;
-    }
-
     const savedRoutine: Routine = {
       id: routineToEdit?.id || `custom-${Date.now()}`,
       title: title.trim(),
       description: description.trim(),
-      category,
-      difficulty,
-      estimatedMinutes: Number(estimatedMinutes) || 30,
+      category: routineToEdit?.category || 'Full Body',
+      difficulty: routineToEdit?.difficulty || 'Intermediário',
+      estimatedMinutes: 30,
       exercises,
       isCustom: true,
       createdAt: routineToEdit?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
     soundManager.triggerHaptic([40]);
     onSave(savedRoutine);
+    setSaved(true);
+    setErrors([]);
     onClose();
   };
 
   return (
-    <div
-      className="view-4telas fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85" onClick={onClose}>
       <div
-        className="w-full max-w-2xl max-h-[min(94dvh,calc(100dvh-1.5rem))] sm:max-h-[90dvh] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
-        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={routineToEdit ? 'Editar rotina' : 'Criar rotina'}
+        className="w-full max-w-[560px] max-h-[94dvh] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] flex flex-col overflow-hidden"
+        onClick={event => event.stopPropagation()}
       >
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
-          <h2 className="text-lg font-black text-slate-100 flex items-center gap-2.5 tracking-tight">
-            <Dumbbell className="w-5 h-5 text-emerald-400" />
-            {routineToEdit ? 'Editar Rotina' : 'Criar Nova Rotina'}
+        <div className="p-4 border-b border-[var(--cf-border)] flex items-center justify-between">
+          <h2 className="cf-display text-[18px] font-bold flex items-center gap-2">
+            <Dumbbell className="w-5 h-5 text-[var(--cf-accent)]" aria-hidden="true" />
+            {routineToEdit ? 'Editar rotina' : 'Nova rotina'}
           </h2>
-          <button
-            onClick={onClose}
-            className="tap-icon p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
-          >
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} aria-label="Fechar editor" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSave} className="flex-1 min-h-0 flex flex-col">
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
-          {/* Title & Description */}
-          <div className="space-y-3.5">
+        <form onSubmit={save} className="flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                Nome da Rotina *
-              </label>
+              <label htmlFor="routine-name" className="block text-[12px] font-bold uppercase tracking-wide text-[var(--cf-muted)] mb-1">Nome da rotina</label>
               <input
-                type="text"
-                required
+                id="routine-name"
                 value={title}
-                onChange={e => setTitle(e.target.value)}
-                placeholder="Ex: Treino de Peito & Ombros Calistênico"
-                className="w-full px-4 py-3 rounded-2xl glass-card border border-white/10 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 shadow-md font-medium"
+                onChange={event => { setTitle(event.target.value); setSaved(false); }}
+                maxLength={40}
+                className="w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                Descrição ou Objetivo
-              </label>
+              <label htmlFor="routine-description" className="block text-[12px] font-bold uppercase tracking-wide text-[var(--cf-muted)] mb-1">Descrição (opcional)</label>
               <textarea
-                rows={2}
+                id="routine-description"
                 value={description}
-                onChange={e => setDescription(e.target.value)}
-                placeholder="Objetivo principal, orientações de intensidade ou aquecimento..."
-                className="w-full px-4 py-2.5 rounded-2xl glass-card border border-white/10 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 shadow-md font-medium"
+                onChange={event => setDescription(event.target.value)}
+                rows={2}
+                className="w-full rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-[14px] text-[var(--cf-text)]"
               />
             </div>
-          </div>
 
-          {/* Category, Difficulty & Estimated Time Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                Categoria
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value as ExerciseCategory)}
-                className="w-full px-3.5 py-2.5 rounded-2xl glass-card border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-emerald-500 font-semibold"
-              >
-                <option value="Push">Push (Empurrar)</option>
-                <option value="Pull">Pull (Puxar)</option>
-                <option value="Legs">Legs (Pernas)</option>
-                <option value="Core">Core (Abdômen)</option>
-                <option value="Skill">Skill (Habilidades)</option>
-                <option value="Full Body">Full Body (Total)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                Dificuldade
-              </label>
-              <select
-                value={difficulty}
-                onChange={e => setDifficulty(e.target.value as ExerciseDifficulty)}
-                className="w-full px-3.5 py-2.5 rounded-2xl glass-card border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-emerald-500 font-semibold"
-              >
-                <option value="Iniciante">Iniciante</option>
-                <option value="Intermediário">Intermediário</option>
-                <option value="Avançado">Avançado</option>
-                <option value="Elite">Elite</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                Duração (min)
-              </label>
-              <input
-                type="number"
-                min="5"
-                max="180"
-                value={estimatedMinutes}
-                onChange={e => setEstimatedMinutes(Math.max(5, parseInt(e.target.value) || 30))}
-                className="w-full px-3.5 py-2.5 rounded-2xl glass-card border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-emerald-500 font-mono font-bold"
-              />
-            </div>
-          </div>
-
-          {/* Exercises List Editor */}
-          <div className="space-y-3.5 pt-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Exercícios da Rotina ({exercises.length})
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowAddDrawer(true)}
-                className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-500/25 transition active:scale-95 glow-emerald"
-              >
-                <Plus className="w-3.5 h-3.5" /> Adicionar Exercício
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[13px] font-semibold text-[var(--cf-text)]">Exercícios ({exercises.length})</p>
+              <button type="button" onClick={() => setShowAdd(true)} className="min-h-11 px-3 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)] flex items-center gap-1.5">
+                <Plus className="w-4 h-4" aria-hidden="true" /> Adicionar
               </button>
             </div>
 
-            {/* List of configured exercises */}
-            <div className="space-y-3">
-              {exercises.map((re, index) => {
-                const exData = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-                const isIsometric = exData?.type === 'isometric';
+            {exercises.length === 0 && (
+              <p className="text-[13px] text-[var(--cf-muted)]">Nenhum exercício ainda. Adicione da base do diretor.</p>
+            )}
 
+            <div className="space-y-2">
+              {exercises.map((item, index) => {
+                const exercise = base.find(entry => entry.id === item.exerciseId);
+                const isTimed = Boolean(item.targetHoldSeconds);
                 return (
-                  <div
-                    key={index}
-                    className="p-4 glass-card rounded-2xl border border-white/5 space-y-3 shadow-md"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-xl bg-white/[0.08] text-slate-300 font-black text-xs flex items-center justify-center font-mono">
-                          {index + 1}
-                        </span>
-                        <span className="font-bold text-sm text-slate-100">
-                          {exData ? exData.name : re.exerciseId}
-                        </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 font-medium">
-                          {isIsometric ? 'Isometria' : 'Repetições'}
-                        </span>
-                      </div>
-
-                      {/* Move & Remove Controls */}
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => handleMoveExercise(index, 'up')}
-                          className="tap-icon p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-                          title="Subir"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === exercises.length - 1}
-                          onClick={() => handleMoveExercise(index, 'down')}
-                          className="tap-icon p-1.5 rounded-lg text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-                          title="Descer"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveExercise(index)}
-                          className="tap-icon p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 ml-1 transition"
-                          title="Remover"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                  <div key={item.exerciseId} className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[14px] font-semibold text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</p>
+                      <div className="flex items-center">
+                        <button type="button" onClick={() => { const next = [...exercises]; if (index > 0) { [next[index - 1], next[index]] = [next[index], next[index - 1]]; setExercises(next); } }} disabled={index === 0} aria-label="Subir" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => { const next = [...exercises]; if (index < next.length - 1) { [next[index + 1], next[index]] = [next[index], next[index + 1]]; setExercises(next); } }} disabled={index === exercises.length - 1} aria-label="Descer" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => setExercises(current => current.filter((_, i) => i !== index))} aria-label="Remover exercício" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-accent)]"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </div>
 
-                    {/* Exercise settings grid */}
-                    <div className="grid grid-cols-3 gap-2.5 text-xs font-mono">
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Séries</label>
-                        <input
-                          type="number"
-                          min="1"
-                          max="20"
-                          value={re.sets}
-                          onChange={e => handleUpdateExercise(index, { sets: Math.max(1, parseInt(e.target.value) || 1) })}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
-                        />
-                      </div>
-
-                      {isIsometric ? (
-                        <div>
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Tempo (s)</label>
-                          <input
-                            type="number"
-                            min="5"
-                            max="300"
-                            step="5"
-                            value={re.targetHoldSeconds || 30}
-                            onChange={e => handleUpdateExercise(index, { targetHoldSeconds: Math.max(5, parseInt(e.target.value) || 5) })}
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Reps</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={re.targetReps || 10}
-                            onChange={e => handleUpdateExercise(index, { targetReps: Math.max(1, parseInt(e.target.value) || 1) })}
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
-                          />
-                        </div>
-                      )}
-
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Descanso (s)</label>
-                        <input
-                          type="number"
-                          min="10"
-                          max="300"
-                          step="5"
-                          value={re.restSeconds}
-                          onChange={e => handleUpdateExercise(index, { restSeconds: Math.max(10, parseInt(e.target.value) || 60) })}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/5 text-slate-100 text-center font-bold"
-                        />
-                      </div>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <label className="text-[12px] text-[var(--cf-muted)]">
+                        Séries
+                        <input type="number" min={1} max={20} value={item.sets} onChange={event => update(index, { sets: Math.max(1, Math.min(20, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                      </label>
+                      <label className="text-[12px] text-[var(--cf-muted)]">
+                        Descanso (s)
+                        <input type="number" min={0} max={600} value={item.restSeconds} onChange={event => update(index, { restSeconds: Math.max(0, Math.min(600, parseInt(event.target.value) || 0)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                      </label>
                     </div>
 
-                    {/* Execution notes */}
-                    <div>
-                      <input
-                        type="text"
-                        placeholder="Nota técnica (ex: cotovelos fechados, pausar 1s embaixo...)"
-                        value={re.notes || ''}
-                        onChange={e => handleUpdateExercise(index, { notes: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/5 text-slate-300 text-xs placeholder:text-slate-600 font-medium"
-                      />
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <button type="button" onClick={() => update(index, { targetReps: item.targetReps ?? 10, targetHoldSeconds: undefined })} aria-pressed={!isTimed} className={`min-h-11 rounded-[10px] border text-[13px] font-semibold ${!isTimed ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>Repetições</button>
+                      <button type="button" onClick={() => update(index, { targetHoldSeconds: item.targetHoldSeconds ?? 30, targetReps: undefined })} aria-pressed={isTimed} className={`min-h-11 rounded-[10px] border text-[13px] font-semibold ${isTimed ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>Segundos</button>
                     </div>
+
+                    {isTimed ? (
+                      <label className="text-[12px] text-[var(--cf-muted)] block mt-2">
+                        Tempo alvo (s)
+                        <input type="number" min={1} max={600} value={item.targetHoldSeconds ?? 30} onChange={event => update(index, { targetHoldSeconds: Math.max(1, Math.min(600, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                      </label>
+                    ) : (
+                      <label className="text-[12px] text-[var(--cf-muted)] block mt-2">
+                        Repetições alvo
+                        <input type="number" min={1} max={100} value={item.targetReps ?? 10} onChange={event => update(index, { targetReps: Math.max(1, Math.min(100, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                      </label>
+                    )}
                   </div>
                 );
               })}
             </div>
+
+            {errors.length > 0 && (
+              <ul className="text-[13px] text-[var(--cf-accent)] space-y-1" role="alert">
+                {errors.map(error => <li key={error}>{error}</li>)}
+              </ul>
+            )}
+            {saved && <p className="text-[13px] text-[var(--cf-accent)]" role="status">Rotina salva.</p>}
           </div>
 
-          {/* Exercise Picker Modal / Drawer */}
-          {showAddDrawer && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
-              onClick={() => setShowAddDrawer(false)}
-            >
-              <div
-                className="w-full max-w-lg max-h-[min(80dvh,calc(100dvh-3rem))] glass-panel border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col overflow-hidden"
-                onClick={e => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0">
-                  <div>
-                    <h3 className="font-black text-slate-100 text-sm">Biblioteca por Fases</h3>
-                    <p className="text-[10px] text-slate-400">O exercício será inserido no bloco correto automaticamente</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddDrawer(false)}
-                    className="p-1 rounded-full text-slate-400 hover:text-white"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Filtro de Fases dentro do Picker */}
-                <div className="flex items-center gap-1.5 pt-2 pb-1 overflow-x-auto no-scrollbar shrink-0">
-                  {(['todos', 'aquecimento', 'treino', 'alongamento'] as const).map(f => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setPickerPhaseFilter(f)}
-                      className={`px-3 py-1 rounded-xl text-[11px] font-bold capitalize transition ${
-                        pickerPhaseFilter === f
-                          ? 'bg-emerald-500 text-slate-950 font-black'
-                          : 'bg-white/5 text-slate-400 hover:text-white border border-white/5'
-                      }`}
-                    >
-                      {f === 'todos' ? 'Todos' : f}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex-1 min-h-0 overflow-y-auto space-y-2 py-3 pr-1">
-                  {EXERCISES_DATABASE.filter(ex => {
-                    if (pickerPhaseFilter === 'todos') return true;
-                    return ex.fase === pickerPhaseFilter || ex.fasesSecundarias?.includes(pickerPhaseFilter);
-                  }).map(ex => (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      onClick={() => handleAddExercise(ex.id)}
-                      className="w-full text-left p-3.5 rounded-2xl glass-card hover:bg-white/[0.08] border border-white/5 transition flex items-center justify-between active:scale-98"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-xs text-slate-200">{ex.name}</span>
-                          <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded border ${
-                            ex.fase === 'aquecimento'
-                              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                              : ex.fase === 'alongamento'
-                              ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
-                              : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                          }`}>
-                            {ex.fase === 'aquecimento' ? 'Aquec.' : ex.fase === 'alongamento' ? 'Along.' : 'Treino'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5 font-medium">
-                          {ex.category} • {ex.difficulty} • {ex.type === 'isometric' ? 'Isométrico' : 'Repetições'}
-                        </div>
-                      </div>
-                      <Plus className="w-4 h-4 text-emerald-400 shrink-0 ml-2" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          </div>
-
-          {/* Footer Save Actions com Safe Area, fora da area rolavel */}
-          <div className="px-4 sm:px-6 pt-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] border-t border-white/10 flex items-center justify-end gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-2xl glass-card text-slate-300 text-xs font-bold hover:bg-white/[0.08] transition"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black flex items-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald"
-            >
-              <Save className="w-4 h-4" /> Salvar Rotina
-            </button>
+          <div className="p-4 border-t border-[var(--cf-border)] flex justify-end gap-2 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))]">
+            <button type="button" onClick={onClose} className="min-h-11 px-4 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Cancelar</button>
+            <button type="submit" className="min-h-11 px-4 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold flex items-center gap-1.5"><Save className="w-4 h-4" aria-hidden="true" /> Salvar rotina</button>
           </div>
         </form>
+
+        {showAdd && (
+          <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4" onClick={() => setShowAdd(false)}>
+            <div role="dialog" aria-modal="true" aria-label="Escolher exercício" className="w-full max-w-[520px] max-h-[85dvh] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 flex flex-col" onClick={event => event.stopPropagation()}>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="cf-display text-[16px] font-bold">Escolher exercício</h3>
+                <button type="button" onClick={() => setShowAdd(false)} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]"><X className="w-5 h-5" /></button>
+              </div>
+              <label className="relative block">
+                <Search className="w-4 h-4 text-[var(--cf-muted)] absolute left-3 top-3.5" aria-hidden="true" />
+                <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome" aria-label="Buscar exercício" className="w-full min-h-11 pl-9 pr-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] text-[14px] text-[var(--cf-text)]" />
+              </label>
+              {groups.length > 0 && (
+                <div className="flex gap-1.5 overflow-x-auto py-2">
+                  {['todos', ...groups].map(item => (
+                    <button key={item} type="button" onClick={() => setGroup(item)} aria-pressed={group === item} className={`min-h-11 px-3 rounded-[10px] border text-[12px] font-semibold whitespace-nowrap ${group === item ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>
+                      {item === 'todos' ? 'Todos' : PERSONAL_MUSCLE_LABELS[item as keyof typeof PERSONAL_MUSCLE_LABELS] ?? item}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!hasRealPersonalExercises() && (
+                <p className="text-[12px] text-[var(--cf-muted)] mb-2">A lista real do diretor ainda não chegou. Os itens abaixo são placeholders rotulados.</p>
+              )}
+              <div className="flex-1 overflow-y-auto space-y-1">
+                {filtered.map(exercise => (
+                  <button key={exercise.id} type="button" onClick={() => add(exercise.id)} className="w-full min-h-11 text-left rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block text-[14px] text-[var(--cf-text)] break-words">{exercise.name}</span>
+                      {exercise.muscleGroup && <span className="block text-[12px] text-[var(--cf-muted)]">{PERSONAL_MUSCLE_LABELS[exercise.muscleGroup]}</span>}
+                    </span>
+                    <Plus className="w-4 h-4 text-[var(--cf-accent)] shrink-0" aria-hidden="true" />
+                  </button>
+                ))}
+                {filtered.length === 0 && <p className="text-[13px] text-[var(--cf-muted)] py-3">Nenhum exercício encontrado.</p>}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,9 @@
 ﻿import { useState, useEffect, lazy, Suspense, useRef } from 'react';
-import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup, Exercise } from './types';
+import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
 import {
   getStoredRoutines,
   saveSingleRoutine,
   deleteRoutineById,
-  resetToDefaultRoutines,
   getWorkoutHistory,
   saveWorkoutSession,
   deleteWorkoutSession,
@@ -16,7 +15,7 @@ import {
   syncHistoryFromIndexedDB,
   createAutomaticDataBackup,
 } from './utils/storage';
-import { completeProgramSession } from './utils/gamificationStorage';
+
 import { idbStorage } from './utils/indexedDb';
 import { runSchemaV3Migration } from './utils/schemaV3';
 import { createBrowserMigrationAdapter } from './utils/schemaV3Browser';
@@ -27,9 +26,10 @@ import { RoutineEditorModal } from './components/routines/RoutineEditorModal';
 import { WorkoutSummaryModal } from './components/workout/WorkoutSummaryModal';
 import { StorageHealthBanner } from './components/pwa/StorageHealthBanner';
 import { WeeklyPlannerView } from './components/planner/WeeklyPlannerView';
-import { OnboardingModal } from './components/planner/OnboardingModal';
 import { HealthDisclaimerModal } from './components/safety/HealthDisclaimerModal';
 import { SafeExecutionModal } from './components/safety/SafeExecutionModal';
+import { PersonalExercisesView } from './components/exercises/PersonalExercisesView';
+import { detachRoutineFromPlan } from './utils/personalPlan';
 import { UpdatePromptBanner } from './components/pwa/UpdatePromptBanner';
 import { StorageRobustnessBanner } from './components/pwa/StorageRobustnessBanner';
 import { BottomNav, type NavTab } from './components/layout/BottomNav';
@@ -42,7 +42,6 @@ import { pwaManager } from './utils/pwaManager';
 import { syncSeoMetadata } from './utils/seo';
 import type { MobilityRegionId } from './data/mobilityRoutinesData';
 import { GlobalSearchModal } from './components/layout/GlobalSearchModal';
-import { ProgramsModal } from './components/programs/ProgramsModal';
 import { MobilityModal } from './components/mobility/MobilityModal';
 import { IntervalTimerModal } from './components/workout/IntervalTimerModal';
 import { Search, User } from 'lucide-react';
@@ -52,9 +51,6 @@ import logoImg from './assets/img/logo.png';
 // Telas pesadas carregadas sob demanda para reduzir o JS da primeira dobra.
 const WorkoutPlayer = lazy(() =>
   import('./components/workout/WorkoutPlayer').then(m => ({ default: m.WorkoutPlayer }))
-);
-const ExerciseLibraryView = lazy(() =>
-  import('./components/exercises/ExerciseLibraryView').then(m => ({ default: m.ExerciseLibraryView }))
 );
 const HistoryView = lazy(() =>
   import('./components/history/HistoryView').then(m => ({ default: m.HistoryView }))
@@ -115,15 +111,6 @@ export function App() {
   const [history, setHistory] = useState<WorkoutSession[]>(() => getWorkoutHistory());
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan>(() => getStoredWeeklyPlan());
   const [stats, setStats] = useState<WorkoutStats>(() => calculateStats(getWorkoutHistory(), getStoredWeeklyPlan()));
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
-    try {
-      const hasProfile = localStorage.getItem('calistheflow_user_profile_v1');
-      const hasDismissed = localStorage.getItem('calistheflow_onboarding_dismissed');
-      return !hasProfile && !hasDismissed;
-    } catch {
-      return false;
-    }
-  });
 
   // Health and safety disclaimer state (first run)
   const [isDisclaimerOpen, setIsDisclaimerOpen] = useState<boolean>(() => {
@@ -206,8 +193,6 @@ export function App() {
   const [summarySession, setSummarySession] = useState<WorkoutSession | null>(null);
   const [inspectExerciseId, setInspectExerciseId] = useState<string | null>(initialRoute.exerciseId);
   const [showGlobalSearch, setShowGlobalSearch] = useState<boolean>(false);
-  const [showProgramsModal, setShowProgramsModal] = useState<boolean>(false);
-  const [initialProgramId, setInitialProgramId] = useState<string | null>(null);
   const [showMobilityModal, setShowMobilityModal] = useState<boolean>(false);
   const [mobilityTab, setMobilityTab] = useState<'mobilidade' | 'preparacao' | 'postura'>('mobilidade');
   const [mobilityRegion, setMobilityRegion] = useState<MobilityRegionId | 'todas'>('todas');
@@ -268,6 +253,11 @@ export function App() {
   const handleDeleteRoutine = (id: string) => {
     const updated = deleteRoutineById(id);
     setRoutines(updated);
+    setWeeklyPlan(current => {
+      const next = detachRoutineFromPlan(current, id);
+      saveWeeklyPlan(next);
+      return next;
+    });
   };
 
   const handleSaveRoutine = (routine: Routine) => {
@@ -275,10 +265,7 @@ export function App() {
     setRoutines(updated);
   };
 
-  const handleResetDefaults = () => {
-    const defaults = resetToDefaultRoutines();
-    setRoutines(defaults);
-  };
+  
 
   // Weekly Planner Handlers
   const handleUpdateWeeklyPlan = (updated: WeeklyPlan) => {
@@ -307,17 +294,6 @@ export function App() {
     createAutomaticDataBackup();
     setSummarySession(null);
 
-    // Se o treino finalizado pertencia a um programa ativo, marca a sessão como concluída
-    if (finalSession.routineId && finalSession.routineId.startsWith('prog-')) {
-      const parts = finalSession.routineId.replace('prog-', '').split('-');
-      if (parts.length >= 2) {
-        const programId = parts[0];
-        const sessionId = parts.slice(1).join('-');
-        completeProgramSession(programId, sessionId, finalSession.id);
-      }
-    }
-
-    // Vibrate + chime to celebrate
     setActiveTab('home');
   };
 
@@ -336,29 +312,6 @@ export function App() {
     setDetailRoutine(null);
     setInspectExerciseId(exerciseId);
     setActiveTab('exercises');
-  };
-
-  const handleStartExercise = (exercise: Exercise) => {
-    const rest = exercise.defaultRestSeconds || 60;
-    const workSeconds = exercise.type === 'isometric' ? (exercise.defaultHoldSeconds || 30) : (exercise.defaultReps || 10) * 4;
-    const routine: Routine = {
-      id: `single-${exercise.id}-${Date.now()}`,
-      title: exercise.name,
-      description: exercise.description,
-      category: exercise.category,
-      difficulty: exercise.difficulty,
-      estimatedMinutes: Math.max(3, Math.ceil((exercise.defaultSets * (workSeconds + rest)) / 60)),
-      exercises: [{
-        exerciseId: exercise.id,
-        sets: exercise.defaultSets,
-        ...(exercise.type === 'isometric' ? { targetHoldSeconds: exercise.defaultHoldSeconds } : { targetReps: exercise.defaultReps }),
-        restSeconds: rest,
-      }],
-      isCustom: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    handleStartRoutine(routine);
   };
 
   return (
@@ -475,16 +428,11 @@ export function App() {
             routines={routines}
             onStartRoutine={handleStartRoutine}
             onNavigateTo={tab => setActiveTab(tab)}
-            onOpenPrograms={() => {
-              setInitialProgramId(null);
-              setShowProgramsModal(true);
-            }}
             onOpenMobility={(region = 'todas', tab = 'mobilidade') => {
               setMobilityRegion(region);
               setMobilityTab(tab);
               setShowMobilityModal(true);
             }}
-            onOpenPhysique={() => setActiveTab('fisico')}
           />
         )}
 
@@ -492,10 +440,6 @@ export function App() {
           <TreinosHubView
             history={history}
             onOpen={tab => setActiveTab(tab)}
-            onOpenPrograms={() => {
-              setInitialProgramId(null);
-              setShowProgramsModal(true);
-            }}
           />
         )}
 
@@ -518,51 +462,28 @@ export function App() {
         {activeTab === 'routines' && (
           <RoutineListView
             routines={routines}
+            weeklyPlan={weeklyPlan}
             history={history}
             onStartRoutine={handleStartRoutine}
             onEditRoutine={handleEditRoutine}
             onDuplicateRoutine={handleDuplicateRoutine}
             onDeleteRoutine={handleDeleteRoutine}
-            onViewDetails={routine => setDetailRoutine(routine)}
             onCreateNewRoutine={handleCreateNewRoutine}
-            onResetDefaults={handleResetDefaults}
-            onOpenPrograms={() => {
-              setInitialProgramId(null);
-              setShowProgramsModal(true);
-            }}
-            onOpenMobility={() => {
-              setMobilityRegion('todas');
-              setMobilityTab('preparacao');
-              setShowMobilityModal(true);
-            }}
+            onOpenWeek={() => setActiveTab('planner')}
           />
         )}
 
         {activeTab === 'planner' && (
           <WeeklyPlannerView
             plan={weeklyPlan}
+            routines={routines}
             onUpdatePlan={handleUpdateWeeklyPlan}
-            onStartScheduledWorkout={handleStartRoutine}
-            onOpenOnboarding={() => setIsOnboardingOpen(true)}
           />
         )}
 
         {activeTab === 'exercises' && (
-          <ExerciseLibraryView
-            initialExerciseId={inspectExerciseId}
-            onActiveExerciseChange={id => setInspectExerciseId(id)}
-            onStartExercise={handleStartExercise}
-            canReturnToOrigin={Boolean(returnTabRef.current)}
-            onReturnToOrigin={() => {
-              const tab = returnTabRef.current;
-              returnTabRef.current = null;
-              if (tab) setActiveTab(tab);
-            }}
-            onOpenMobility={() => {
-              setMobilityRegion('todas');
-              setMobilityTab('mobilidade');
-              setShowMobilityModal(true);
-            }}
+          <PersonalExercisesView
+            onBackToToday={() => setActiveTab('home')}
           />
         )}
 
@@ -614,22 +535,6 @@ export function App() {
         />
       )}
 
-      {/* Onboarding Wizard Modal */}
-      {isOnboardingOpen && (
-        <OnboardingModal
-          onComplete={generated => {
-            handleUpdateWeeklyPlan(generated);
-            localStorage.setItem('calistheflow_onboarding_dismissed', 'true');
-            setIsOnboardingOpen(false);
-            setActiveTab('planner');
-          }}
-          onSkip={() => {
-            localStorage.setItem('calistheflow_onboarding_dismissed', 'true');
-            setIsOnboardingOpen(false);
-          }}
-        />
-      )}
-
       {/* Health & Safety Disclaimer Modal (First Run) */}
       <HealthDisclaimerModal
         isOpen={isDisclaimerOpen}
@@ -655,24 +560,11 @@ export function App() {
             setActiveTab('exercises');
           }}
           onSelectRoutine={routine => setDetailRoutine(routine)}
-          onSelectProgram={programId => {
-            setInitialProgramId(programId);
-            setShowProgramsModal(true);
-          }}
           onSelectMobility={() => {
             setMobilityRegion('todas');
             setMobilityTab('mobilidade');
             setShowMobilityModal(true);
           }}
-        />
-      )}
-
-      {showProgramsModal && (
-        <ProgramsModal
-          isOpen={showProgramsModal}
-          initialProgramId={initialProgramId}
-          onClose={() => setShowProgramsModal(false)}
-          onStartRoutine={handleStartRoutine}
         />
       )}
 
@@ -682,11 +574,6 @@ export function App() {
           initialTab={mobilityTab}
           initialRegion={mobilityRegion}
           onClose={() => setShowMobilityModal(false)}
-          onInspectExercise={exerciseId => {
-            returnTabRef.current = activeTab;
-            setInspectExerciseId(exerciseId);
-            setActiveTab('exercises');
-          }}
         />
       )}
 

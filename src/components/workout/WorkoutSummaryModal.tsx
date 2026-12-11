@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { WorkoutSession, MuscleGroup } from '../../types';
-import { MUSCLE_LABELS } from '../../data/exercisesData';
+import { MUSCLE_LABELS } from '../../utils/muscleLabels';
 import { Trophy, Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { saveDiaryEntry } from '../../utils/storage';
