@@ -5,10 +5,10 @@
  */
 
 const DB_NAME = 'calisteflow_db_v2';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 /** Stores criados na v3. Mantidos aqui para o upgrade e para a migração. */
-export const V3_STORES = ['meta', 'measurements', 'assessments', 'records', 'wellness'] as const;
+export const V3_STORES = ['meta', 'measurements', 'assessments', 'records', 'wellness', 'goals'] as const;
 export type V3Store = (typeof V3_STORES)[number];
 
 export interface MigrationResult {
@@ -74,6 +74,11 @@ class CalisteFlowIDB {
           if (!db.objectStoreNames.contains('wellness')) {
             const store = db.createObjectStore('wellness', { keyPath: 'id' });
             store.createIndex('date', 'date', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('goals')) {
+            const store = db.createObjectStore('goals', { keyPath: 'id' });
+            store.createIndex('status', 'status', { unique: false });
+            store.createIndex('kind', 'kind', { unique: false });
           }
         };
 

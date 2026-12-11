@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Assessment, BodyMeasurement, PersonalRecord, RecordEntry, WeeklyPlan, WorkoutSession } from '../../types';
+import type { Assessment, BodyMeasurement, Goal, PersonalRecord, RecordEntry, SkillStatus, WeeklyPlan, WellnessLog, WorkoutSession } from '../../types';
 import {
   computeConsistency,
   computeStrength,
@@ -12,14 +12,16 @@ import {
   type AttributeResult,
   type ControlSkill,
 } from '../../utils/physiqueAttributes';
-import { getAssessments, getBodyMeasurements, getRecordEntries } from '../../utils/healthStorage';
-import { getStrengthAssessments } from '../../utils/storage';
+import { getAssessments, getBodyMeasurements, getRecordEntries, getWellnessLogs, getGoals } from '../../utils/healthStorage';
+import { getStrengthAssessments, getSkillTreeProgress } from '../../utils/storage';
 import { deriveAssessmentFromStrength } from '../../utils/schemaV3';
 import { getSkillProgressMap } from '../../utils/gamificationStorage';
 import { SKILL_TREE_NODES } from '../../data/skillsData';
 import { Sheet, secondaryButtonClass } from './Sheet';
 import { AssessmentSheets } from './AssessmentSheets';
 import { MeasurementsSheet } from './MeasurementsSheet';
+import { RecoveryBlock } from './RecoveryBlock';
+import { GoalsBlock } from './GoalsBlock';
 import { WeeklyBars } from './WeeklyBars';
 import { ATTRIBUTE_META } from './attributeMeta';
 
@@ -94,13 +96,25 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan,
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
   const [records, setRecords] = useState<RecordEntry[]>([]);
+  const [wellness, setWellness] = useState<WellnessLog[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [skillProgress, setSkillProgress] = useState<Record<string, SkillStatus>>({});
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [a, m, r] = await Promise.all([getAssessments(), getBodyMeasurements(), getRecordEntries()]);
+    const [a, m, r, w, g] = await Promise.all([
+      getAssessments(),
+      getBodyMeasurements(),
+      getRecordEntries(),
+      getWellnessLogs(),
+      getGoals(),
+    ]);
     setAssessments(a);
     setMeasurements(m);
     setRecords(r);
+    setWellness(w);
+    setGoals(g);
+    setSkillProgress(getSkillTreeProgress());
     setLoading(false);
   }, []);
 
@@ -288,6 +302,18 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = ({ history, weeklyPlan,
           </button>
         </div>
       </div>
+
+      {/* 5. Recuperação */}
+      <RecoveryBlock logs={wellness} loading={loading} onChanged={reload} />
+
+      {/* 6. Objetivos */}
+      <GoalsBlock
+        goals={goals}
+        records={records}
+        assessments={allAssessments}
+        skillProgress={skillProgress}
+        onChanged={reload}
+      />
 
       <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
         Estimativa a partir dos seus registros no app. Atributo não é diagnóstico de saúde.

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   WeeklyPlan,
   WeeklyDayPlan,
@@ -12,7 +12,9 @@ import {
   validateWeeklyPlan,
   calculateWeeklyMuscleVolume,
 } from '../../utils/planValidator';
-import { convertDayPlanToRoutine } from '../../utils/storage';
+import { convertDayPlanToRoutine, getWorkoutHistory } from '../../utils/storage';
+import { getWellnessLogs } from '../../utils/healthStorage';
+import { assessOverload } from '../../utils/recoveryEngine';
 import { DayEditorModal } from './DayEditorModal';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { soundManager } from '../../utils/audio';
@@ -48,6 +50,26 @@ export const WeeklyPlannerView = ({
   const [selectedDayOfWeek, setSelectedDayOfWeek] = useState<number>(todayDayNum);
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
   const [showVolumeHeatmap, setShowVolumeHeatmap] = useState<boolean>(false);
+  const [wellnessLogs, setWellnessLogs] = useState<import('../../types').WellnessLog[]>([]);
+  const [dismissedRecovery, setDismissedRecovery] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getWellnessLogs().then(logs => { if (alive) setWellnessLogs(logs); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const weekRecovery = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return { key, log: wellnessLogs.find(item => item.date === key) ?? null };
+    });
+  }, [wellnessLogs]);
+  const recoveryOverload = useMemo(() => assessOverload(getWorkoutHistory(), wellnessLogs), [wellnessLogs]);
+  const activeDays = plan.days.filter(day => day.isActive).length;
+  const missingRecovery = weekRecovery.filter(day => !day.log).length;
   const firstDayOfWeek = getAppSettings().weekStartsOn === 'sunday' ? 0 : 1;
   const orderedPlanDays = [...plan.days].sort((a, b) =>
     (a.dayOfWeek - firstDayOfWeek + 7) % 7 - (b.dayOfWeek - firstDayOfWeek + 7) % 7
@@ -143,6 +165,47 @@ export const WeeklyPlannerView = ({
             Escolha os dias que quer treinar e qual grupo focar. O CalisteFlow monta e equilibra cada sessão para você.
           </p>
         </div>
+      </div>
+
+      {/* F5: recuperação da semana, sem alterar o plano sozinha */}
+      <div data-f5="planner-recovery" className="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-100">Recuperação da semana</h2>
+            <p className="text-[12px] text-slate-400 mt-0.5">
+              {7 - missingRecovery} registro{(7 - missingRecovery) === 1 ? '' : 's'} · {missingRecovery} sem registro
+            </p>
+          </div>
+          <span className="text-[12px] text-slate-400">{activeDays} treinos · {7 - activeDays} descansos</span>
+        </div>
+        <div className="grid grid-cols-7 gap-1 mt-2" aria-label="Últimos 7 dias de recuperação">
+          {weekRecovery.map(day => (
+            <div key={day.key} className="min-h-[44px] rounded-lg border border-white/10 flex flex-col items-center justify-center"
+              style={day.log ? { background: 'rgba(148,163,184,0.08)' } : { background: 'repeating-linear-gradient(45deg, rgba(148,163,184,0.10), rgba(148,163,184,0.10) 4px, rgba(148,163,184,0.02) 4px, rgba(148,163,184,0.02) 8px)' }}
+              title={day.log ? `${day.key}: registro presente` : `${day.key}: sem registro`}>
+              <span className="text-[11px] text-slate-400">{['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][new Date(`${day.key}T12:00:00`).getDay()]}</span>
+              <span className="text-[12px] text-slate-200">{day.log ? (day.log.sleepHours !== undefined ? `${String(day.log.sleepHours).replace('.', ',')}h` : day.log.fatigue !== undefined ? `F${day.log.fatigue}` : '•') : '—'}</span>
+            </div>
+          ))}
+        </div>
+        {recoveryOverload.deloadSuggested && !dismissedRecovery && (
+          <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+            <p className="text-[13px] font-semibold text-slate-100">Muita carga nesta semana.</p>
+            <p className="text-[12px] text-slate-300 mt-0.5">
+              Sugestão: manter {Math.max(1, activeDays - 1)} treinos ativos e um dia mais leve. Nada muda sem você.
+            </p>
+            <div className="flex gap-2 mt-2">
+              <button type="button" onClick={() => setDismissedRecovery(true)}
+                className="min-h-11 px-3 rounded-lg border border-white/15 text-[13px] font-semibold text-slate-100">
+                Manter plano
+              </button>
+              <button type="button" onClick={() => setSelectedDayOfWeek(todayDayNum)}
+                className="min-h-11 px-3 rounded-lg border border-emerald-500/40 text-[13px] font-semibold text-emerald-300">
+                Ver dia de hoje
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Shortcut "Treinar Hoje" Banner */}

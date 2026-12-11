@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import type { Routine, WorkoutStats, WeeklyPlan, WorkoutSession, MuscleGroup } from '../../types';
 import { convertDayPlanToRoutine } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
@@ -7,6 +7,9 @@ import { STRUCTURED_PROGRAMS } from '../../data/programsData';
 import { getExerciseById } from '../../data/exercisesData';
 import { computeConsistency } from '../../utils/physiqueAttributes';
 import { getAppSettings, saveAppSettings } from '../../utils/appSettings';
+import { getWellnessLogs } from '../../utils/healthStorage';
+import { assessOverload } from '../../utils/recoveryEngine';
+import { preventiveMobilityForExercises } from '../../utils/preventiveMobility';
 import type { MobilityRegionId } from '../../data/mobilityRoutinesData';
 import { MuscleMap } from '../visuals/MuscleMap';
 import { MUSCLE_ANATOMY_INFO } from '../visuals/figure/muscleAnatomyData';
@@ -121,6 +124,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenPhysique,
 }) => {
   const [dismissedNotice, setDismissedNotice] = useState(false);
+  const [dismissedPrep, setDismissedPrep] = useState(false);
+  const [dismissedOverload, setDismissedOverload] = useState(false);
+  const [wellnessLogs, setWellnessLogs] = useState<import('../../types').WellnessLog[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    getWellnessLogs().then(logs => { if (alive) setWellnessLogs(logs); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const todayDayNum = new Date().getDay();
   const todayPlan = weeklyPlan.days.find(d => d.dayOfWeek === todayDayNum);
@@ -136,6 +148,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? todayPlan.blocks.reduce((sum, b) => sum + b.exercises.reduce((s, e) => s + e.sets, 0), 0)
     : 0;
   const minutes = todayPlan?.targetDurationMinutes ?? 0;
+
+  const todayExercises = useMemo(() => (todayPlan?.blocks ?? [])
+    .flatMap(block => block.exercises)
+    .map(item => getExerciseById(item.exerciseId))
+    .filter((exercise): exercise is NonNullable<typeof exercise> => Boolean(exercise)), [todayPlan]);
+
+  const preventive = useMemo(() => preventiveMobilityForExercises(todayExercises), [todayExercises]);
+  const overload = useMemo(() => assessOverload(history, wellnessLogs), [history, wellnessLogs]);
+
+  const mobilityRegion = (region: string | undefined): MobilityRegionId | 'todas' => {
+    const valid: MobilityRegionId[] = ['cervical', 'ombros', 'punhos', 'toracica', 'quadril', 'joelhos', 'tornozelos'];
+    return region && (valid as string[]).includes(region) ? region as MobilityRegionId : 'todas';
+  };
+  const firstPrep = preventive.routines[0]?.routine ?? null;
 
   const muscles = (() => {
     const set = new Set<MuscleGroup>();
@@ -297,6 +323,53 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         )}
       </div>
+
+      {hasTodayWorkout && preventive.routines.length > 0 && !dismissedPrep && (
+        <div data-f5="prep" className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-3">
+          <p className="cf-display text-[12px] uppercase tracking-[0.08em] font-bold text-[var(--cf-accent)] mb-1">Preparação sugerida</p>
+          <ul className="space-y-1 mb-2">
+            {preventive.routines.slice(0, 2).map(item => (
+              <li key={item.routine.id} className="flex items-baseline justify-between gap-2 text-[13px] text-[var(--cf-text)]">
+                <span className="truncate">{item.routine.title}</span>
+                <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">{item.routine.durationMinutes} min</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => firstPrep && onOpenMobility(mobilityRegion(firstPrep.region), 'preparacao')}
+              className="flex-1 min-h-11 rounded-[11px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[13px] font-bold">
+              Fazer agora
+            </button>
+            {preventive.routines.length > 2 && (
+              <button type="button" onClick={() => onOpenMobility('todas', 'preparacao')}
+                className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
+                Ver todas
+              </button>
+            )}
+            <button type="button" onClick={() => setDismissedPrep(true)}
+              className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">
+              Pular
+            </button>
+          </div>
+        </div>
+      )}
+
+      {overload.deloadSuggested && !dismissedOverload && (
+        <div data-f5="overload" className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-3">
+          <p className="cf-display text-[13px] font-bold text-[var(--cf-text)]">Muita carga nesta semana.</p>
+          <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Sugestão: preparação e um dia mais leve. Nada muda no plano sem você.</p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={() => onOpenMobility('todas', 'preparacao')}
+              className="flex-1 min-h-11 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)]">
+              Ver sugestão
+            </button>
+            <button type="button" onClick={() => setDismissedOverload(true)}
+              className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">
+              Manter
+            </button>
+          </div>
+        </div>
+      )}
 
       {showYesterdayNotice && (
         <div className="flex items-center gap-2 mb-3 px-1">

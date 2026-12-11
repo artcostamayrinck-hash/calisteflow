@@ -291,6 +291,68 @@ export interface RecordEntry {
   schemaVersion: 3;
 }
 
+/** Regiões de dor relatada no bem-estar. `nenhum` nunca é gravado. */
+export type WellnessPainArea = 'punho' | 'ombro' | 'cotovelo' | 'joelho' | 'lombar' | 'tornozelo' | 'quadril';
+
+/**
+ * Registro diário de bem-estar (schema v3). Todo campo é opcional: ausência é
+ * ausência, nunca vira "bem" nem "mal". `id` é estável por data para permitir
+ * atualizar o mesmo dia sem duplicar.
+ */
+export interface WellnessLog {
+  id: string;
+  date: string; // YYYY-MM-DD local
+  sleepHours?: number; // 0–24
+  sleepQuality?: number; // 1 (ruim) a 5 (ótimo)
+  fatigue?: number; // 1 (nenhuma) a 5 (extrema)
+  soreness?: number; // 1 a 5 (dor muscular)
+  recovery?: number; // 1 (péssima) a 5 (ótima)
+  painAreas?: WellnessPainArea[];
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 3;
+}
+
+export type GoalKind = 'skill' | 'strength' | 'endurance' | 'body' | 'habit';
+export type GoalStatus = 'active' | 'completed' | 'paused' | 'abandoned';
+
+/**
+ * Critério objetivo de conclusão. Sempre avaliável por dados existentes;
+ * nenhum percentual é inferido sem valor atual e baseline reais.
+ */
+export interface GoalCriteria {
+  type: 'record' | 'assessment' | 'skill';
+  /** type=record */
+  exerciseId?: string;
+  recordType?: RecordEntryType;
+  /** type=assessment */
+  assessmentKind?: AssessmentKind;
+  protocol?: string;
+  /** chave em Assessment.raw */
+  metric?: string;
+  /** type=skill */
+  skillId?: string;
+  comparator: 'gte' | 'lte';
+  target: number;
+  unit?: string;
+}
+
+/** Objetivo declarado pelo usuário (schema v3). Vários podem coexistir. */
+export interface Goal {
+  id: string;
+  kind: GoalKind;
+  title: string;
+  target: number;
+  baseline?: number;
+  unit?: string;
+  status: GoalStatus;
+  criteria: GoalCriteria;
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 3;
+}
+
 export interface StrengthAssessment {
   id: string;
   date: string;
