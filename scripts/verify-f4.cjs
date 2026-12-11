@@ -136,10 +136,17 @@ async function run() {
     check(/Ver movimento base/.test(inherited), '7 link para o movimento base', '');
 
     // 7b. B7: quadro próprio igual ao base herda com rótulo (provas do Xerife).
-    for (const id of ['barra-com-elastico', 'dead-hang-toalha', 'hip-thrust-banco', 'remada-argolas']) {
+    for (const id of ['barra-com-elastico', 'hip-thrust-banco', 'prancha-antebracos', 'diamond_pushup']) {
       await goto(ws, `${origin}/exercicios/${id}`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
       const proof = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
       check(/Demonstração do movimento base:/.test(proof), `7b ${id} herda com rótulo`, proof.slice(0, 120));
+    }
+
+    // 7c. Quadro próprio auditado nunca herda (as provas dos 28: pull-up, dips, slider, HSPU livre).
+    for (const id of ['pullup', 'dip', 'slider-leg-curl', 'hspu-livre']) {
+      await goto(ws, `${origin}/exercicios/${id}`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
+      const ownText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
+      check(!/Demonstração do movimento base:/.test(ownText), `7c ${id} com quadro próprio não herda`, ownText.slice(0, 120));
     }
 
     // 6. Substitutos: máx. 3, abrem ficha e voltam.

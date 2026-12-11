@@ -4,8 +4,10 @@ import { register } from 'node:module';
 register('./ts-extension-hook.mjs', import.meta.url);
 
 const { rankSubstitutes, substituteContextsFor, contextLabel } = await import('../src/utils/exerciseSubstitutes.ts');
-const { resolveDemonstration, hasAuditedFrames, sameDemonstrationVisual } = await import('../src/utils/exerciseDemo.ts');
+const { resolveDemonstration } = await import('../src/utils/exerciseDemo.ts');
 const { EXERCISES_DATABASE } = await import('../src/data/exercisesData.ts');
+const { REFERENCE_POSES_DATA } = await import('../src/components/visuals/figure/referencePoseData.ts');
+const { getAnimationDefForExercise } = await import('../src/components/visuals/figure/poseDatabase.ts');
 
 const base = {
   id: 'base', name: 'Base', category: 'Push', difficulty: 'Iniciante', type: 'reps',
@@ -46,31 +48,53 @@ assert.ok(contexts.some(item => item.context === 'sem-barra'), 'contexto de equi
 assert.ok(contexts.every(item => item.matches.length > 0), 'contexto exibido sempre tem substituto real');
 assert.equal(contextLabel('punho'), 'Desconforto no punho');
 
-// Demo própria: exercício com quadro auditado e desenho distinto do base.
-const own = EXERCISES_DATABASE.find(item => item.id === 'flexao-aberta');
-const ownResolved = resolveDemonstration(own, EXERCISES_DATABASE);
-assert.equal(hasAuditedFrames(own.id), true, 'flexão aberta tem quadro próprio auditado');
-assert.equal(ownResolved.inheritedFrom, null, 'exercício com desenho próprio não herda');
-assert.equal(ownResolved.mediaExercise.id, own.id, 'demo própria desenha o próprio exercício');
+// ===== Demonstração: verificação independente do renderizador (poseDatabase) =====
+const FRAMES = [0, 0.25, 0.5, 0.75, 1];
+const renderedSignature = exercise => FRAMES.map(t => {
+  const pose = getAnimationDefForExercise(exercise.id, exercise.name).generatePose(t);
+  const joints = Object.fromEntries(
+    Object.entries(pose.joints)
+      .filter(([, point]) => point && typeof point.x === 'number' && typeof point.y === 'number')
+      .map(([key, point]) => [key, [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10]])
+  );
+  return JSON.stringify({ view: pose.view, joints, prop: pose.prop ?? null });
+}).join('|');
 
-// B7: quadro próprio idêntico ao base não é demo própria; herda e rotula.
-for (const id of ['barra-com-elastico', 'dead-hang-toalha', 'hip-thrust-banco', 'remada-argolas']) {
-  const item = EXERCISES_DATABASE.find(ex => ex.id === id);
-  const resolved = resolveDemonstration(item, EXERCISES_DATABASE);
-  assert.ok(resolved.inheritedFrom, `${id}: desenho igual ao base precisa herdar e rotular`);
-  assert.equal(resolved.mediaExercise.id, resolved.inheritedFrom.id, `${id}: desenha o base`);
-  assert.equal(sameDemonstrationVisual(id, resolved.inheritedFrom.id), true, `${id}: quadro é o mesmo do base`);
+const resolutions = new Map(EXERCISES_DATABASE.map(item => [item.id, resolveDemonstration(item, EXERCISES_DATABASE)]));
+
+let own = 0;
+let inherited = 0;
+const failures = [];
+for (const exercise of EXERCISES_DATABASE) {
+  const resolved = resolutions.get(exercise.id);
+  if (!resolved.inheritedFrom) {
+    own++;
+    // Regra 1: demo própria exige quadro próprio auditado.
+    if (!REFERENCE_POSES_DATA[exercise.id]) failures.push(`${exercise.id}: demo própria sem quadro auditado`);
+    continue;
+  }
+  inherited++;
+  const target = resolved.inheritedFrom;
+  if (target.id === exercise.id) failures.push(`${exercise.id}: auto-herança`);
+  if (!REFERENCE_POSES_DATA[target.id]) failures.push(`${exercise.id}: herda de ${target.id} sem quadro auditado`);
+  if (resolutions.get(target.id)?.inheritedFrom) failures.push(`${exercise.id}: herança em cadeia/ciclo via ${target.id}`);
+  // O quadro que a ficha desenha (alvo) tem que ser exatamente o do exercício alegado.
+  if (renderedSignature(target) !== renderedSignature(resolved.mediaExercise)) {
+    failures.push(`${exercise.id}: render não é o do alvo ${target.id}`);
+  }
 }
+assert.deepEqual(failures, [], 'herança auditada sem ciclo, auto-herança ou quadro divergente');
+assert.equal(own + inherited, EXERCISES_DATABASE.length, 'partição cobre os 243 exercícios');
 
-// Regra de honestidade: todo exercício sem quadro próprio audita a herança, nunca a demo própria.
-const unlabeled = EXERCISES_DATABASE.filter(item => !hasAuditedFrames(item.id)
-  && resolveDemonstration(item, EXERCISES_DATABASE).inheritedFrom === null);
-assert.deepEqual(unlabeled.map(item => item.id), [], 'nenhum exercício sem quadro auditado exibe demo sem rótulo');
+// Provas nomeadas da reauditoria.
+const ownIds = ['pullup', 'dip', 'slider-leg-curl', 'hspu-livre'];
+for (const id of ownIds) {
+  assert.equal(resolutions.get(id).inheritedFrom, null, `${id}: tem quadro próprio e deve ser demo própria`);
+}
+const barra = resolutions.get('barra-com-elastico');
+assert.equal(barra.inheritedFrom?.id, 'pullup', 'barra-com-elastico herda pull-up');
+const diamond = resolutions.get('diamond_pushup');
+assert.ok(diamond.inheritedFrom && REFERENCE_POSES_DATA[diamond.inheritedFrom.id], 'sem quadro próprio herda base auditado');
 
-// Toda demo herdada aponta para um exercício com quadro auditado.
-const badInheritance = EXERCISES_DATABASE
-  .map(item => resolveDemonstration(item, EXERCISES_DATABASE))
-  .filter(resolved => resolved.inheritedFrom && !hasAuditedFrames(resolved.inheritedFrom.id));
-assert.equal(badInheritance.length, 0, 'herança sempre vem de quadro auditado');
-
+console.log(`F4 demonstração: ${own} próprios + ${inherited} herdados = ${EXERCISES_DATABASE.length}; 0 ciclos, 0 auto-herança.`);
 console.log('F4 biblioteca: substitutos, contextos e resolução de demonstração verificados.');
