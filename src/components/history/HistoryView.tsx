@@ -67,6 +67,9 @@ export const HistoryView = ({
   const [diaryGoals, setDiaryGoals] = useState('');
 
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<WorkoutSession[] | null>(null);
+  const [importNotice, setImportNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showVolumeAnalytics, setShowVolumeAnalytics] = useState<boolean>(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -332,7 +335,7 @@ export const HistoryView = ({
     URL.revokeObjectURL(url);
   };
 
-  // Import JSON Backup with Confirmation
+  // Import JSON Backup: prévia inline, sem confirm/alert nativos.
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -342,29 +345,32 @@ export const HistoryView = ({
       try {
         const parsed = JSON.parse(event.target?.result as string);
         if (Array.isArray(parsed.history)) {
-          const confirmMsg = `ATENÇÃO: A restauração do backup substituirá seu histórico atual (${history.length} treinos) por ${parsed.history.length} treinos importados. Deseja realmente prosseguir?`;
-          if (!window.confirm(confirmMsg)) {
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            return;
-          }
-
-          if (onImportBackup) {
-            onImportBackup(parsed.history);
-          } else {
-            localStorage.setItem('calistheflow_history_v1', JSON.stringify(parsed.history));
-            window.location.reload();
-          }
-          alert(`Backup restaurado com sucesso! (${parsed.history.length} treinos carregados).`);
+          setPendingImport(parsed.history as WorkoutSession[]);
+          setImportNotice(null);
         } else {
-          alert('Arquivo de backup inválido: não contém a lista de treinos esperada.');
+          setPendingImport(null);
+          setImportNotice({ type: 'error', text: 'Arquivo de backup inválido: não contém a lista de treinos esperada.' });
         }
       } catch {
-        alert('Erro ao processar o arquivo de backup. Certifique-se de que é um JSON válido.');
+        setPendingImport(null);
+        setImportNotice({ type: 'error', text: 'Erro ao processar o arquivo de backup. Verifique se é um JSON válido.' });
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = '';
       }
     };
     reader.readAsText(file);
+  };
+
+  const confirmImport = () => {
+    if (!pendingImport) return;
+    if (onImportBackup) {
+      onImportBackup(pendingImport);
+    } else {
+      localStorage.setItem('calistheflow_history_v1', JSON.stringify(pendingImport));
+      window.location.reload();
+    }
+    setImportNotice({ type: 'success', text: `Backup restaurado: ${pendingImport.length} treinos carregados.` });
+    setPendingImport(null);
   };
 
   return (
@@ -411,7 +417,21 @@ export const HistoryView = ({
         </div>
       </div>
 
-      {/* Lembrete Mensal de Backup (D17) */}
+      {importNotice && (
+        <div role="status" className={`glass-card rounded-2xl p-3 border text-xs ${importNotice.type === 'error' ? 'border-rose-500/40 bg-rose-500/10 text-rose-200' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'}`}>
+          {importNotice.text}
+        </div>
+      )}
+
+      {pendingImport && (
+        <div className="glass-card rounded-2xl p-3 border border-cyan-500/40 bg-cyan-500/10 text-xs text-cyan-100" role="dialog" aria-label="Confirmar restauração de backup">
+          <p>Restaurar substitui o histórico atual ({history.length} treinos) por {pendingImport.length} treinos do arquivo.</p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={confirmImport} className="min-h-11 flex-1 rounded-xl bg-cyan-400 text-slate-950 font-bold">Restaurar {pendingImport.length} treinos</button>
+            <button type="button" onClick={() => setPendingImport(null)} className="min-h-11 flex-1 rounded-xl border border-white/20 text-slate-100 font-semibold">Cancelar</button>
+          </div>
+        </div>
+      )}
       {isBackupReminderDue && (
         <div className="glass-card rounded-3xl p-4 sm:p-5 border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 glow-amber animate-in fade-in">
           <div className="flex items-center gap-3">
@@ -787,17 +807,21 @@ export const HistoryView = ({
                         </div>
 
                         <button
-                          onClick={() => {
-                            if (confirm('Deseja excluir esta sessão do histórico?')) {
-                              onDeleteSession(session.id);
-                            }
-                          }}
+                          onClick={() => setConfirmDeleteId(session.id)}
                           className="tap-icon p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition active:scale-95"
                           title="Excluir sessão"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
+
+                      {confirmDeleteId === session.id && (
+                        <div className="mt-2 p-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-100 flex flex-col sm:flex-row items-start sm:items-center gap-2" role="alert">
+                          <span className="flex-1">Excluir esta sessão do histórico?</span>
+                          <button type="button" onClick={() => { onDeleteSession(session.id); setConfirmDeleteId(null); }} className="min-h-11 px-3 rounded-lg bg-rose-500 text-white font-bold">Excluir</button>
+                          <button type="button" onClick={() => setConfirmDeleteId(null)} className="min-h-11 px-3 rounded-lg border border-white/20 text-slate-200 font-semibold">Cancelar</button>
+                        </div>
+                      )}
 
                       {/* Quick stats pills */}
                       <div className="flex flex-wrap items-center gap-2 text-xs">

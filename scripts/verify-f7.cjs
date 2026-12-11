@@ -200,21 +200,21 @@ async function main() {
     check(expanded, '9 Ver todos expande a lista');
 
     // Sem rotina no dia: nunca routines[0].
-    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d, routineId: d.dayOfWeek===${todayNum}? undefined : d.routineId, isActive: d.dayOfWeek===${todayNum}? true : d.isActive})); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d, routineId: d.dayOfWeek===${todayNum}? undefined : d.routineId, isActive: d.dayOfWeek===${todayNum}? false : d.isActive, state: d.dayOfWeek===${todayNum}? 'none' : d.state})); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
     await send(ws, 'Page.reload');
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     const noRoutine = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
     check(new RegExp('Nenhuma rotina em').test(noRoutine) && !/Push & Core/.test(noRoutine), '5 dia sem rotina não abre routines[0]', noRoutine.slice(0, 100));
 
     // Descanso.
-    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:false,routineId:undefined}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:false,routineId:undefined,state:'rest'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
     await send(ws, 'Page.reload');
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     const restHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
     check(/Hoje é descanso/.test(restHome) && /Atribuir rotina a hoje/.test(restHome), '6 descanso não oferece treino por engano', restHome.slice(0, 120));
 
     // Rotina apagada.
-    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'sumiu'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'sumiu',state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
     await send(ws, 'Page.reload');
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     const missing = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
@@ -242,6 +242,19 @@ async function main() {
     const assignedAgain = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); return p.days.find(d=>d.dayOfWeek===${todayNum}).routineId; })()`);
     check(assignedAgain === 'r-push', '2 atribuir rotina ao dia grava routineId');
 
+    // "Sem rotina" pela UI é diferente de descanso.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="planner"] button[aria-label^="Rotina de"]')].find(x=>x.getAttribute('aria-label').includes(${JSON.stringify(['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][todayNum])})); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'))`);
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); const l=[...d.querySelectorAll('label')].find(x=>/^Sem rotina$/.test(x.innerText.trim())); l.querySelector('input').click(); [...d.querySelectorAll('button')].find(b=>/Salvar/.test(b.textContent||'')).click(); return true; })()`);
+    await wait(700);
+    const noneStored = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); return p.days.find(d=>d.dayOfWeek===${todayNum}).state; })()`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const noneHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(noneStored === 'none' && /Nenhuma rotina em/.test(noneHome) && !/Hoje é descanso/.test(noneHome), '5b Sem rotina pela UI tem estado próprio', noneHome.slice(0, 100));
+    // Restaura a rotina para o restante do roteiro.
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'r-push',state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+
     // Exercícios: base nova, sem biblioteca antiga; fallback de foto.
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Treinos')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="treinos-hub"]'))`);
@@ -255,7 +268,7 @@ async function main() {
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="exercises"] button')].find(x=>/Remada Invertida na Barra/.test(x.textContent||'')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[role="dialog"]'))`);
     const photo = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const img=d.querySelector('img'); return { text: d.innerText.replace(/\\s+/g,' '), src: img?.getAttribute('src')||'', alt: img?.getAttribute('alt')||'' }; })()`);
-    check(photo.src.length > 0 && /Remada Invertida na Barra/.test(photo.alt), '16 foto real aparece com alt do nome', JSON.stringify({ src: photo.src.slice(0, 40), alt: photo.alt }).slice(0, 120));
+    check(photo.src.length > 0 && photo.alt === 'Remada Invertida na Barra', '16 foto real aparece com alt exatamente igual ao nome', JSON.stringify({ src: photo.src.slice(0, 40), alt: photo.alt }).slice(0, 120));
     check(!/Foto ainda não enviada/.test(photo.text), '16 exercício com foto não cai no bloco neutro');
 
     // Editor: validação inline e base nova.
@@ -298,8 +311,12 @@ async function main() {
       await wait(250);
       await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/Excluir rotina/.test(x.textContent||'')); b.click(); return true; })()`);
       await wait(400);
-      const deleted = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); const h=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]'); return { attached: p.days.some(d=>d.routineId==='r-push'), sessions: h.length, routines: JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]').length }; })()`);
-      check(!deleted.attached && deleted.sessions === 1, '7 apagar rotina limpa os dias e preserva sessões', JSON.stringify(deleted));
+      const deleted = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); const h=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]'); return { attached: p.days.some(d=>d.routineId==='r-push'), sessionCount: h.length, routines: JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]').length }; })()`);
+      await send(ws, 'Page.navigate', { url: `${origin}/` });
+      await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+      await wait(400);
+      const deletedHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+      check(deleted.attached && deleted.sessionCount === 1 && /Rotina não encontrada/.test(deletedHome), '7 apagar rotina mostra estado próprio e preserva sessões', JSON.stringify(deleted));
     }
 
     // 375, 44, texto grande, emoji e console.

@@ -62,7 +62,7 @@ export interface PersonalExercise {
 }
 
 function photo(src: string, name: string): PersonalExercisePhoto {
-  return { src, alt: `${name}, posição do movimento`, width: 800, height: 600 };
+  return { src, alt: name, width: 800, height: 600 };
 }
 
 /** Lista real do diretor, entregue em 12/12/2026. */

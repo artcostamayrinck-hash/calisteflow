@@ -45,9 +45,15 @@ export interface LegacySnapshot {
 export interface MigrationAdapter {
   readVersion(): Promise<string | null>;
   readSnapshot(): Promise<LegacySnapshot>;
-  /** Limpa e grava a versão numa transação; false = nada foi apagado. */
+  /** Limpa o IDB e grava a versão numa transação; false = nada foi apagado. */
   commit(snapshot: LegacySnapshot): Promise<boolean>;
   verify(): Promise<boolean>;
+  /** Restaura o snapshot no IDB e remove a versão; false = rollback incompleto. */
+  rollback(snapshot: LegacySnapshot): Promise<boolean>;
+  /** Só roda depois do verify: limpa o localStorage legado e grava a versão local. */
+  finalize(snapshot: LegacySnapshot): Promise<void>;
+  /** Fecha um reload que caiu entre o commit do IDB e o finalize. */
+  cleanup?(): Promise<void>;
 }
 
 export type MigrationOutcome =
@@ -130,7 +136,26 @@ export async function runPersonalMigration(adapter: MigrationAdapter): Promise<M
     verified = false;
   }
   if (!verified) {
-    return { status: 'error', error: 'verificação pós-migração falhou', backup };
+    let rolledBack = false;
+    try {
+      rolledBack = await adapter.rollback(snapshot);
+    } catch {
+      rolledBack = false;
+    }
+    return {
+      status: 'error',
+      error: rolledBack
+        ? 'verificação pós-migração falhou; dados restaurados'
+        : 'verificação pós-migração falhou e o rollback não concluiu',
+      backup,
+    };
+  }
+
+  // Só agora o localStorage legado é limpo: o IDB já foi verificado.
+  try {
+    await adapter.finalize(snapshot);
+  } catch {
+    /* a próxima abertura remove o resto quando a versão já for personal-1 */
   }
 
   return empty ? { status: 'empty' } : { status: 'migrated', backup };
@@ -145,13 +170,9 @@ function readLocalSnapshot(): Record<string, string> {
   return result;
 }
 
-function clearLegacyLocal(snapshot: Record<string, string>): void {
-  for (const key of Object.keys(snapshot)) localStorage.removeItem(key);
-}
-
-function restoreLegacyLocal(snapshot: Record<string, string>): void {
-  for (const [key, value] of Object.entries(snapshot)) {
-    try { localStorage.setItem(key, value); } catch { /* quota: preserva o resto */ }
+function cleanLegacyLocal(snapshot: Record<string, string>): void {
+  for (const key of Object.keys(snapshot)) {
+    try { localStorage.removeItem(key); } catch { /* segue com as próximas chaves */ }
   }
 }
 
@@ -208,17 +229,10 @@ export function createBrowserMigrationAdapter(): MigrationAdapter {
     },
 
     async commit(snapshot) {
-      if (typeof localStorage === 'undefined') return false;
-      try {
-        clearLegacyLocal(snapshot.localStorage);
-      } catch {
-        restoreLegacyLocal(snapshot.localStorage);
-        return false;
-      }
-
+      // O localStorage NÃO é tocado aqui: só depois do verify.
+      void snapshot;
       const db = await idbStorage.getDB();
       if (!db) {
-        restoreLegacyLocal(snapshot.localStorage);
         return false;
       }
       const names = ['meta', ...STORES].filter(name => db.objectStoreNames.contains(name));
@@ -229,6 +243,7 @@ export function createBrowserMigrationAdapter(): MigrationAdapter {
             if (db.objectStoreNames.contains(store)) tx.objectStore(store).clear();
           }
           tx.objectStore('meta').put({ key: 'dataModelVersion', value: PERSONAL_DATA_MODEL });
+          tx.objectStore('meta').put({ key: 'legacyCleanupPending', value: true });
           tx.objectStore('backups').put({ key: 'initial-empty', value: { createdAt: new Date().toISOString(), empty: true } });
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
@@ -237,12 +252,49 @@ export function createBrowserMigrationAdapter(): MigrationAdapter {
           resolve(false);
         }
       });
-      if (!ok) {
-        restoreLegacyLocal(snapshot.localStorage);
-        return false;
-      }
+      return ok;
+    },
+
+    async rollback(snapshot) {
+      const db = await idbStorage.getDB();
+      if (!db) return false;
+      const names = ['meta', ...STORES].filter(name => db.objectStoreNames.contains(name));
+      return new Promise<boolean>(resolve => {
+        try {
+          const tx = db.transaction(names, 'readwrite');
+          for (const store of STORES) {
+            if (!db.objectStoreNames.contains(store)) continue;
+            const objectStore = tx.objectStore(store);
+            objectStore.clear();
+            for (const row of snapshot.stores[store] ?? []) objectStore.put(row);
+          }
+          if (db.objectStoreNames.contains('meta')) {
+            tx.objectStore('meta').delete('dataModelVersion');
+            tx.objectStore('meta').delete('legacyCleanupPending');
+          }
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+    },
+
+    async finalize(snapshot) {
+      cleanLegacyLocal(snapshot.localStorage);
       setLocalDataModelVersion(PERSONAL_DATA_MODEL);
-      return true;
+      try {
+        await idbStorage.put('meta', { key: 'legacyCleanupPending', value: false });
+      } catch { /* o cleanup de abertura resolve */ }
+    },
+
+    async cleanup() {
+      const meta = await idbStorage.get<{ key: string; value: unknown }>('meta', 'legacyCleanupPending');
+      if (meta?.value !== true) return;
+      cleanLegacyLocal(readLocalSnapshot());
+      setLocalDataModelVersion(PERSONAL_DATA_MODEL);
+      await idbStorage.put('meta', { key: 'legacyCleanupPending', value: false });
     },
 
     async verify() {
@@ -251,7 +303,7 @@ export function createBrowserMigrationAdapter(): MigrationAdapter {
       for (const store of ['sessions', 'routines', 'records', 'measurements', 'assessments', 'goals', 'kv_store']) {
         if ((await idbStorage.getAll<unknown>(store)).length > 0) return false;
       }
-      try { return localStorage.getItem(DATA_MODEL_LOCAL_KEY) === PERSONAL_DATA_MODEL; } catch { return false; }
+      return true;
     },
   };
 }

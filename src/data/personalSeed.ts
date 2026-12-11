@@ -79,6 +79,7 @@ export function createPersonalInitialPlan(): WeeklyPlan {
       dayName,
       shortName: SHORT[dayOfWeek],
       isActive: Boolean(ROUTINE_BY_DAY[dayOfWeek]),
+      state: ROUTINE_BY_DAY[dayOfWeek] ? 'routine' : 'rest',
       name: '',
       focuses: [],
       targetDurationMinutes: 30,

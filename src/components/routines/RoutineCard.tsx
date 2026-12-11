@@ -24,6 +24,7 @@ export const RoutineCard = ({
   onShare,
 }: RoutineCardProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Compute targeted muscles across all exercises
   const primaryMuscles = Array.from(
@@ -174,9 +175,7 @@ export const RoutineCard = ({
                     <button
                       onClick={() => {
                         setMenuOpen(false);
-                        if (confirm(`Deseja realmente excluir a rotina "${routine.title}"?`)) {
-                          onDelete(routine.id);
-                        }
+                        setConfirmDelete(true);
                       }}
                       className="w-full px-3 py-2 text-left text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 border-t border-white/5"
                     >
@@ -203,6 +202,16 @@ export const RoutineCard = ({
           <div className="mt-2.5 flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300/90 leading-tight">
             <span className="shrink-0 font-bold">Atenção</span>
             <span className="line-clamp-2">{routine.safetyNotes}</span>
+          </div>
+        )}
+
+        {confirmDelete && (
+          <div className="mt-2.5 p-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-[11px] text-rose-100 space-y-2" role="alert">
+            <p>Excluir a rotina "{routine.title}"? Os dias que a usam ficam sem rotina.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { onDelete(routine.id); setConfirmDelete(false); }} className="min-h-11 flex-1 rounded-lg bg-rose-500 text-white font-bold">Excluir</button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 flex-1 rounded-lg border border-white/20 text-slate-200 font-semibold">Cancelar</button>
+            </div>
           </div>
         )}
 

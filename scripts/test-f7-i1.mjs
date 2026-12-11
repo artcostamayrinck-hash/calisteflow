@@ -72,12 +72,20 @@ const done = plan.resolveToday(weeklyPlan(friday), [routine('r-a', 'Push & Core'
 assert.equal(done.status, 'done');
 assert.equal(done.session.id, 's1');
 
-// Atribuir não copia exercícios; apagar rotina limpa só o vínculo.
+// Atribuir não copia exercícios; apagar rotina preserva o vínculo quebrado.
 const assigned = plan.assignDay(weeklyPlan(friday), 1, { kind: 'routine', routineId: 'r-a' });
 const mondayPlan = assigned.days.find(item => item.dayOfWeek === 1);
 assert.equal(mondayPlan.routineId, 'r-a');
 assert.deepEqual(mondayPlan.blocks, []);
-assert.equal(plan.detachRoutineFromPlan(assigned, 'r-a').days.every(item => item.routineId !== 'r-a'), true);
+
+// Descanso, sem rotina e rotina apagada são estados distintos.
+const restPlan = plan.assignDay(weeklyPlan(friday), 5, { kind: 'rest' });
+assert.equal(plan.resolveToday(restPlan, [routine('r-a')], [], NOW).status, 'rest');
+const nonePlan = plan.assignDay(weeklyPlan(friday), 5, { kind: 'none' });
+assert.equal(plan.resolveToday(nonePlan, [routine('r-a')], [], NOW).status, 'no-routine');
+const deletedPlan = plan.detachRoutineFromPlan(weeklyPlan(friday), 'r-a');
+assert.equal(deletedPlan.days.find(item => item.dayOfWeek === 5).routineId, 'r-a', 'exclusão mantém o vínculo quebrado para o estado honesto');
+assert.equal(plan.resolveToday(deletedPlan, [routine('outra')], [], NOW).status, 'missing-routine');
 
 // Validação sem alert nativo: erros nomeados.
 assert.equal(plan.validatePersonalRoutine('Push', [routine('r').exercises[0]]).valid, true);
@@ -91,23 +99,39 @@ assert.ok(plan.validatePersonalRoutine('Push', []).errors.length > 0);
 // Migração: snapshots, idempotência, rollback e backup JSON.
 function makeAdapter(snapshot, options = {}) {
   let version = snapshot.version;
-  const calls = { commit: 0 };
+  let current = JSON.parse(JSON.stringify(snapshot));
+  const calls = { commit: 0, rollback: 0, finalize: 0 };
   return {
     calls,
     async readVersion() { return version; },
-    async readSnapshot() { return JSON.parse(JSON.stringify(snapshot)); },
+    async readSnapshot() { return JSON.parse(JSON.stringify(current)); },
     async commit() {
       calls.commit += 1;
       if (options.failCommit) return false;
-      if (options.failVerify) { version = 'personal-1'; return true; }
       version = 'personal-1';
-      snapshot.stores.sessions = [];
-      snapshot.stores.records = [];
-      snapshot.localStorage = {};
-      snapshot.counts = { sessions: 0, records: 0, measurements: 0, assessments: 0, goals: 0, routines: 0, programs: 0, skills: 0, gamification: 0 };
+      current = JSON.parse(JSON.stringify(snapshot));
+      current.stores.sessions = [];
+      current.stores.records = [];
+      current.kvStore = [];
+      current.localStorage = {};
+      current.counts = { sessions: 0, records: 0, measurements: 0, assessments: 0, goals: 0, routines: 0, programs: 0, skills: 0, gamification: 0 };
       return true;
     },
-    async verify() { return !options.failVerify && version === 'personal-1'; },
+    async verify() {
+      if (options.failVerifyAt === 'version' || options.failVerifyAt === 'stores' || options.failVerifyAt === 'local') return false;
+      return version === 'personal-1';
+    },
+    async rollback(original) {
+      calls.rollback += 1;
+      if (options.failRollback) return false;
+      current = JSON.parse(JSON.stringify(original));
+      version = snapshot.version;
+      return true;
+    },
+    async finalize() {
+      calls.finalize += 1;
+      current.localStorage = {};
+    },
   };
 }
 
@@ -135,8 +159,24 @@ assert.equal(failedOutcome.status, 'error');
 assert.equal(failed.readVersion ? (await failed.readVersion()) : null, null, 'falha não grava versão');
 assert.equal((await failed.readSnapshot()).counts.sessions, 2, 'falha mantém contagens intactas');
 
-const verifyFailure = makeAdapter(JSON.parse(JSON.stringify(pristine)), { failVerify: true });
-assert.equal((await migration.runPersonalMigration(verifyFailure)).status, 'error', 'verificação falha vira erro');
+// Falha de verificação em qualquer etapa: rollback restaura tudo, versão ausente.
+for (const failVerifyAt of ['version', 'stores', 'local']) {
+  const failing = makeAdapter(JSON.parse(JSON.stringify(pristine)), { failVerifyAt });
+  const outcome = await migration.runPersonalMigration(failing);
+  assert.equal(outcome.status, 'error', `falha em ${failVerifyAt} vira erro`);
+  assert.equal(failing.calls.rollback, 1, `falha em ${failVerifyAt} chama rollback`);
+  assert.equal(failing.calls.finalize, 0, `falha em ${failVerifyAt} não limpa localStorage`);
+  assert.equal(await failing.readVersion(), null, `falha em ${failVerifyAt} não grava versão`);
+  const restored = await failing.readSnapshot();
+  assert.equal(restored.counts.sessions, 2, `falha em ${failVerifyAt} mantém sessões`);
+  assert.equal(restored.counts.records, 1, `falha em ${failVerifyAt} mantém recordes`);
+  assert.equal(restored.stores.sessions.length, 2, `falha em ${failVerifyAt} restaura IDB`);
+}
+
+// Sucesso só limpa o localStorage depois da verificação.
+const successAdapter = makeAdapter(JSON.parse(JSON.stringify(pristine)));
+await migration.runPersonalMigration(successAdapter);
+assert.equal(successAdapter.calls.finalize, 1, 'sucesso finaliza depois do verify');
 
 const emptySnapshot = {
   version: null,
@@ -160,6 +200,19 @@ for (const removed of [
   'src/utils/exerciseDemo.ts',
 ]) {
   assert.equal(fs.existsSync(path.join(root, removed)), false, `${removed} saiu do app`);
+}
+
+// Foto: alt é exatamente o nome e metadata bate com o arquivo real.
+const sharp = (await import('sharp')).default;
+for (const item of base.PERSONAL_EXERCISES) {
+  if (!item.photo) continue;
+  assert.equal(item.photo.alt, item.name, `alt de ${item.id} é o nome do exercício`);
+  const file = path.join(root, 'src', 'assets', 'exercises', `${item.id}.webp`);
+  if (fs.existsSync(file)) {
+    const meta = await sharp(file).metadata();
+    assert.equal(item.photo.width, meta.width, `largura de ${item.id} bate com o arquivo`);
+    assert.equal(item.photo.height, meta.height, `altura de ${item.id} bate com o arquivo`);
+  }
 }
 
 console.log('F7 I1: rotina do dia, atribuição, validação, migração e remoção da biblioteca verificados.');

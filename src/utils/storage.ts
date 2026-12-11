@@ -441,6 +441,7 @@ export function createEmptyPersonalPlan(): WeeklyPlan {
       dayName,
       shortName,
       isActive: false,
+      state: 'none' as const,
       name: '',
       focuses: [],
       targetDurationMinutes: 45,

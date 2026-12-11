@@ -814,18 +814,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         return ex && ex.fase === 'treino';
       });
       if (firstWorkoutIdx > -1) {
-        if (window.confirm('Deseja pular o bloco de aquecimento e ir direto para o Treino Principal?')) {
-          soundManager.triggerHaptic([30]);
-          setExerciseIndex(firstWorkoutIdx);
-          setSetIndex(0);
-          setPhase('exercise');
-        }
+        soundManager.triggerHaptic([30]);
+        setExerciseIndex(firstWorkoutIdx);
+        setSetIndex(0);
+        setPhase('exercise');
       }
     } else if (currentExerciseData.fase === 'alongamento') {
-      if (window.confirm('Deseja finalizar o treino sem realizar os alongamentos finais?')) {
-        soundManager.triggerHaptic([30]);
-        handleTriggerFinish();
-      }
+      soundManager.triggerHaptic([30]);
+      handleTriggerFinish();
     }
   };
 

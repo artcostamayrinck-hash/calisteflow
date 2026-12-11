@@ -16,7 +16,11 @@ function checkOnce() {
     initialCheck = (async () => {
       const adapter = createBrowserMigrationAdapter();
       const version = await adapter.readVersion();
-      if (version === PERSONAL_DATA_MODEL) return { state: 'ready' as const };
+      if (version === PERSONAL_DATA_MODEL) {
+        // Se um reload caiu entre o commit do IDB e a limpeza local, termina aqui.
+        await adapter.cleanup?.();
+        return { state: 'ready' as const };
+      }
       const snapshot = await adapter.readSnapshot();
       const hasData = Object.values(snapshot.counts).some(value => value > 0);
       if (!hasData) {

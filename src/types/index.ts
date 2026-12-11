@@ -530,6 +530,8 @@ export interface WeeklyDayPlan {
   dayOfWeek: number; // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
   /** Fase 7: vínculo declarado com a rotina; sem cópia de exercícios. */
   routineId?: string;
+  /** Estado explícito do dia: treino, descanso ou nenhuma rotina atribuída. */
+  state?: 'routine' | 'rest' | 'none';
   dayName: string;
   shortName: string;
   isActive: boolean; // Treino ativo ou descanso

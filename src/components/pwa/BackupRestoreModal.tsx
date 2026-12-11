@@ -40,6 +40,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const [validationResult, setValidationResult] = useState<BackupValidationResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [pendingImportConfirm, setPendingImportConfirm] = useState<boolean>(false);
+  const [pendingAutoBackupId, setPendingAutoBackupId] = useState<string | null>(null);
   const [autoBackups, setAutoBackups] = useState(getAutomaticDataBackups);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -118,14 +120,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const handleConfirmImport = async () => {
     if (!selectedFileContent || !validationResult?.valid) return;
 
-    const confirmed = window.confirm(
-      'Atenção: A restauração substituirá seus dados atuais pelo conteúdo deste backup (um backup de segurança dos dados atuais será criado automaticamente antes da substituição). Deseja continuar?'
-    );
-
-    if (!confirmed) return;
-
     soundManager.triggerHaptic([50]);
     setIsProcessing(true);
+    setPendingImportConfirm(false);
 
     const result = await importBackupFromJSON(selectedFileContent);
 
@@ -158,11 +155,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   };
 
   const handleRestoreAutoBackup = (backupId: string) => {
-    const confirmed = window.confirm(
-      'Deseja restaurar este ponto de recuperação automático?'
-    );
-    if (!confirmed) return;
-
+    setPendingAutoBackupId(null);
     soundManager.triggerHaptic([40]);
     const ok = restoreDataBackup(backupId);
     if (ok) {
@@ -350,15 +343,38 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleConfirmImport}
-                  disabled={isProcessing}
-                  className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
-                  <span>Restaurar Todos os Dados Agora</span>
-                </button>
+                {pendingImportConfirm ? (
+                  <div className="mt-1 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2">
+                    <p className="text-[11px] text-amber-100">A restauração substitui os dados atuais. Um backup de segurança é criado antes.</p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleConfirmImport}
+                        disabled={isProcessing}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-amber-400 text-slate-950 font-black text-xs"
+                      >
+                        Confirmar restauração
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingImportConfirm(false)}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl border border-white/20 text-slate-100 font-semibold text-xs"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPendingImportConfirm(true)}
+                    disabled={isProcessing}
+                    className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
+                    <span>Restaurar Todos os Dados Agora</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -395,11 +411,20 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleRestoreAutoBackup(b.id)}
+                      onClick={() => setPendingAutoBackupId(pendingAutoBackupId === b.id ? null : b.id)}
                       className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[10px] font-bold active:scale-95 transition"
                     >
-                      Restaurar
+                      {pendingAutoBackupId === b.id ? 'Cancelar' : 'Restaurar'}
                     </button>
+                    {pendingAutoBackupId === b.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleRestoreAutoBackup(b.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition"
+                      >
+                        Confirmar
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

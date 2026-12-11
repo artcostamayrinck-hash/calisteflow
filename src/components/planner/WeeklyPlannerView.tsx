@@ -38,7 +38,9 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
     setError('');
     if (day.routineId && routines.some(routine => routine.id === day.routineId)) {
       setChoice({ kind: 'routine', routineId: day.routineId });
-    } else if (day.isActive === false && !day.routineId) {
+    } else if (day.state === 'none') {
+      setChoice({ kind: 'none' });
+    } else if (day.state === 'rest' || (day.state === undefined && day.isActive === false && !day.routineId)) {
       setChoice({ kind: 'rest' });
     } else {
       setChoice({ kind: 'none' });
@@ -74,14 +76,17 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
       <div className="flex flex-col gap-2">
         {orderedPlanDays.map(day => {
           const routine = day.routineId ? routines.find(item => item.id === day.routineId) : undefined;
-          const isRest = !day.isActive && !day.routineId;
-          const label = day.isActive === false
-            ? (isRest ? 'Descanso' : 'Sem rotina')
-            : routine
-              ? routine.title
-              : day.routineId
-                ? 'Rotina não encontrada'
-                : 'Sem rotina';
+          const isRest = day.state === 'rest' || (day.state === undefined && !day.isActive && !day.routineId);
+          const isNone = day.state === 'none';
+          const label = isRest
+            ? 'Descanso'
+            : isNone
+              ? 'Sem rotina'
+              : routine
+                ? routine.title
+                : day.routineId
+                  ? 'Rotina não encontrada'
+                  : 'Sem rotina';
           return (
             <button
               key={day.dayOfWeek}
@@ -94,7 +99,7 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-semibold text-[var(--cf-text)] break-words">{label}</span>
                 <span className="block text-[12px] text-[var(--cf-muted)] mt-0.5">
-                  {routine ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios` : day.isActive ? 'Sem treino atribuído' : 'Dia de descanso'}
+                  {routine ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios` : isRest ? 'Dia de descanso' : 'Sem treino atribuído'}
                 </span>
               </span>
             </button>

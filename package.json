@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "budget": "node scripts/check-performance-budget.cjs",
+    "photos:normalize": "node scripts/normalize-personal-photos.cjs",
     "test:viewports": "node scripts/test-mobile-viewports.cjs",
     "test:phase5": "node scripts/test-phase5-ui-a11y.mjs",
     "test:privacy": "node --experimental-strip-types scripts/test-privacy-settings.mjs",

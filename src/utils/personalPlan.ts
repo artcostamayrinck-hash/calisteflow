@@ -52,12 +52,17 @@ export function resolveToday(
   const session = latestSessionToday(history, now);
   if (!day) return { status: 'no-routine', day: null, routine: null, next: null, session };
 
-  // Primeiro uso: sem nenhuma rotina, o estado honesto não é "descanso".
-  if (routines.length === 0) {
-    return { status: 'no-routines', day, routine: null, next: null, session };
+  // Primeiro uso: sem nenhuma rotina e sem vínculo, o estado honesto não é "descanso".
+  if (day.state === 'none') {
+    return { status: 'no-routine', day, routine: null, next: null, session };
   }
 
-  if (day.isActive === false) {
+  if (day.state === 'rest') {
+    return { status: 'rest', day, routine: null, next: nextRoutineDay(plan, routines, now), session };
+  }
+
+  // Planos antigos sem `state`: isActive false ainda significa descanso.
+  if (day.state !== 'routine' && day.isActive === false) {
     return { status: 'rest', day, routine: null, next: nextRoutineDay(plan, routines, now), session };
   }
 
@@ -99,23 +104,23 @@ export function assignDay(
   const days = plan.days.map(day => {
     if (day.dayOfWeek !== dayOfWeek) return day;
     if (choice.kind === 'routine') {
-      return { ...day, routineId: choice.routineId, isActive: true, name: '', blocks: [] };
+      return { ...day, routineId: choice.routineId, isActive: true, state: 'routine' as const, name: '', blocks: [] };
     }
     if (choice.kind === 'rest') {
-      return { ...day, routineId: undefined, isActive: false, name: '', blocks: [] };
+      return { ...day, routineId: undefined, isActive: false, state: 'rest' as const, name: '', blocks: [] };
     }
-    return { ...day, routineId: undefined, isActive: false, name: '', blocks: [] };
+    return { ...day, routineId: undefined, isActive: false, state: 'none' as const, name: '', blocks: [] };
   });
   return { ...plan, days, updatedAt: new Date().toISOString() };
 }
 
-/** Apaga a rotina do dia quando a rotina é excluída; sessões não são tocadas. */
+/** Apaga a rotina do dia quando a rotina é excluída; mantém o vínculo para o estado honesto. */
 export function detachRoutineFromPlan(plan: WeeklyPlan, routineId: string): WeeklyPlan {
   let changed = false;
   const days = plan.days.map(day => {
     if (day.routineId !== routineId) return day;
     changed = true;
-    return { ...day, routineId: undefined, isActive: false, name: '', blocks: [] };
+    return { ...day, isActive: true, state: 'routine' as const, name: '', blocks: [] };
   });
   return changed ? { ...plan, days, updatedAt: new Date().toISOString() } : plan;
 }
