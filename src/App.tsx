@@ -133,15 +133,6 @@ export function App() {
     setIsDisclaimerOpen(false);
   };
 
-  const handleSelectAudienceProgram = (audienceProgramId: string) => {
-    const routine = routines.find(r => r.id === audienceProgramId);
-    if (routine) {
-      setDetailRoutine(routine);
-    } else {
-      setActiveTab('routines');
-    }
-  };
-
   // Active Workout Player State & Crash Recovery
   const [activeWorkoutRoutine, setActiveWorkoutRoutine] = useState<Routine | null>(null);
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState<boolean>(false);
@@ -543,7 +534,6 @@ export function App() {
       <SafeExecutionModal
         isOpen={isSafeExecutionOpen}
         onClose={() => setIsSafeExecutionOpen(false)}
-        onSelectAudienceProgram={handleSelectAudienceProgram}
       />
 
       {/* Global Search, Programs, Mobility & Interval Timer Modals */}

@@ -6,7 +6,6 @@ import {
   Heart,
   X,
   Home as HomeIcon,
-  Users,
   ClipboardCheck,
   CheckCircle2,
   Sparkles,
@@ -17,15 +16,13 @@ import { useFocusTrap } from '../../utils/useFocusTrap';
 interface SafeExecutionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectAudienceProgram?: (audienceId: string) => void;
 }
 
-type SafetyTab = 'golden_rules' | 'home_improv' | 'audiences' | 'cref_checklist';
+type SafetyTab = 'golden_rules' | 'home_improv' | 'cref_checklist';
 
 export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
   isOpen,
   onClose,
-  onSelectAudienceProgram,
 }) => {
   const [activeTab, setActiveTab] = useState<SafetyTab>('golden_rules');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -79,11 +76,10 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
         </div>
 
         {/* Tab Selector Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-900/60 border border-white/5 shrink-0">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-900/60 border border-white/5 shrink-0">
           {[
             { id: 'golden_rules' as const, label: 'Regras de Ouro', icon: Heart },
             { id: 'home_improv' as const, label: 'Móveis & Casa', icon: HomeIcon },
-            { id: 'audiences' as const, label: 'Por Público', icon: Users },
             { id: 'cref_checklist' as const, label: 'Revisão profissional', icon: ClipboardCheck },
           ].map(t => {
             const isActive = activeTab === t.id;
@@ -205,80 +201,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
             </div>
           )}
 
-          {/* TAB 3: PROGRAMAS ESTRUTURADOS POR PÚBLICO */}
-          {activeTab === 'audiences' && (
-            <div className="space-y-3 animate-in fade-in duration-200">
-              <p className="text-xs text-slate-400">
-                O CalisteFlow possui rotinas adaptadas para necessidades corporais e momentos de vida específicos:
-              </p>
-
-              <div className="space-y-2.5">
-                {[
-                  {
-                    id: 'prog-iniciante-absoluto',
-                    title: 'Iniciante Absoluto',
-                    badge: 'Zero Equipamento',
-                    desc: 'Foco em flexões inclinadas na parede/mesa e agachamento assistido para quem nunca treinou e quer construir base sem dor.',
-                  },
-                  {
-                    id: 'prog-mulheres-funcional',
-                    title: 'Mulheres: Força Funcional & Postura',
-                    badge: 'Glúteos & Core',
-                    desc: 'Prioriza cadeia posterior, estabilização escapular e progressão segura rumo às primeiras barras e flexões completas.',
-                  },
-                  {
-                    id: 'prog-40-longevidade',
-                    title: '40+ Longevidade Articular & Controle',
-                    badge: 'Baixo Impacto',
-                    desc: 'Opção de baixo impacto e ritmo controlado. Ajuste os movimentos às suas condições e procure orientação quando necessário.',
-                  },
-                  {
-                    id: 'prog-retorno-pausa',
-                    title: 'Retorno Pós-Pausa',
-                    badge: 'Volume 50%',
-                    desc: 'Opção para retomar gradualmente após uma pausa; o volume não substitui uma avaliação individual.',
-                  },
-                  {
-                    id: 'prog-casa-improvisos',
-                    title: 'Em Casa com Móveis Seguros',
-                    badge: 'Cadeiras & Portas',
-                    desc: 'Sugestões de exercícios em casa. Verifique a estabilidade dos apoios e não use móveis que possam deslizar ou tombar.',
-                  },
-                ].map(aud => (
-                  <div
-                    key={aud.id}
-                    className="p-3.5 rounded-2xl glass-card border border-white/5 flex items-start justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-xs text-slate-100">{aud.title}</span>
-                        <span className="text-[10px] font-extrabold px-2 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                          {aud.badge}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 leading-relaxed">{aud.desc}</p>
-                    </div>
-
-                    {onSelectAudienceProgram && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundManager.triggerHaptic([30]);
-                          onSelectAudienceProgram(aud.id);
-                          onClose();
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-[11px] shrink-0 border border-white/5 active:scale-95 transition"
-                      >
-                        Ver Treino
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: REVISÃO PROFISSIONAL */}
+          {/* TAB 3: REVISÃO PROFISSIONAL */}
           {activeTab === 'cref_checklist' && (
             <div className="space-y-3 animate-in fade-in duration-200">
               <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-2">

@@ -92,3 +92,13 @@ const home = read('src/components/home/HomeView.tsx');
 assert.ok(home.includes('item.targetText'), 'Home exibe o alvo em faixa do diretor');
 
 console.log('F7 I2: remoções completas, hub de 3 linhas, Meu físico e Histórico enxutos, aquecimentos com faixas do diretor.');
+
+// 8. Modal de segurança sem a aba 'Por Público' e sem programas prog-*.
+const safety = read('src/components/safety/SafeExecutionModal.tsx');
+for (const removed of ['audiences', 'onSelectAudienceProgram', 'Por Público', 'Ver Treino', 'prog-']) {
+  assert.equal(safety.includes(removed), false, `SafeExecutionModal sem ${removed}`);
+}
+assert.equal(safety.includes("'cref_checklist'"), true, 'abas restantes mantidas');
+assert.equal(app.includes('handleSelectAudienceProgram'), false, 'App sem handleSelectAudienceProgram');
+assert.equal(app.includes('onSelectAudienceProgram'), false, 'App não passa onSelectAudienceProgram');
+console.log('F7 I2 fix: modal de segurança sem programas por público.');
