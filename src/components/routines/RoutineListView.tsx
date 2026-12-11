@@ -1,238 +1,106 @@
 import { useState } from 'react';
-import type { Routine, ExerciseCategory, WorkoutSession } from '../../types';
-import { RoutineCard } from './RoutineCard';
-import { RoutineShareModal } from './RoutineShareModal';
-import { WorkoutGeneratorModal } from '../workout/WorkoutGeneratorModal';
+import type { Routine, WeeklyPlan, WorkoutSession } from '../../types';
+import { routineDays, routineMinutes, routineTotalSets } from '../../utils/personalPlan';
 import { soundManager } from '../../utils/audio';
-import { Plus, Search, Dumbbell, RotateCcw, X, Sparkles, Wand2, Calendar, Activity } from 'lucide-react';
+import { Plus, Search, X, Dumbbell } from 'lucide-react';
 
 interface RoutineListViewProps {
   routines: Routine[];
+  weeklyPlan: WeeklyPlan;
   history?: WorkoutSession[];
   onStartRoutine: (routine: Routine) => void;
   onEditRoutine: (routine: Routine) => void;
   onDuplicateRoutine: (routine: Routine) => void;
   onDeleteRoutine: (id: string) => void;
-  onViewDetails: (routine: Routine) => void;
   onCreateNewRoutine: () => void;
-  onResetDefaults: () => void;
-  onOpenPrograms?: () => void;
-  onOpenMobility?: () => void;
+  onOpenWeek: () => void;
 }
+
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 export const RoutineListView = ({
   routines,
-  history,
+  weeklyPlan,
   onStartRoutine,
   onEditRoutine,
   onDuplicateRoutine,
   onDeleteRoutine,
-  onViewDetails,
   onCreateNewRoutine,
-  onResetDefaults,
-  onOpenPrograms,
-  onOpenMobility,
+  onOpenWeek,
 }: RoutineListViewProps) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory | 'Todos'>('Todos');
-  const [sharingRoutine, setSharingRoutine] = useState<Routine | null>(null);
-  const [showGeneratorModal, setShowGeneratorModal] = useState(false);
+  const [query, setQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
-  const categories: Array<ExerciseCategory | 'Todos'> = [
-    'Todos',
-    'Push',
-    'Pull',
-    'Legs',
-    'Core',
-    'Skill',
-    'Full Body',
-  ];
-
-  const filteredRoutines = routines.filter(r => {
-    const query = searchQuery.toLowerCase();
-    const matchesSearch =
-      r.title.toLowerCase().includes(query) ||
-      r.description.toLowerCase().includes(query) ||
-      (r.targetAudience && r.targetAudience.toLowerCase().includes(query)) ||
-      (r.safetyNotes && r.safetyNotes.toLowerCase().includes(query));
-    const matchesCategory = selectedCategory === 'Todos' || r.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filtered = routines.filter(routine => routine.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <div className="view-4telas space-y-6 safe-dock-pb">
-      {/* Hero Welcome Banner */}
-      <div className="relative glass-card rounded-3xl p-5 sm:p-7 overflow-hidden border border-white/10 shadow-2xl">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none -ml-16 -mb-16" />
+    <section data-view="routines" className="cf-body safe-dock-pb">
+      <header className="mb-3">
+        <h1 className="cf-display text-[24px] leading-tight font-bold text-[var(--cf-text)]">Minhas rotinas</h1>
+        <p className="text-[13px] text-[var(--cf-muted)] mt-0.5">Suas rotinas fixas e os dias de cada uma.</p>
+      </header>
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              <Sparkles className="w-3.5 h-3.5" /> Calistenia & Força Funcional
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
-              Domine Seu <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Peso Corporal</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed">
-              Rotinas estruturadas para hipertrofia, força e habilidades estáticas sem necessidade de equipamentos pesados.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {onOpenPrograms && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  onOpenPrograms();
-                }}
-                className="px-3.5 py-3 rounded-2xl glass-card border border-white/15 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/[0.08] active:scale-95 transition cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 text-emerald-400" /> Programas
-              </button>
-            )}
-            {onOpenMobility && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.triggerHaptic([25]);
-                  onOpenMobility();
-                }}
-                className="px-3.5 py-3 rounded-2xl glass-card border border-white/15 text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/[0.08] active:scale-95 transition cursor-pointer"
-              >
-                <Activity className="w-4 h-4 text-teal-400" /> Preparação Articular
-              </button>
-            )}
-            <button
-              onClick={() => {
-                soundManager.triggerHaptic([30]);
-                setShowGeneratorModal(true);
-              }}
-              className="px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-500/20 via-blue-500/20 to-cyan-500/10 border border-cyan-500/40 text-cyan-300 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-950/20 hover:bg-cyan-500/30 hover:text-white active:scale-95 transition shrink-0 cursor-pointer"
-            >
-              <Wand2 className="w-4 h-4 text-cyan-400" /> Gerador Inteligente
-            </button>
-            <button
-              onClick={() => {
-                soundManager.triggerHaptic([40]);
-                onCreateNewRoutine();
-              }}
-              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" /> Nova Rotina
-            </button>
-          </div>
-        </div>
+      <div className="flex gap-1.5 mb-3" role="group" aria-label="Rotinas ou semana">
+        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[13px] font-semibold text-[var(--cf-accent)]">Rotinas</button>
+        <button type="button" onClick={onOpenWeek} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Semana</button>
       </div>
 
-      {/* Search Input Bar */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Buscar rotina por título ou foco muscular (ex: Push, Costas, Iniciante)..."
-          className="w-full pl-11 pr-10 py-3 rounded-2xl glass-card text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-emerald-500/60 placeholder:text-slate-500 shadow-md transition"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            className="absolute right-3.5 top-3.5 text-slate-400 hover:text-white"
-          >
-            <X className="w-4 h-4" />
+      <button type="button" onClick={onCreateNewRoutine} className="w-full min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold flex items-center justify-center gap-2 mb-3">
+        <Plus className="w-4 h-4" aria-hidden="true" /> Nova rotina
+      </button>
+
+      <label className="relative block mb-3">
+        <Search className="w-4 h-4 text-[var(--cf-muted)] absolute left-3 top-3.5" aria-hidden="true" />
+        <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar rotina por nome" aria-label="Buscar rotina" className="w-full min-h-11 pl-9 pr-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] text-[14px] text-[var(--cf-text)]" />
+        {query && (
+          <button type="button" onClick={() => setQuery('')} aria-label="Limpar busca" className="absolute right-0 top-0 min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
-      </div>
+      </label>
 
-      {/* Category Filter Pills com Indicador de Rolagem */}
-      <div className="relative">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none px-0.5">
-          {categories.map(cat => (
-            <button
-              key={cat}
-              onClick={() => {
-                soundManager.triggerHaptic([20]);
-                setSelectedCategory(cat);
-              }}
-              className={`px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${
-                selectedCategory === cat
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20'
-                  : 'glass-card text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+      {routines.length === 0 ? (
+        <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 text-center">
+          <Dumbbell className="w-8 h-8 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[14px] font-semibold text-[var(--cf-text)] mt-2">Nenhuma rotina ainda</p>
+          <p className="text-[13px] text-[var(--cf-muted)] mt-1">Crie a primeira rotina e atribua aos dias da semana.</p>
         </div>
-        <div className="pointer-events-none absolute left-0 top-0 bottom-1 w-2.5 bg-gradient-to-r from-slate-950 to-transparent" />
-        <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-5 bg-gradient-to-l from-slate-950 to-transparent" />
-      </div>
+      ) : filtered.length === 0 ? (
+        <p className="text-[13px] text-[var(--cf-muted)]">Nenhuma rotina com esse nome.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {filtered.map(routine => {
+            const days = routineDays(weeklyPlan, routine.id);
+            return (
+              <article key={routine.id} className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+                <h2 className="text-[15px] font-bold text-[var(--cf-text)] break-words">{routine.title}</h2>
+                <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">
+                  {routineMinutes(routine)} min · {routine.exercises.length} exercícios · {routineTotalSets(routine)} séries
+                </p>
+                <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">
+                  {days.length > 0 ? days.map(day => WEEKDAYS[day]).join(', ') : 'Sem dia atribuído'}
+                </p>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  <button type="button" onClick={() => onStartRoutine(routine)} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">Treinar</button>
+                  <button type="button" onClick={() => onEditRoutine(routine)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Editar</button>
+                  <button type="button" onClick={() => onDuplicateRoutine(routine)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Duplicar</button>
+                  <button type="button" onClick={() => { soundManager.triggerHaptic([20]); setPendingDelete(routine.id); }} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)]">Excluir</button>
+                </div>
 
-      {/* Grid of Routine Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        {filteredRoutines.map(routine => (
-          <RoutineCard
-            key={routine.id}
-            routine={routine}
-            onStart={onStartRoutine}
-            onEdit={onEditRoutine}
-            onDuplicate={onDuplicateRoutine}
-            onDelete={onDeleteRoutine}
-            onViewDetails={onViewDetails}
-            onShare={setSharingRoutine}
-          />
-        ))}
-      </div>
-
-      {/* Empty State */}
-      {filteredRoutines.length === 0 && (
-        <div className="p-12 text-center glass-card rounded-3xl border border-white/10 space-y-3">
-          <Dumbbell className="w-10 h-10 text-slate-600 mx-auto" />
-          <h2 className="text-base font-bold text-slate-200">Nenhuma rotina encontrada</h2>
-          <p className="text-xs text-slate-400 max-w-xs mx-auto">
-            Não encontramos rotinas correspondentes ao filtro atual.
-          </p>
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedCategory('Todos');
-            }}
-            className="text-xs text-emerald-400 hover:underline font-bold"
-          >
-            Limpar todos os filtros
-          </button>
+                {pendingDelete === routine.id && (
+                  <div className="mt-2 rounded-[12px] border border-[var(--cf-border)] p-2" role="alertdialog" aria-label="Confirmar exclusão">
+                    <p className="text-[13px] text-[var(--cf-text)]">Excluir "{routine.title}"? Os dias que usam esta rotina ficam sem rotina. Sessões salvas não são apagadas.</p>
+                    <div className="flex gap-2 mt-2">
+                      <button type="button" onClick={() => { onDeleteRoutine(routine.id); setPendingDelete(null); }} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">Excluir rotina</button>
+                      <button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Cancelar</button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
-
-      {/* Restore defaults helper */}
-      <div className="pt-2 flex justify-center">
-        <button
-          onClick={() => {
-            if (confirm('Deseja restaurar as rotinas pré-carregadas originais? Suas rotinas personalizadas serão mantidas.')) {
-              onResetDefaults();
-            }
-          }}
-          className="text-[11px] text-slate-500 hover:text-slate-400 flex items-center gap-1.5 transition"
-        >
-          <RotateCcw className="w-3 h-3" /> Restaurar Rotinas Padrão de Calistenia
-        </button>
-      </div>
-      {/* D21: Modal de Compartilhamento & Exportação de Ficha de Treino */}
-      {sharingRoutine && (
-        <RoutineShareModal
-          routine={sharingRoutine}
-          onClose={() => setSharingRoutine(null)}
-        />
-      )}
-      {/* Fase 2: Gerador Inteligente de Treinos */}
-      <WorkoutGeneratorModal
-        isOpen={showGeneratorModal}
-        onClose={() => setShowGeneratorModal(false)}
-        onStartRoutine={onStartRoutine}
-        history={history}
-      />
-    </div>
+    </section>
   );
 };

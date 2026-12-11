@@ -1,12 +1,11 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import type { Routine } from '../../types';
-import { BASE_EXERCISES } from '../../data/exercisesData';
-import { STRUCTURED_PROGRAMS } from '../../data/programsData';
+import { getVisiblePersonalExercises } from '../../data/personalExercises';
 import { MOBILITY_ROUTINES } from '../../data/mobilityRoutinesData';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useFocusTrap } from '../../utils/useFocusTrap';
-import { Search, X, Dumbbell, Calendar, Activity, BookOpen } from 'lucide-react';
+import { Search, X, Dumbbell, Activity, BookOpen } from 'lucide-react';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -14,7 +13,6 @@ interface GlobalSearchModalProps {
   onClose: () => void;
   onSelectExercise: (exerciseId: string) => void;
   onSelectRoutine: (routine: Routine) => void;
-  onSelectProgram: (programId: string) => void;
   onSelectMobility: () => void;
 }
 
@@ -24,7 +22,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onClose,
   onSelectExercise,
   onSelectRoutine,
-  onSelectProgram,
   onSelectMobility,
 }) => {
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -42,27 +39,23 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   const results = useMemo(() => {
     const q = query.trim();
+    const exercises = getVisiblePersonalExercises();
     if (!q) {
       return {
-        exercises: BASE_EXERCISES.slice(0, 4),
+        exercises: exercises.slice(0, 4),
         routines: routines.slice(0, 3),
-        programs: STRUCTURED_PROGRAMS.slice(0, 3),
         mobility: MOBILITY_ROUTINES.slice(0, 3),
       };
     }
     return {
-      exercises: BASE_EXERCISES.filter(
+      exercises: exercises.filter(
         ex =>
           isFuzzyMatch(ex.name, q) ||
-          isFuzzyMatch(ex.description, q) ||
-          ex.sinonimos?.some(s => isFuzzyMatch(s, q))
+          isFuzzyMatch(ex.description, q)
       ).slice(0, 8),
       routines: routines
         .filter(r => isFuzzyMatch(r.title, q) || isFuzzyMatch(r.description, q))
         .slice(0, 5),
-      programs: STRUCTURED_PROGRAMS.filter(
-        p => isFuzzyMatch(p.title, q) || isFuzzyMatch(p.description, q)
-      ).slice(0, 5),
       mobility: MOBILITY_ROUTINES.filter(
         m => isFuzzyMatch(m.title, q) || isFuzzyMatch(m.regionLabel, q) || isFuzzyMatch(m.subtitle, q)
       ).slice(0, 5),
@@ -74,7 +67,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const totalCount =
     results.exercises.length +
     results.routines.length +
-    results.programs.length +
     results.mobility.length;
 
   return (
@@ -136,29 +128,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-emerald-500/10 border border-white/5 flex items-center justify-between text-left"
                 >
                   <span className="text-xs font-bold text-slate-100">{ex.name}</span>
-                  <span className="text-[10px] text-slate-400">{ex.difficulty} • {ex.category}</span>
-                </button>
-              ))}
-            </section>
-          )}
-
-          {results.programs.length > 0 && (
-            <section className="space-y-1.5">
-              <h3 className="text-[10px] font-black uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" /> Programas Estruturados
-              </h3>
-              {results.programs.map(p => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onSelectProgram(p.id);
-                  }}
-                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-cyan-500/10 border border-white/5 flex items-center justify-between text-left"
-                >
-                  <span className="text-xs font-bold text-slate-100">{p.title}</span>
-                  <span className="text-[10px] text-slate-400">{p.durationWeeks} sem • {p.recommendedLevel}</span>
+                  <span className="text-[10px] text-slate-400">{ex.muscleGroup ?? 'Exercício'}</span>
                 </button>
               ))}
             </section>

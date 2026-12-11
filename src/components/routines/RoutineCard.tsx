@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { Routine, MuscleGroup } from '../../types';
-import { EXERCISES_DATABASE, MUSCLE_LABELS } from '../../data/exercisesData';
+import type { Routine } from '../../types';
+import { PERSONAL_MUSCLE_LABELS, getPersonalExercise } from '../../data/personalExercises';
 import { soundManager } from '../../utils/audio';
 import { Play, Clock, Dumbbell, MoreVertical, Edit2, Copy, Trash2, Zap, Share2 } from 'lucide-react';
 
@@ -24,16 +24,17 @@ export const RoutineCard = ({
   onShare,
 }: RoutineCardProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Compute targeted muscles across all exercises
   const primaryMuscles = Array.from(
     new Set(
       routine.exercises.flatMap(re => {
-        const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
-        return ex ? ex.primaryMuscles : [];
+        const ex = getPersonalExercise(re.exerciseId);
+        return ex?.muscleGroup ? [ex.muscleGroup] : [];
       })
     )
-  ) as MuscleGroup[];
+  ) as string[];
 
   const getDifficultyColor = (diff: Routine['difficulty']) => {
     switch (diff) {
@@ -174,9 +175,7 @@ export const RoutineCard = ({
                     <button
                       onClick={() => {
                         setMenuOpen(false);
-                        if (confirm(`Deseja realmente excluir a rotina "${routine.title}"?`)) {
-                          onDelete(routine.id);
-                        }
+                        setConfirmDelete(true);
                       }}
                       className="w-full px-3 py-2 text-left text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 border-t border-white/5"
                     >
@@ -201,15 +200,25 @@ export const RoutineCard = ({
         </p>
         {routine.safetyNotes && (
           <div className="mt-2.5 flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300/90 leading-tight">
-            <span className="shrink-0 font-bold">🛡️</span>
+            <span className="shrink-0 font-bold">Atenção</span>
             <span className="line-clamp-2">{routine.safetyNotes}</span>
+          </div>
+        )}
+
+        {confirmDelete && (
+          <div className="mt-2.5 p-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-[11px] text-rose-100 space-y-2" role="alert">
+            <p>Excluir a rotina "{routine.title}"? Os dias que a usam ficam sem rotina.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { onDelete(routine.id); setConfirmDelete(false); }} className="min-h-11 flex-1 rounded-lg bg-rose-500 text-white font-bold">Excluir</button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 flex-1 rounded-lg border border-white/20 text-slate-200 font-semibold">Cancelar</button>
+            </div>
           </div>
         )}
 
         {/* Exercises Preview List */}
         <div className="mt-3.5 space-y-1.5">
           {routine.exercises.slice(0, 3).map((re, idx) => {
-            const ex = EXERCISES_DATABASE.find(e => e.id === re.exerciseId);
+            const ex = getPersonalExercise(re.exerciseId);
             return (
               <div
                 key={idx}
@@ -239,7 +248,7 @@ export const RoutineCard = ({
                 key={m}
                 className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/[0.04] text-slate-300 border border-white/[0.06]"
               >
-                {MUSCLE_LABELS[m] || m}
+                {PERSONAL_MUSCLE_LABELS[m as keyof typeof PERSONAL_MUSCLE_LABELS] || m}
               </span>
             ))}
           </div>

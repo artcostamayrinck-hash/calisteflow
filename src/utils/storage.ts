@@ -20,8 +20,7 @@ import type {
 } from '../types';
 import type { AppSettings } from './appSettings';
 import { getAppSettings, saveAppSettings } from './appSettings';
-import { DEFAULT_ROUTINES } from '../data/routinesData';
-import { createPresetWeeklyPlan } from './workoutGenerator';
+import { PERSONAL_INITIAL_ROUTINES, createPersonalInitialPlan } from '../data/personalSeed';
 import { idbStorage } from './indexedDb';
 import { clearCalisteFlowLocalStorage } from './localStorageKeys';
 import {
@@ -32,6 +31,7 @@ import {
   getGoals,
 } from './healthStorage';
 import { SCHEMA_VERSION, SCHEMA_VERSION_KEY } from './schemaV3';
+import { isPersonalDataModel } from './dataModel';
 import { validateBackupBundle } from './backupValidation';
 export { validateBackupBundle } from './backupValidation';
 export type { BackupValidationResult } from './backupValidation';
@@ -236,11 +236,15 @@ export const clearAllLocalAppData = async (): Promise<{ success: boolean; error?
 export const getStoredRoutines = (): Routine[] => {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.ROUTINES) : null;
   if (!raw) {
-    writeAppStorage(STORAGE_KEYS.ROUTINES, JSON.stringify(DEFAULT_ROUTINES));
-    return DEFAULT_ROUTINES;
+    if (isPersonalDataModel()) {
+      writeAppStorage(STORAGE_KEYS.ROUTINES, JSON.stringify(PERSONAL_INITIAL_ROUTINES));
+      return PERSONAL_INITIAL_ROUTINES;
+    }
+    return [];
   }
-  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.ROUTINES, DEFAULT_ROUTINES);
-  return Array.isArray(parsed) && parsed.length > 0 ? (parsed as Routine[]) : DEFAULT_ROUTINES;
+  const parsed = readAppStorageJson<unknown>(STORAGE_KEYS.ROUTINES, []);
+  if (Array.isArray(parsed)) return parsed as Routine[];
+  return [];
 };
 
 export const saveRoutines = (routines: Routine[]): void => {
@@ -277,11 +281,6 @@ export const deleteRoutineById = (id: string): Routine[] => {
   const filtered = current.filter(r => r.id !== id);
   saveRoutines(filtered);
   return filtered;
-};
-
-export const resetToDefaultRoutines = (): Routine[] => {
-  saveRoutines(DEFAULT_ROUTINES);
-  return DEFAULT_ROUTINES;
 };
 
 export const getWorkoutHistory = (): WorkoutSession[] => {
@@ -411,13 +410,49 @@ export const calculateStats = (
 export const getStoredWeeklyPlan = (): WeeklyPlan => {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.WEEKLY_PLAN) : null;
   if (!raw) {
-    const defaultPlan = createPresetWeeklyPlan('ppl');
-    writeAppStorage(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(defaultPlan));
-    return defaultPlan;
+    if (isPersonalDataModel()) {
+      const initial = createPersonalInitialPlan();
+      writeAppStorage(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(initial));
+      return initial;
+    }
+    const emptyPlan = createPersonalInitialPlan();
+    writeAppStorage(STORAGE_KEYS.WEEKLY_PLAN, JSON.stringify(emptyPlan));
+    return emptyPlan;
   }
   const parsed = readAppStorageJson<WeeklyPlan | null>(STORAGE_KEYS.WEEKLY_PLAN, null);
-  return parsed && parsed.days ? parsed : createPresetWeeklyPlan('ppl');
+  if (parsed && parsed.days) return parsed;
+  return createPersonalInitialPlan();
 };
+
+/** Plano pessoal vazio: nenhum dia atribuído, sem bloco gerado. */
+export function createEmptyPersonalPlan(): WeeklyPlan {
+  const names = [
+    ['Domingo', 'DOM'], ['Segunda', 'SEG'], ['Terça', 'TER'], ['Quarta', 'QUA'],
+    ['Quinta', 'QUI'], ['Sexta', 'SEX'], ['Sábado', 'SÁB'],
+  ];
+  return {
+    id: 'personal-plan',
+    version: 1,
+    title: 'Minha semana',
+    userLevel: 'Intermediário',
+    equipments: [],
+    days: names.map(([dayName, shortName], dayOfWeek) => ({
+      dayOfWeek,
+      dayName,
+      shortName,
+      isActive: false,
+      state: 'none' as const,
+      name: '',
+      focuses: [],
+      targetDurationMinutes: 45,
+      goal: 'forca',
+      blocks: [],
+      isCustomized: true,
+    })),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export const saveWeeklyPlan = (plan: WeeklyPlan): void => {
   const updated = { ...plan, updatedAt: new Date().toISOString() };

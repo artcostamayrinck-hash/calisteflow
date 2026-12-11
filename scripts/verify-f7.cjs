@@ -1,0 +1,354 @@
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const http = require('http');
+const { WebSocket } = globalThis;
+
+const CHROME = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].find(p => fs.existsSync(p));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function serve() {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+  return new Promise(resolve => {
+    const server = http.createServer((req, res) => {
+      let p = decodeURIComponent(req.url.split('?')[0]);
+      if (p === '/') p = '/index.html';
+      const file = path.join(process.cwd(), 'dist', p);
+      if (!file.startsWith(path.join(process.cwd(), 'dist')) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(fs.readFileSync(path.join(process.cwd(), 'dist', 'index.html')));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+      res.end(fs.readFileSync(file));
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    ws.addEventListener('open', () => resolve(ws));
+    ws.addEventListener('error', reject);
+  });
+}
+let id = 0;
+function send(ws, method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const msgId = ++id;
+    const handler = event => {
+      const msg = JSON.parse(String(event.data));
+      if (msg.id === msgId) {
+        ws.removeEventListener('message', handler);
+        if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+        else resolve(msg.result);
+      }
+    };
+    ws.addEventListener('message', handler);
+    ws.send(JSON.stringify({ id: msgId, method, params }));
+  });
+}
+async function evalJs(ws, expression) {
+  const r = await send(ws, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
+  return r.result.value;
+}
+async function waitFor(ws, expr, timeout = 25000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await evalJs(ws, expr)) return true; } catch {}
+    await wait(200);
+  }
+  return false;
+}
+
+const todayNum = new Date().getDay();
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const routine = {
+  id: 'r-push', title: 'Push & Core', description: 'Rotina fixa de sexta', category: 'Full Body',
+  difficulty: 'Intermediário', estimatedMinutes: 30, isCustom: true,
+  createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  exercises: [
+    { exerciseId: 'ex-001', sets: 3, targetReps: 12, restSeconds: 60 },
+    { exerciseId: 'ex-003', sets: 3, targetHoldSeconds: 30, restSeconds: 60 },
+    { exerciseId: 'ex-004', sets: 2, targetReps: 15, restSeconds: 45 },
+    { exerciseId: 'ex-005', sets: 2, targetReps: 10, restSeconds: 45 },
+    { exerciseId: 'ex-006', sets: 2, targetReps: 8, restSeconds: 45 },
+    { exerciseId: 'ex-002', sets: 2, targetReps: 10, restSeconds: 45 },
+  ],
+};
+const planDays = Array.from({ length: 7 }, (_, dayOfWeek) => ({
+  dayOfWeek,
+  routineId: dayOfWeek === todayNum ? 'r-push' : undefined,
+  dayName: ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][dayOfWeek],
+  shortName: ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][dayOfWeek],
+  isActive: dayOfWeek === todayNum,
+  name: '', focuses: [], targetDurationMinutes: 45, goal: 'forca', blocks: [], isCustomized: true,
+}));
+const plan = { id: 'p', version: 1, title: 'Minha semana', userLevel: 'Intermediário', equipments: [], days: planDays, createdAt: '', updatedAt: '' };
+
+const today = new Date();
+const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+const doneSession = {
+  id: 'done-1', routineId: 'r-push', routineTitle: 'Push & Core',
+  startTime: `${dayKey}T08:00:00`, endTime: `${dayKey}T08:45:00`, durationSeconds: 2700,
+  totalSetsCompleted: 8, totalRepsCompleted: 72, totalIsometricSeconds: 60, musclesWorked: ['peito', 'core'],
+  exercises: [{ exerciseId: 'ex-001', exerciseName: 'Exercício 01 (placeholder)', completed: true, sets: [{ setNumber: 1, completed: true, completedReps: 12, rpe: 7 }] }],
+};
+
+const SEED_LEGACY = `(() => {
+  localStorage.setItem('calistheflow_health_disclaimer_accepted_v1','true');
+  localStorage.setItem('calistheflow_onboarding_dismissed','true');
+  localStorage.setItem('calistheflow_user_profile_v1', JSON.stringify({goal:'forca',level:'Iniciante',equipments:['nenhum'],daysSelected:[1,3,5],durationMinutes:30,focusMode:'auto',limitations:[]}));
+  if (localStorage.getItem('calistheflow_data_model_version') !== 'personal-1') {
+    localStorage.setItem('calistheflow_app_settings_v1', JSON.stringify({userName:'Arthur', largeText:false}));
+    localStorage.setItem('calistheflow_history_v1', JSON.stringify([{ id:'old-1', routineTitle:'Antigo', startTime:'2026-01-01T10:00:00', endTime:'2026-01-01T11:00:00', exercises:[] }]));
+    localStorage.setItem('calistheflow_routines_v1', JSON.stringify([{ id:'old-r', title:'Rotina antiga', description:'', category:'Push', difficulty:'Iniciante', estimatedMinutes:30, exercises:[], isCustom:true }]));
+    localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(${JSON.stringify(plan)}));
+  }
+  window.__f7Errors = [];
+  const oe = console.error.bind(console);
+  console.error = (...a) => { try { window.__f7Errors.push(a.map(String).join(' ')); } catch {} oe(...a); };
+  window.addEventListener('error', e => window.__f7Errors.push('error: ' + (e.message || e.type)));
+})()`;
+
+async function seedLegal(ws) {
+  await evalJs(ws, `(() => {
+    localStorage.setItem('calistheflow_routines_v1', JSON.stringify(${JSON.stringify([routine])}));
+    localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(${JSON.stringify(plan)}));
+    return true;
+  })()`);
+}
+
+async function main() {
+  const server = await serve();
+  const port = server.address().port;
+  const cdp = 9960 + Math.floor(Math.random() * 30);
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'caliste-f7-'));
+  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${cdp}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${userDataDir}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', 'about:blank'], { stdio: 'ignore' });
+  let ws;
+  const fail = [];
+  const check = (ok, label, extra) => {
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${label}${extra ? ' :: ' + extra : ''}`);
+    if (!ok) fail.push(label);
+  };
+  try {
+    let targets = [];
+    for (let i = 0; i < 60; i++) {
+      try {
+        targets = await (await fetch(`http://127.0.0.1:${cdp}/json`)).json();
+        if (targets.some(t => t.type === 'page' && t.webSocketDebuggerUrl)) break;
+      } catch {}
+      await wait(300);
+    }
+    ws = await connect(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+    await send(ws, 'Page.enable');
+    await send(ws, 'Runtime.enable');
+    await send(ws, 'Page.addScriptToEvaluateOnNewDocument', { source: SEED_LEGACY });
+    await send(ws, 'Emulation.setDeviceMetricsOverride', { width: 375, height: 844, deviceScaleFactor: 1, mobile: true });
+    const origin = `http://127.0.0.1:${port}`;
+    await send(ws, 'Page.navigate', { url: origin });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="migracao-pessoal"]'))`);
+    await waitFor(ws, `[...document.querySelectorAll('button')].some(b=>/Continuar e apagar/.test(b.textContent||''))`, 15000);
+    const gate = await evalJs(ws, `document.querySelector('[data-view="migracao-pessoal"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Sessões: 1/.test(gate) && /Rotinas: 1/.test(gate), '1 tela única mostra contagens antes de apagar', gate.slice(0, 140));
+    try {
+      await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>/Continuar e apagar/.test(x.textContent||'')); b.click(); return true; })()`);
+    } catch {}
+    await wait(1800);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(500);
+    const cleared = await evalJs(ws, `(() => { const routines=JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]'); const history=localStorage.getItem('calistheflow_history_v1'); const plan=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')||'null'); return { version: localStorage.getItem('calistheflow_data_model_version'), history, legacyRoutine: routines.some(r=>r.title==='Rotina antiga'), routines: routines.length, friday: plan?.days?.find(d=>d.dayOfWeek===5)?.routineId, settings: localStorage.getItem('calistheflow_app_settings_v1') }; })()`);
+    check(cleared.version === 'personal-1', '10 migração grava dataModelVersion personal-1', String(cleared.version));
+    check(!cleared.history && !cleared.legacyRoutine, '14 histórico e rotinas antigas apagados');
+    check(cleared.settings, '14 preferências permanecem');
+    check(cleared.routines === 4 && cleared.friday === 'personal-mon', 'base inicial do diretor entra com 4 rotinas e sexta aponta para segunda', JSON.stringify(cleared));
+
+    // Segunda execução não mostra tela nem apaga de novo.
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const gateGone = await evalJs(ws, `!document.querySelector('[data-view="migracao-pessoal"]')`);
+    check(gateGone, '10 segunda execução não altera nem pergunta de novo');
+    const seededHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Segunda-feira/.test(seededHome), 'base inicial aparece na Home do dia', seededHome.slice(0, 120));
+    check(/aquecimento/i.test(seededHome) && /círculos com os braços/i.test(seededHome), 'aquecimento aparece como etapa compacta no treino do dia');
+    check(!/Foto ainda não enviada/i.test(seededHome), 'aquecimento não mostra fallback individual de foto');
+    check(!/Programa|Atributos pendentes/.test(seededHome), '1 Home sem programa e sem faixa de atributos');
+    // Estado vazio continua existindo quando o diretor apaga as rotinas.
+    await evalJs(ws, `(() => { localStorage.setItem('calistheflow_routines_v1','[]'); const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d,routineId:undefined,isActive:false})); localStorage.setItem('calistheflow_weekly_plan_v1',JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const emptyHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Nenhuma rotina ainda/.test(emptyHome) && /Criar rotina/.test(emptyHome), '1 Home vazia sem programa', emptyHome.slice(0, 120));
+
+    // Atribuir rotina ao dia e reabrir.
+    await seedLegal(ws);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(500);
+    const routineHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Vamos treinar/.test(routineHome) && /Push & Core/.test(routineHome), '2 Home mostra a rotina atribuída ao dia', routineHome.slice(0, 160));
+    check(/cada lado/.test(routineHome), '2 contagem por lado aparece no treino do dia');
+    check(/Começar treino/.test(routineHome) && /12/.test(routineHome), '2 lista e botão principal presentes');
+    const expanded = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Ver todos os/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    check(expanded, '9 Ver todos expande a lista');
+
+    // Sem rotina no dia: nunca routines[0].
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d, routineId: d.dayOfWeek===${todayNum}? undefined : d.routineId, isActive: d.dayOfWeek===${todayNum}? false : d.isActive, state: d.dayOfWeek===${todayNum}? 'none' : d.state})); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const noRoutine = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(new RegExp('Nenhuma rotina em').test(noRoutine) && !/Push & Core/.test(noRoutine), '5 dia sem rotina não abre routines[0]', noRoutine.slice(0, 100));
+
+    // Descanso.
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:false,routineId:undefined,state:'rest'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const restHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Hoje é descanso/.test(restHome) && /Atribuir rotina a hoje/.test(restHome), '6 descanso não oferece treino por engano', restHome.slice(0, 120));
+
+    // Rotina apagada.
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'sumiu',state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const missing = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Rotina não encontrada/.test(missing), '8 rotina apagada tem estado próprio', missing.slice(0, 100));
+
+    // Concluído hoje.
+    await evalJs(ws, `(() => { localStorage.setItem('calistheflow_history_v1', JSON.stringify([${JSON.stringify(doneSession)}])); const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'r-push'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(400);
+    const done = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Treino de hoje concluído/.test(done) && /08:45/.test(done), '4 concluído hoje com hora, persistente', done.slice(0, 140));
+
+    // Semana: 7 linhas, atribuição inline.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Semana/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="planner"]'))`);
+    const week = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="planner"]'); return { rows: root.querySelectorAll('button[aria-label^="Rotina de"]').length, text: root.innerText.replace(/\\s+/g,' ') }; })()`);
+    check(week.rows === 7, '1/2 Semana tem 7 linhas', String(week.rows));
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="planner"] button[aria-label^="Rotina de"]')].find(x=>x.getAttribute('aria-label').includes(${JSON.stringify(['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][todayNum])})); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'))`);
+    const sheet = await evalJs(ws, `document.querySelector('[role="dialog"][aria-label="Rotina do dia"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Rotina do dia/.test(sheet) && /Descanso/.test(sheet) && /Sem rotina/.test(sheet), '1 Semana abre folha com rotina, descanso e sem rotina', sheet.slice(0, 130));
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); const labels=[...d.querySelectorAll('label')]; const r=labels.find(l=>/Push & Core/.test(l.innerText)); r.querySelector('input').click(); const save=[...d.querySelectorAll('button')].find(b=>/Salvar/.test(b.textContent||'')); save.click(); return true; })()`);
+    await wait(700);
+    const assignedAgain = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); return p.days.find(d=>d.dayOfWeek===${todayNum}).routineId; })()`);
+    check(assignedAgain === 'r-push', '2 atribuir rotina ao dia grava routineId');
+
+    // "Sem rotina" pela UI é diferente de descanso.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="planner"] button[aria-label^="Rotina de"]')].find(x=>x.getAttribute('aria-label').includes(${JSON.stringify(['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][todayNum])})); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'))`);
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); const l=[...d.querySelectorAll('label')].find(x=>/^Sem rotina$/.test(x.innerText.trim())); l.querySelector('input').click(); [...d.querySelectorAll('button')].find(b=>/Salvar/.test(b.textContent||'')).click(); return true; })()`);
+    await wait(700);
+    const noneStored = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); return p.days.find(d=>d.dayOfWeek===${todayNum}).state; })()`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    const noneHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+    check(noneStored === 'none' && /Nenhuma rotina em/.test(noneHome) && !/Hoje é descanso/.test(noneHome), '5b Sem rotina pela UI tem estado próprio', noneHome.slice(0, 100));
+    // Restaura a rotina para o restante do roteiro.
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'r-push',state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+
+    // Exercícios: base nova, sem biblioteca antiga; fallback de foto.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Treinos')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="treinos-hub"]'))`);
+    const hub = await evalJs(ws, `document.querySelector('[data-view="treinos-hub"]').innerText.replace(/\\s+/g,' ')`);
+    check(!/Programas/.test(hub), '8 hub sem linha Programas');
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="treinos-hub"] button')].find(x=>/Abrir Exercícios/.test(x.getAttribute('aria-label')||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="exercises"]'))`);
+    const exercises = await evalJs(ws, `document.querySelector('[data-view="exercises"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Remada Invertida na Barra/.test(exercises) && /Prancha Isométrica/.test(exercises), '15 base nova real do diretor aparece', exercises.slice(0, 170));
+    check(!/placeholders rotulados/.test(exercises), '15 base real não mostra aviso de placeholder');
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="exercises"] button')].find(x=>/Remada Invertida na Barra/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"]'))`);
+    const photo = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const img=d.querySelector('img'); return { text: d.innerText.replace(/\\s+/g,' '), src: img?.getAttribute('src')||'', alt: img?.getAttribute('alt')||'' }; })()`);
+    check(photo.src.length > 0 && photo.alt === 'Remada Invertida na Barra', '16 foto real aparece com alt exatamente igual ao nome', JSON.stringify({ src: photo.src.slice(0, 40), alt: photo.alt }).slice(0, 120));
+    check(!/Foto ainda não enviada/.test(photo.text), '16 exercício com foto não cai no bloco neutro');
+
+    // Editor: validação inline e base nova.
+    await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=routines` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"]'))`);
+    await wait(400);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/Nova rotina/.test(x.textContent||'')); b.click(); return true; })()`);
+    await wait(900);
+    const editorOpen = await evalJs(ws, `Boolean(document.querySelector('[role="dialog"]'))`);
+    check(editorOpen, '3 editor de rotina abre', await evalJs(ws, `JSON.stringify({ body: document.body.innerText.slice(0,220), errors: window.__f7Errors||[] })`));
+    if (editorOpen) {
+      await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const save=[...d.querySelectorAll('button')].find(b=>/Salvar rotina/.test(b.textContent||'')); save.click(); return true; })()`);
+      await wait(300);
+      const validation = await evalJs(ws, `document.querySelector('[role="dialog"]').innerText.replace(/\\s+/g,' ')`);
+      check(/Informe o nome da rotina/.test(validation) && /Adicione pelo menos um exercício/.test(validation), '3 validação inline sem alert nativo', validation.slice(0, 100));
+      await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const add=[...d.querySelectorAll('button')].find(b=>/Adicionar/.test(b.textContent||'')); add.click(); return true; })()`);
+      await wait(300);
+      const picker = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Escolher exercício"]'); return { text: d.innerText.replace(/\\s+/g,' '), placeholder: d.querySelector('input')?.getAttribute('placeholder') || '' }; })()`);
+      check(/^Buscar/.test(picker.placeholder) && /Remada Invertida na Barra/.test(picker.text), '3 seletor lista só base nova com busca', JSON.stringify(picker).slice(0, 160));
+      await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Escolher exercício"]'); const x=[...d.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Fechar'); x.click(); return true; })()`);
+      await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const c=[...d.querySelectorAll('button')].find(b=>/Cancelar/.test(b.textContent||'')); c.click(); return true; })()`);
+      await wait(300);
+    }
+
+    // Criterion 3: editar a rotina reflete na Home sem cópia.
+    const editButton = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/^Editar$/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    if (editButton) {
+      await wait(400);
+      await evalJs(ws, `(() => { const input=document.getElementById('routine-name'); const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; setter.call(input,'Push & Core Editada'); input.dispatchEvent(new Event('input',{bubbles:true})); const d=document.querySelector('[role="dialog"]'); const save=[...d.querySelectorAll('button')].find(b=>/Salvar rotina/.test(b.textContent||'')); save.click(); return true; })()`);
+      await wait(600);
+      await send(ws, 'Page.navigate', { url: `${origin}/` });
+      await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+      await wait(400);
+      const editedHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+      check(/Push & Core Editada/.test(editedHome), '3 editar rotina reflete na Home sem reiniciar', editedHome.slice(0, 110));
+      await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=routines` });
+      await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"]'))`);
+      await wait(400);
+      await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/^Excluir$/.test(x.textContent||'')); b.click(); return true; })()`);
+      await wait(250);
+      await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/Excluir rotina/.test(x.textContent||'')); b.click(); return true; })()`);
+      await wait(400);
+      const deleted = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); const h=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]'); return { attached: p.days.some(d=>d.routineId==='r-push'), sessionCount: h.length, routines: JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]').length }; })()`);
+      await send(ws, 'Page.navigate', { url: `${origin}/` });
+      await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+      await wait(400);
+      const deletedHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
+      check(deleted.attached && deleted.sessionCount === 1 && /Rotina não encontrada/.test(deletedHome), '7 apagar rotina mostra estado próprio e preserva sessões', JSON.stringify(deleted));
+    }
+
+    // 375, 44, texto grande, emoji e console.
+    await send(ws, 'Page.navigate', { url: `${origin}/` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(400);
+    const ui = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="home"]'); const targets=[...root.querySelectorAll('button, input, a')].filter(el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&(r.width<44||r.height<44);}).map(el=>(el.getAttribute('aria-label')||el.innerText||el.tagName).slice(0,24)); return { targets, overflow: document.documentElement.scrollWidth <= window.innerWidth + 1, text: root.innerText }; })()`);
+    check(ui.targets.length === 0, '17 Home 0 alvo < 44', JSON.stringify(ui.targets));
+    check(ui.overflow, '17 Home sem overflow em 375');
+    check(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(ui.text), '18 Home sem emoji');
+    await evalJs(ws, `(() => { const s=JSON.parse(localStorage.getItem('calistheflow_app_settings_v1')||'{}'); s.largeText=true; localStorage.setItem('calistheflow_app_settings_v1', JSON.stringify(s)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(500);
+    const largeHome = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="home"]'); const clipped=[...root.querySelectorAll('*')].filter(el=>el.children.length===0 && el.scrollWidth > el.clientWidth + 1 && el.innerText.trim()).length; return { overflow: document.documentElement.scrollWidth <= window.innerWidth + 1, clipped }; })()`);
+    check(largeHome.overflow && largeHome.clipped === 0, '17 texto grande sem overflow nem corte na Home', JSON.stringify(largeHome));
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Semana/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="planner"]'))`);
+    await wait(300);
+    const weekUi = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="planner"]'); const targets=[...root.querySelectorAll('button')].filter(el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&(r.width<44||r.height<44);}).length; return { targets, overflow: document.documentElement.scrollWidth <= window.innerWidth + 1, emoji: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(root.innerText) }; })()`);
+    check(weekUi.targets === 0 && weekUi.overflow && !weekUi.emoji, '17 Semana 44 px, sem overflow e sem emoji', JSON.stringify(weekUi));
+    const errors = await evalJs(ws, `window.__f7Errors || []`);
+    check(errors.length === 0, '18 zero erro de console', JSON.stringify(errors.slice(0, 3)));
+  } finally {
+    try { ws && ws.close(); } catch {}
+    try { chrome.kill(); } catch {}
+    try { server.close(); } catch {}
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+  }
+
+  console.log(fail.length === 0 ? 'F7 I1: TODOS OS CHECKS PASSARAM' : `F7 I1: ${fail.length} falha(s): ${fail.join(' | ')}`);
+  process.exit(fail.length === 0 ? 0 : 1);
+}
+
+main().catch(error => { console.error(error); process.exit(1); });

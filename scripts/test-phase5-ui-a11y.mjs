@@ -48,7 +48,6 @@ console.log('2.1. Auditando o diálogo de orientações de segurança...');
 const safetyCode = fs.readFileSync(path.join(root, 'src', 'components', 'safety', 'SafeExecutionModal.tsx'), 'utf8');
 const disclaimerCode = fs.readFileSync(path.join(root, 'src', 'components', 'safety', 'HealthDisclaimerModal.tsx'), 'utf8');
 const focusTrapCode = fs.readFileSync(path.join(root, 'src', 'utils', 'useFocusTrap.ts'), 'utf8');
-const reviewerCode = fs.readFileSync(path.join(root, 'src', 'data', 'exercises', 'reviewer.ts'), 'utf8');
 const plannerCode = fs.readFileSync(path.join(root, 'src', 'components', 'planner', 'WeeklyPlannerView.tsx'), 'utf8');
 const settingsCode = fs.readFileSync(path.join(root, 'src', 'utils', 'appSettings.ts'), 'utf8');
 assert(safetyCode.includes('role="dialog"') && disclaimerCode.includes('role="dialog"'), 'Avisos de segurança devem ser diálogos semânticos');
@@ -57,7 +56,6 @@ assert(focusTrapCode.includes('focusable[0].focus()'), 'A navegação por Tab de
 assert(focusTrapCode.includes('focusable[focusable.length - 1].focus()'), 'A navegação reversa deve permanecer dentro do diálogo');
 assert(safetyCode.includes('revisão profissional pendente'), 'O guia deve informar que aguarda revisão profissional');
 assert(!safetyCode.includes('CREF 084129-G/SP'), 'O guia não deve exibir uma credencial CREF não validada');
-assert(!reviewerCode.includes('Prof. Ricardo Santos') && !reviewerCode.includes('084129-G/SP'), 'O catálogo não deve alegar credenciais não verificadas');
 assert(settingsCode.includes("weekStartsOn: 'monday'"), 'A semana deve ter um padrão local configurado');
 assert(plannerCode.includes('orderedPlanDays.map'), 'A preferência de início da semana deve ordenar o planejador');
 console.log('  ✓ Semântica, contenção de foco e estado de revisão pendente validados.\n');
@@ -79,9 +77,9 @@ const homeCode = fs.readFileSync(path.join(root, 'src', 'components', 'home', 'H
 const profileCode = fs.readFileSync(path.join(root, 'src', 'components', 'profile', 'ProfileView.tsx'), 'utf8');
 const appCode = fs.readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8');
 assert(!homeCode.includes('DashboardCustomizerModal'), 'HomeView nao deve carregar personalizacao de modulos');
-assert(homeCode.includes('computeConsistency'), 'HomeView deve ler a Consistencia real do historico');
-assert(homeCode.includes('MUSCLE_ANATOMY_INFO'), 'HomeView deve usar a biblioteca anatomica para a dica do dia');
-assert(homeCode.includes('MuscleMap'), 'HomeView deve manter a ilustracao anatomica dos musculos');
+assert(homeCode.includes('resolveToday'), 'HomeView deve ler a rotina atribuida ao dia sem fallback');
+assert(!homeCode.includes('onOpenPrograms'), 'HomeView da reforma nao deve oferecer programas');
+assert(!homeCode.includes('Atributos pendentes'), 'HomeView da reforma nao deve exibir faixa de atributos');
 assert(profileCode.includes('ThemeSelector'), 'ProfileView deve renderizar ThemeSelector');
 assert(profileCode.includes('BackupRestoreModal'), 'ProfileView deve manter backup e dados');
 assert(profileCode.includes('InstallGuideModal'), 'ProfileView deve manter a instalacao do app');
@@ -104,12 +102,7 @@ const filesToCheck = [
   'src/App.tsx',
   'src/components/visuals/figure/types.ts',
   'src/components/visuals/figure/constants.ts',
-  'src/components/visuals/figure/renderers.tsx',
-  'src/components/visuals/figure/ExerciseFigure.tsx',
-  'src/components/visuals/figure/ExerciseMedia.tsx',
-  'src/components/visuals/figure/BiomechanicsInspectorModal.tsx',
   'src/components/workout/WorkoutPlayer.tsx',
-  'src/components/workout/ExerciseVideoPlayer.tsx',
   'src/components/home/HomeView.tsx',
 ];
 
