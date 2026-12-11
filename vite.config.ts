@@ -44,7 +44,7 @@ function versionedServiceWorkerPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: './',
+  base: '/',
   define: {
     __APP_VERSION__: JSON.stringify('4.2.0'),
     __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()),

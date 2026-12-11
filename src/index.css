@@ -779,6 +779,9 @@ html.theme-light {
 html.cf-large-text .attr-grid { grid-template-columns: repeat(2, 1fr); }
 .rpe-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 html.cf-large-text .rpe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Ficha do exercício: 3 chips viram 2 por linha; biomecânica vira 1 coluna. */
+html.cf-large-text .cf-detail-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.cf-large-text .cf-bio-grid { grid-template-columns: 1fr; gap-y: 0.25rem; }
 /* Texto grande: a comparação mostra 2 sessões; a 3ª fica atrás de "ver anterior". */
 html.cf-large-text .cf-compare-table th:nth-child(4),
 html.cf-large-text .cf-compare-table td:nth-child(4) { display: none; }

@@ -1,5 +1,5 @@
-﻿import { useState, useEffect, lazy, Suspense } from 'react';
-import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup } from './types';
+﻿import { useState, useEffect, lazy, Suspense, useRef } from 'react';
+import type { Routine, WorkoutSession, WorkoutStats, WeeklyPlan, ActiveWorkoutBackup, Exercise } from './types';
 import {
   getStoredRoutines,
   saveSingleRoutine,
@@ -81,6 +81,9 @@ function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
     }
 
     const shortcut = search.get('shortcut');
+    if (hash.startsWith('#exercicio-')) {
+      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', '') };
+    }
     if (shortcut === 'exercises') return { tab: 'exercises', exerciseId: null };
     if (shortcut === 'today' || shortcut === 'planner') return { tab: 'planner', exerciseId: null };
     if (shortcut === 'routines') return { tab: 'routines', exerciseId: null };
@@ -92,8 +95,9 @@ function parseInitialRoute(): { tab: NavTab; exerciseId: string | null } {
       return { tab: 'exercises', exerciseId: decodeURIComponent(exMatch[1]) };
     }
 
-    if (hash.startsWith('#exercicio-')) {
-      return { tab: 'exercises', exerciseId: hash.replace('#exercicio-', '') };
+    // Lista canônica com filtros no URL: /exercicios?... e /calisteflow/exercicios?...
+    if (/^\/(?:calisteflow\/)?exercicios\/?$/.test(path)) {
+      return { tab: 'exercises', exerciseId: null };
     }
   } catch (e) {
     console.warn('[Routing] Erro ao analisar rota inicial:', e);
@@ -208,6 +212,7 @@ export function App() {
   const [mobilityTab, setMobilityTab] = useState<'mobilidade' | 'preparacao' | 'postura'>('mobilidade');
   const [mobilityRegion, setMobilityRegion] = useState<MobilityRegionId | 'todas'>('todas');
   const [showIntervalTimer, setShowIntervalTimer] = useState<boolean>(false);
+  const returnTabRef = useRef<NavTab | null>(null);
 
   useEffect(() => {
     syncSeoMetadata(activeTab, inspectExerciseId);
@@ -218,9 +223,7 @@ export function App() {
     const handlePopState = () => {
       const route = parseInitialRoute();
       setActiveTab(route.tab);
-      if (route.exerciseId) {
-        setInspectExerciseId(route.exerciseId);
-      }
+      setInspectExerciseId(route.exerciseId ?? null);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -329,9 +332,33 @@ export function App() {
   };
 
   const handleInspectExerciseFromRoutine = (exerciseId: string) => {
+    returnTabRef.current = activeTab;
     setDetailRoutine(null);
     setInspectExerciseId(exerciseId);
     setActiveTab('exercises');
+  };
+
+  const handleStartExercise = (exercise: Exercise) => {
+    const rest = exercise.defaultRestSeconds || 60;
+    const workSeconds = exercise.type === 'isometric' ? (exercise.defaultHoldSeconds || 30) : (exercise.defaultReps || 10) * 4;
+    const routine: Routine = {
+      id: `single-${exercise.id}-${Date.now()}`,
+      title: exercise.name,
+      description: exercise.description,
+      category: exercise.category,
+      difficulty: exercise.difficulty,
+      estimatedMinutes: Math.max(3, Math.ceil((exercise.defaultSets * (workSeconds + rest)) / 60)),
+      exercises: [{
+        exerciseId: exercise.id,
+        sets: exercise.defaultSets,
+        ...(exercise.type === 'isometric' ? { targetHoldSeconds: exercise.defaultHoldSeconds } : { targetReps: exercise.defaultReps }),
+        restSeconds: rest,
+      }],
+      isCustom: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    handleStartRoutine(routine);
   };
 
   return (
@@ -524,6 +551,13 @@ export function App() {
           <ExerciseLibraryView
             initialExerciseId={inspectExerciseId}
             onActiveExerciseChange={id => setInspectExerciseId(id)}
+            onStartExercise={handleStartExercise}
+            canReturnToOrigin={Boolean(returnTabRef.current)}
+            onReturnToOrigin={() => {
+              const tab = returnTabRef.current;
+              returnTabRef.current = null;
+              if (tab) setActiveTab(tab);
+            }}
             onOpenMobility={() => {
               setMobilityRegion('todas');
               setMobilityTab('mobilidade');
@@ -616,6 +650,7 @@ export function App() {
           routines={routines}
           onClose={() => setShowGlobalSearch(false)}
           onSelectExercise={exerciseId => {
+            returnTabRef.current = activeTab;
             setInspectExerciseId(exerciseId);
             setActiveTab('exercises');
           }}
@@ -648,6 +683,7 @@ export function App() {
           initialRegion={mobilityRegion}
           onClose={() => setShowMobilityModal(false)}
           onInspectExercise={exerciseId => {
+            returnTabRef.current = activeTab;
             setInspectExerciseId(exerciseId);
             setActiveTab('exercises');
           }}

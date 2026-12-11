@@ -71,7 +71,7 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                         markerHeight="9"
                         orient="auto-start-reverse"
                       >
-                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#0b1220" />
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#000" />
                       </marker>
                       <marker
                         id={markerId}
@@ -91,10 +91,10 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                       y1={arrow.y1}
                       x2={arrow.x2}
                       y2={arrow.y2}
-                      stroke="#0b1220"
-                      strokeWidth="18"
+                      stroke="#000"
+                      strokeWidth="20"
                       strokeLinecap="round"
-                      opacity="0.9"
+                      opacity="1"
                       markerEnd={`url(#${markerId}-casing)`}
                     />
                     <line
@@ -117,9 +117,9 @@ export const MotorPatternFrames: React.FC<MotorPatternFramesProps> = ({
                         cy={staticMarker.y}
                         r="24"
                         fill="none"
-                        stroke="#0b1220"
-                        strokeWidth="18"
-                        opacity="0.9"
+                        stroke="#000"
+                        strokeWidth="20"
+                        opacity="1"
                       />
                       <circle
                         cx={staticMarker.x}
