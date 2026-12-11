@@ -4,11 +4,15 @@
  * falha explícita; nunca finge ter gravado.
  */
 
-import type { Assessment, BodyMeasurement, RecordEntry } from '../types';
+import type { Assessment, BodyMeasurement, Goal, RecordEntry, WellnessLog } from '../types';
 import { idbStorage } from './indexedDb';
 import { validateBodyMeasurement } from './bodyMeasurementValidation';
+import { validateWellnessLog } from './wellnessValidation';
+import { validateGoal } from './goalValidation';
 
 export { BODY_LIMITS, validateBodyMeasurement } from './bodyMeasurementValidation';
+export { validateWellnessLog } from './wellnessValidation';
+export { validateGoal } from './goalValidation';
 export type { ValidationResult } from './bodyMeasurementValidation';
 
 export interface SaveResult {
@@ -59,4 +63,36 @@ export async function saveRecordEntry(record: RecordEntry): Promise<SaveResult> 
 export async function getRecordEntries(): Promise<RecordEntry[]> {
   const all = await idbStorage.getAll<RecordEntry>('records');
   return all.sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime());
+}
+
+/** Registro diário de bem-estar. Um log por data; id estável derivado da data. */
+export async function saveWellnessLog(log: WellnessLog): Promise<SaveResult> {
+  const validation = validateWellnessLog(log);
+  if (!validation.valid) return { ok: false, error: validation.errors.join('; ') };
+  return saveOne('wellness', log);
+}
+
+export async function getWellnessLogs(): Promise<WellnessLog[]> {
+  const all = await idbStorage.getAll<WellnessLog>('wellness');
+  return all.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+export async function deleteWellnessLog(id: string): Promise<boolean> {
+  return idbStorage.delete('wellness', id);
+}
+
+/** Objetivo declarado. Vários podem coexistir; nada é inferido na gravação. */
+export async function saveGoal(goal: Goal): Promise<SaveResult> {
+  const validation = validateGoal(goal);
+  if (!validation.valid) return { ok: false, error: validation.errors.join('; ') };
+  return saveOne('goals', goal);
+}
+
+export async function getGoals(): Promise<Goal[]> {
+  const all = await idbStorage.getAll<Goal>('goals');
+  return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function deleteGoal(id: string): Promise<boolean> {
+  return idbStorage.delete('goals', id);
 }

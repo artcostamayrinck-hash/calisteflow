@@ -15,6 +15,8 @@ import type {
   Assessment,
   BodyMeasurement,
   RecordEntry,
+  WellnessLog,
+  Goal,
 } from '../types';
 import type { AppSettings } from './appSettings';
 import { getAppSettings, saveAppSettings } from './appSettings';
@@ -22,7 +24,13 @@ import { DEFAULT_ROUTINES } from '../data/routinesData';
 import { createPresetWeeklyPlan } from './workoutGenerator';
 import { idbStorage } from './indexedDb';
 import { clearCalisteFlowLocalStorage } from './localStorageKeys';
-import { getAssessments, getBodyMeasurements, getRecordEntries } from './healthStorage';
+import {
+  getAssessments,
+  getBodyMeasurements,
+  getRecordEntries,
+  getWellnessLogs,
+  getGoals,
+} from './healthStorage';
 import { SCHEMA_VERSION, SCHEMA_VERSION_KEY } from './schemaV3';
 import { validateBackupBundle } from './backupValidation';
 export { validateBackupBundle } from './backupValidation';
@@ -879,6 +887,8 @@ export interface FullBackupBundle {
   assessments?: Assessment[];
   bodyMeasurements?: BodyMeasurement[];
   recordEntries?: RecordEntry[];
+  wellnessLogs?: WellnessLog[];
+  goals?: Goal[];
 }
 
 export const generateFullBackupBundle = (): FullBackupBundle => {
@@ -906,16 +916,20 @@ export const generateFullBackupBundle = (): FullBackupBundle => {
 
 /** Bundle completo v3: inclui as entidades que moram só no IndexedDB. */
 export const generateFullBackupBundleAsync = async (): Promise<FullBackupBundle> => {
-  const [assessments, bodyMeasurements, recordEntries] = await Promise.all([
+  const [assessments, bodyMeasurements, recordEntries, wellnessLogs, goals] = await Promise.all([
     getAssessments(),
     getBodyMeasurements(),
     getRecordEntries(),
+    getWellnessLogs(),
+    getGoals(),
   ]);
   return {
     ...generateFullBackupBundle(),
     assessments,
     bodyMeasurements,
     recordEntries,
+    wellnessLogs,
+    goals,
   };
 };
 
@@ -963,6 +977,8 @@ export const importFullBackupBundle = async (
       ...(Array.isArray(bundle.assessments) ? bundle.assessments.map(item => ({ store: 'assessments', item })) : []),
       ...(Array.isArray(bundle.bodyMeasurements) ? bundle.bodyMeasurements.map(item => ({ store: 'measurements', item })) : []),
       ...(Array.isArray(bundle.recordEntries) ? bundle.recordEntries.map(item => ({ store: 'records', item })) : []),
+      ...(Array.isArray(bundle.wellnessLogs) ? bundle.wellnessLogs.map(item => ({ store: 'wellness', item })) : []),
+      ...(Array.isArray(bundle.goals) ? bundle.goals.map(item => ({ store: 'goals', item })) : []),
     ];
     if (v3Entries.length > 0 && !(await idbStorage.commit(v3Entries))) {
       return { success: false, message: 'Não foi possível gravar as avaliações e medidas no dispositivo. Nada foi substituído.' };

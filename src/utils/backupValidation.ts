@@ -2,6 +2,8 @@
 
 import type { FullBackupBundle } from './storage';
 import { validateBodyMeasurement } from './bodyMeasurementValidation.ts';
+import { validateWellnessLog } from './wellnessValidation.ts';
+import { validateGoal } from './goalValidation.ts';
 import { SCHEMA_VERSION } from './schemaV3.ts';
 
 export interface BackupValidationResult {
@@ -35,6 +37,24 @@ export function validateBackupBundle(data: unknown): BackupValidationResult {
       const check = validateBodyMeasurement(obj.bodyMeasurements[i]);
       if (!check.valid) {
         return { valid: false, error: `Medida corporal ${i + 1} inválida: ${check.errors.join('; ')}` };
+      }
+    }
+  }
+
+  if (Array.isArray(obj.wellnessLogs)) {
+    for (let i = 0; i < obj.wellnessLogs.length; i += 1) {
+      const check = validateWellnessLog(obj.wellnessLogs[i]);
+      if (!check.valid) {
+        return { valid: false, error: `Registro de bem-estar ${i + 1} inválido: ${check.errors.join('; ')}` };
+      }
+    }
+  }
+
+  if (Array.isArray(obj.goals)) {
+    for (let i = 0; i < obj.goals.length; i += 1) {
+      const check = validateGoal(obj.goals[i]);
+      if (!check.valid) {
+        return { valid: false, error: `Objetivo ${i + 1} inválido: ${check.errors.join('; ')}` };
       }
     }
   }
