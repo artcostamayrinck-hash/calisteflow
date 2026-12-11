@@ -135,18 +135,22 @@ async function run() {
     check(/Demonstração do movimento base:/.test(inherited), '7 demo herdada rotulada', inherited.slice(0, 160));
     check(/Ver movimento base/.test(inherited), '7 link para o movimento base', '');
 
-    // 7b. B7: quadro próprio igual ao base herda com rótulo (provas do Xerife).
-    for (const id of ['barra-com-elastico', 'hip-thrust-banco', 'prancha-antebracos', 'diamond_pushup']) {
+    // 7b. B7/B8: quadro próprio igual ao base, ou não desenhado pelo motor, herda com rótulo.
+    for (const id of ['barra-com-elastico', 'hip-thrust-banco', 'prancha-antebracos', 'diamond_pushup', 'remada-argolas', 'slider-leg-curl']) {
       await goto(ws, `${origin}/exercicios/${id}`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
       const proof = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
       check(/Demonstração do movimento base:/.test(proof), `7b ${id} herda com rótulo`, proof.slice(0, 120));
     }
+    // 7b-remada: prova nomeada do Xerife — herda a Australiana, porque o motor não desenha isRings.
+    await goto(ws, `${origin}/exercicios/remada-argolas`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
+    const remadaText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
+    check(/Remada Australiana/.test(remadaText), '7b remada-argolas rotula a Remada Australiana', remadaText.slice(0, 160));
 
-    // 7c. Quadro próprio auditado nunca herda (as provas dos 28: pull-up, dips, slider, HSPU livre).
-    for (const id of ['pullup', 'dip', 'slider-leg-curl', 'hspu-livre']) {
+    // 7c. Quadro próprio auditado E desenhado diferente nunca herda.
+    for (const id of ['pullup', 'dip', 'hspu-livre', 'dead-hang-toalha']) {
       await goto(ws, `${origin}/exercicios/${id}`, `Boolean(document.querySelector('[data-view="exercise-detail"]')) && document.body.innerText.includes('Como executar')`);
       const ownText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
-      check(!/Demonstração do movimento base:/.test(ownText), `7c ${id} com quadro próprio não herda`, ownText.slice(0, 120));
+      check(!/Demonstração do movimento base:/.test(ownText), `7c ${id} com quadro próprio distinto não herda`, ownText.slice(0, 120));
     }
 
     // 6. Substitutos: máx. 3, abrem ficha e voltam.

@@ -1,7 +1,6 @@
 import type { Exercise } from '../types';
 import { REFERENCE_POSES_DATA } from '../components/visuals/figure/referencePoseData';
-import { getAnimationDefForExercise } from '../components/visuals/figure/poseDatabase';
-import type { ExerciseAnimationDef } from '../components/visuals/figure/types';
+import { drawReferenceSvg, getReferenceExerciseDef } from '../components/visuals/figure/referenceEngine';
 
 export interface DemonstrationResolution {
   /** Exercício cujo motor visual será desenhado. */
@@ -15,42 +14,30 @@ export interface DemonstrationResolution {
 const DIFF_ORDER = ['Iniciante', 'Intermediário', 'Avançado', 'Elite'];
 const SAMPLES = [0, 0.25, 0.5, 0.75, 1];
 
-const defCache = new Map<string, ExerciseAnimationDef>();
 const signatureCache = new Map<string, string>();
 const referenceCache = new WeakMap<Exercise[], Map<string, number>>();
 
-function defFor(exercise: Exercise): ExerciseAnimationDef {
-  const cached = defCache.get(exercise.id);
-  if (cached) return cached;
-  const def = getAnimationDefForExercise(exercise.id, exercise.name);
-  defCache.set(exercise.id, def);
-  return def;
-}
-
-function round(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-function renderSignature(exercise: Exercise): string {
-  const cached = signatureCache.get(exercise.id);
-  if (cached) return cached;
-  const def = defFor(exercise);
-  const signature = SAMPLES.map(t => {
-    const pose = def.generatePose(t);
-    const joints = Object.fromEntries(
-      Object.entries(pose.joints)
-        .filter(([, point]) => point && typeof point.x === 'number' && typeof point.y === 'number')
-        .map(([key, point]) => [key, [round(point!.x), round(point!.y)]])
-    );
-    return JSON.stringify({
-      view: pose.view,
-      joints,
-      prop: pose.prop ?? def.defaultProp ?? null,
-      shadow: pose.shadow ? { rx: round(pose.shadow.rx ?? 0), ry: round(pose.shadow.ry ?? 0) } : null,
-    });
+/**
+ * Assinatura do desenho REAL: usa o mesmo motor que a ficha desenha
+ * (getReferenceExerciseDef -> drawReferenceSvg), não o poseDatabase.
+ * Compara só a geometria (d, posições, dimensões), ignorando cores de músculo.
+ */
+function renderSignature(id: string): string {
+  const cached = signatureCache.get(id);
+  if (cached !== undefined) return cached;
+  const ex = getReferenceExerciseDef(id);
+  const geometry = SAMPLES.map(u => {
+    const svg = drawReferenceSvg(ex, u);
+    const tags = svg.match(/<(?:path|rect|circle|ellipse|line|polygon|polyline)\b[^>]*>/g) ?? [];
+    return tags.map(tag => {
+      const attrs = (tag.match(/\b(?:d|cx|cy|r|rx|ry|x1|y1|x2|y2|x|y|width|height|points)="[^"]*"/g) ?? [])
+        .join(';')
+        .replace(/url\(#[^)]*\)/g, 'url(#id)');
+      return attrs;
+    }).join('||');
   }).join('|');
-  signatureCache.set(exercise.id, signature);
-  return signature;
+  signatureCache.set(id, geometry);
+  return geometry;
 }
 
 /** Chave do quadro auditado do exercício no catálogo de poses. */
@@ -96,9 +83,11 @@ function rankCandidates(candidates: Exercise[], exercise: Exercise): Exercise[] 
 }
 
 /**
- * Movimento base vem SÓ da relação declarada nos dados, e precisa ter quadro auditado:
- * regressões citadas, quem declara o exercício como progressão/variação e, por fim,
- * progressões/variações citadas pelo próprio exercício.
+ * Movimento base vem SÓ da relação declarada nos dados. Prioriza uma CÓPIA EXATA:
+ * candidato relacionado cujo desenho renderizado é idêntico ao do exercício e que é
+ * mais fundamental. Sem cópia exata, usa a ordem: regressões citadas; quem declara o
+ * exercício como progressão/variação; progressões/variações citadas pelo próprio exercício.
+ * Só entram candidatos com quadro auditado.
  */
 export function declaredBase(exercise: Exercise, all: Exercise[]): Exercise | null {
   const byId = new Map(all.map(item => [item.id, item]));
@@ -112,53 +101,63 @@ export function declaredBase(exercise: Exercise, all: Exercise[]): Exercise | nu
   const forward = withPose([...(exercise.progressoes ?? []), ...(exercise.variacoes ?? [])]);
   const merged = [...new Map([...direct, ...reverse, ...forward].map(item => [item.id, item])).values()];
   if (merged.length === 0) return null;
-  return rankCandidates(merged, exercise)[0];
-}
 
-/** Cópia exata declarada pelo exercício como progressão/variação sua, de quadro mais fundamental. */
-function duplicateBase(exercise: Exercise, all: Exercise[]): Exercise | null {
-  const key = poseKey(exercise.id);
-  if (!key) return null;
-  const byId = new Map(all.map(item => [item.id, item]));
-  const signature = renderSignature(exercise);
-  return [...new Set([...(exercise.progressoes ?? []), ...(exercise.variacoes ?? [])])]
-    .map(id => byId.get(id))
-    .filter((item): item is Exercise => Boolean(item
-      && item.id !== exercise.id
-      && poseKey(item.id) === key
-      && renderSignature(item) === signature
-      && moreFundamental(item, exercise, all)))
-    .sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
+  // Cópia exata de quadro renderizado: é o base honesto mesmo que outro parente tenha nome parecido.
+  const signature = renderSignature(exercise.id);
+  const identical = merged.filter(item => renderSignature(item.id) === signature && moreFundamental(item, exercise, all));
+  if (identical.length > 0) return rankCandidates(identical, exercise)[0];
+
+  if (direct.length > 0) return rankCandidates(direct, exercise)[0];
+  if (reverse.length > 0) return rankCandidates(reverse, exercise)[0];
+  return rankCandidates(forward, exercise)[0];
 }
 
 /**
- * Quadro próprio auditado = demo própria, nunca herda.
- * Exceção honesta: cópia exata de quadro que o exercício declara como progressão/variação
- * herda esse quadro com rótulo. Sem quadro próprio, herda o base declarado com rótulo.
- * A herança sempre termina em quem desenha o próprio quadro: sem auto-herança e sem ciclo.
+ * Sobe pela relação declarada até quem realmente desenha um quadro próprio distinto.
+ * Só anda enquanto o candidato tem a MESMA geometria renderizada e é mais fundamental,
+ * então termina sempre em um exercício desenhado como ele mesmo (sem ciclo).
+ */
+function terminalBase(base: Exercise, all: Exercise[]): Exercise {
+  let current = base;
+  const seen = new Set<string>();
+  while (!seen.has(current.id)) {
+    seen.add(current.id);
+    const parent = declaredBase(current, all);
+    if (!parent) break;
+    if (renderSignature(current.id) !== renderSignature(parent.id)) break;
+    if (!moreFundamental(parent, current, all)) break;
+    current = parent;
+  }
+  return current;
+}
+
+/**
+ * Demo própria = quadro próprio auditado E o renderer da ficha o desenha diferente do
+ * movimento base declarado. Se tem quadro mas o renderer desenha igual ao base
+ * (ex.: remada-argolas, cujo isRings não é implementado), herda o base COM rótulo.
+ * Sem quadro próprio auditado, herda o base declarado com rótulo.
  */
 export function resolveDemonstration(exercise: Exercise, all: Exercise[]): DemonstrationResolution {
   if (exercise.executionSteps.length === 0) {
     return { mediaExercise: exercise, inheritedFrom: null, hasSpecific: false };
   }
 
-  const own = { mediaExercise: exercise, inheritedFrom: null, hasSpecific: true };
-  const key = poseKey(exercise.id);
+  const own: DemonstrationResolution = { mediaExercise: exercise, inheritedFrom: null, hasSpecific: true };
+  const base = declaredBase(exercise, all);
 
-  let target = key ? duplicateBase(exercise, all) : declaredBase(exercise, all);
-  const seen = new Set([exercise.id]);
-  while (target && !seen.has(target.id)) {
-    seen.add(target.id);
-    if (poseKey(target.id)) {
-      const terminal = poseKey(target.id) ? duplicateBase(target, all) : null;
-      if (!terminal || seen.has(terminal.id)) {
-        return { mediaExercise: target, inheritedFrom: target, hasSpecific: true };
-      }
-      target = terminal;
-      continue;
-    }
-    target = declaredBase(target, all);
+  // Sem quadro próprio auditado: nunca é demo própria, herda o base declarado.
+  if (!poseKey(exercise.id)) {
+    if (!base) return own;
+    const target = terminalBase(base, all);
+    return { mediaExercise: target, inheritedFrom: target, hasSpecific: false };
   }
 
-  return own;
+  // Tem quadro próprio: só é própria se o desenho renderizado difere do base.
+  if (!base) return own;
+  if (renderSignature(exercise.id) !== renderSignature(base.id)) return own;
+
+  // Desenho idêntico ao base: decide quem é o mais fundamental para não criar ciclo.
+  if (!moreFundamental(base, exercise, all)) return own;
+  const target = terminalBase(base, all);
+  return { mediaExercise: target, inheritedFrom: target, hasSpecific: false };
 }
