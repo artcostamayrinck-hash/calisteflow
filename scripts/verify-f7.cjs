@@ -260,6 +260,56 @@ async function main() {
     await waitFor(ws, `Boolean(document.querySelector('[data-view="treinos-hub"]'))`);
     const hub = await evalJs(ws, `document.querySelector('[data-view="treinos-hub"]').innerText.replace(/\\s+/g,' ')`);
     check(!/Programas/.test(hub), '8 hub sem linha Programas');
+    const hubRows = await evalJs(ws, `document.querySelectorAll('[data-view="treinos-hub"] button[aria-label^="Abrir "]').length`);
+    check(hubRows === 3, 'I2 hub Treinos tem exatamente 3 linhas', String(hubRows));
+    const hubFirst = await evalJs(ws, `(() => { const b=document.querySelector('[data-view="treinos-hub"] button[aria-label^="Abrir "]'); return b?.getAttribute('aria-label') || ''; })()`);
+    check(/Minhas rotinas/.test(hubFirst), 'I2 Minhas rotinas é a primeira linha', hubFirst);
+
+    // Meu físico: Recordes primeiro, sem atributos, avaliações ou habilidades.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Meu físico')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"]'))`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-block="recordes"]'))`, 15000);
+    const physique = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="fisico"]'); const text=root.innerText.replace(/\\s+/g,' '); const order=['Recordes','Recuperação','Metas','Composição corporal'].map(x=>text.indexOf(x)); return { text, order, ok: order.every((v,i)=>v>=0 && (i===0 || v>order[i-1])), banned: /Atributos|Avaliações|Habilidades|Árvore de Skills|Programa/.test(text) }; })()`);
+    check(physique.ok, 'I2 Meu físico na ordem Recordes, Recuperação, Metas, Composição', JSON.stringify(physique.order));
+    check(!physique.banned, 'I2 Meu físico sem atributos, avaliações ou habilidades', physique.text.slice(0, 120));
+    const physiqueTargets = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="fisico"]'); return [...root.querySelectorAll('button, input, select, a')].filter(el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&(r.width<44||r.height<44);}).length; })()`);
+    check(physiqueTargets === 0, 'I2 Meu físico 0 alvo < 44', String(physiqueTargets));
+
+    // Histórico só sessões, sem streak, com diário dentro da sessão.
+    await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=history` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="history"]'))`, 15000);
+    const historyText = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); return root ? root.innerText.replace(/\\s+/g,' ') : ''; })()`);
+    check(/treinos? nesta semana/i.test(historyText), 'I2 Histórico mostra treinos da semana sem streak', historyText.slice(0, 120));
+    check(!/Streak|Evolução|Progressão|PRs|Relatórios|Jornada/.test(historyText), 'I2 Histórico sem abas removidas', historyText.slice(0, 120));
+    const opened = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    check(opened, 'I2 Histórico abre detalhe da sessão');
+    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Diário da sessão')`, 5000);
+    const openedDiary = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Registrar no diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    check(openedDiary, 'I2 diário abre formulário dentro da sessão');
+    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Salvar diário')`, 5000);
+    const diary = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); const text=root ? root.innerText.replace(/\\s+/g,' ') : ''; const placeholders=[...root.querySelectorAll('input,textarea')].map(el=>el.getAttribute('placeholder')||''); return { text, placeholders }; })()`);
+    check(/Diário da sessão/.test(diary.text) && diary.placeholders.includes('Dificuldades') && diary.placeholders.includes('Melhorias') && diary.placeholders.includes('Objetivos pessoais'), 'I2 diário dentro da sessão com campos', JSON.stringify(diary.placeholders));
+
+    // Rotas canceladas não existem.
+    for (const route of ['/jornada', '/relatorios']) {
+      await send(ws, 'Page.navigate', { url: `${origin}${route}` });
+      await wait(500);
+      const gone = await evalJs(ws, `(() => ({ jornada: Boolean(document.querySelector('[data-view="journey"]')), relatorios: Boolean(document.querySelector('[data-view="reports"]')), text: document.body.innerText.slice(0,80) }))()`);
+      check(!gone.jornada && !gone.relatorios, `I2 rota ${route} não existe`, JSON.stringify(gone).slice(0, 100));
+    }
+
+    // Nenhum chunk carrega as bases removidas.
+    const distAssets = path.join(process.cwd(), 'dist', 'assets');
+    const forbiddenChunks = ['poseDatabase', 'exercisesData', 'skillsData', 'programsData', 'goalPresets'];
+    const hits = [];
+    for (const name of fs.readdirSync(distAssets).filter(n => n.endsWith('.js'))) {
+      const code = fs.readFileSync(path.join(distAssets, name), 'utf8');
+      forbiddenChunks.forEach(term => { if (code.includes(term)) hits.push(`${name}:${term}`); });
+    }
+    check(hits.length === 0, 'I2 nenhum chunk carrega bases removidas', JSON.stringify(hits));
+    // Volta ao hub Treinos para o fluxo da base de exercícios.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Treinos')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="treinos-hub"]'))`);
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="treinos-hub"] button')].find(x=>/Abrir Exercícios/.test(x.getAttribute('aria-label')||'')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="exercises"]'))`);
     const exercises = await evalJs(ws, `document.querySelector('[data-view="exercises"]').innerText.replace(/\\s+/g,' ')`);
@@ -347,7 +397,7 @@ async function main() {
     try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
   }
 
-  console.log(fail.length === 0 ? 'F7 I1: TODOS OS CHECKS PASSARAM' : `F7 I1: ${fail.length} falha(s): ${fail.join(' | ')}`);
+  console.log(fail.length === 0 ? 'F7 I1+I2: TODOS OS CHECKS PASSARAM' : `F7 I1+I2: ${fail.length} falha(s): ${fail.join(' | ')}`);
   process.exit(fail.length === 0 ? 0 : 1);
 }
 

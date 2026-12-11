@@ -91,7 +91,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Buscar exercícios, rotinas, programas ou mobilidade..."
+            placeholder="Buscar exercícios, rotinas ou mobilidade..."
             aria-label="Pesquisa global no CalisteFlow"
             className="flex-1 min-h-11 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />

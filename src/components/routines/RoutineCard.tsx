@@ -228,7 +228,7 @@ export const RoutineCard = ({
                   {ex ? ex.name : re.exerciseId}
                 </span>
                 <span className="text-slate-400 shrink-0 text-[11px] font-mono">
-                  {re.sets} × {re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}
+                  {re.targetText ?? `${re.sets} × ${re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}`}
                 </span>
               </div>
             );

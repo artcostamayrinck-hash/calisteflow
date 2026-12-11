@@ -138,6 +138,8 @@ export interface RoutineExercise {
   targetHoldSeconds?: number;
   restSeconds: number;
   notes?: string;
+  /** Texto de alvo exibido quando o diretor define uma faixa (ex.: 10-15). */
+  targetText?: string;
   /** Fase 7: etapa de aquecimento, sem recorde e fora do volume de treino. */
   isWarmup?: boolean;
 }
@@ -502,9 +504,6 @@ export interface TrainingDiaryEntry {
   createdAt: string;
   updatedAt: string;
 }
-
-export * from './gamification';
-
 
 export type WorkoutBlockType = 'warmup' | 'main' | 'isometric_core' | 'cooldown';
 

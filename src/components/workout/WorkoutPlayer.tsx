@@ -1369,7 +1369,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                       <ul className="space-y-0.5 list-none p-0 m-0 min-w-0">
                         {warmupBlockItems.map(item => (
                           <li key={item.exerciseId} className="text-[12px] text-[var(--cf-text)] break-words">
-                            {getPersonalExercise(item.exerciseId)?.name ?? item.exerciseId} · {item.sets} x {item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}
+                            {getPersonalExercise(item.exerciseId)?.name ?? item.exerciseId} · {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
+                            {item.notes ? ` · ${item.notes}` : ''}
                           </li>
                         ))}
                       </ul>
