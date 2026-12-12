@@ -1,6 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
-import type { DiaryFeeling, TrainingDiaryEntry, WorkoutSession } from '../../types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DiaryFeeling, Routine, TrainingDiaryEntry, WeeklyPlan, WorkoutSession } from '../../types';
 import { MUSCLE_LABELS } from '../../utils/muscleLabels';
+import { computeProgressionSuggestions, progressionKey, type ProgressionSuggestion } from '../../utils/progressionSuggestion';
+import { getPersonalExercise } from '../../data/personalExercises';
+import { routineDays } from '../../utils/personalPlan';
+import { getWellnessLogs } from '../../utils/healthStorage';
 import {
   getDiaryEntries,
   saveDiaryEntry,
@@ -22,9 +26,23 @@ import {
 
 interface HistoryViewProps {
   history: WorkoutSession[];
+  routines: Routine[];
+  weeklyPlan: WeeklyPlan;
+  onSaveRoutine: (routine: Routine) => void;
   onDeleteSession: (sessionId: string) => void;
   onNavigateToRoutines: () => void;
   onImportBackup?: (importedHistory: WorkoutSession[]) => void;
+}
+
+const DISMISSED_KEY = 'calisteflow_progression_dismissed_v1';
+
+function loadDismissed(): Record<string, number> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DISMISSED_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, number> : {};
+  } catch {
+    return {};
+  }
 }
 
 type PeriodFilter = 'todos' | '7dias' | '30dias' | 'mes';
@@ -36,6 +54,8 @@ const FEELINGS: Array<{ id: DiaryFeeling; label: string }> = [
   { id: 'cansado', label: 'Cansado' },
   { id: 'desconforto', label: 'Desconforto' },
 ];
+
+const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 function localDateKey(iso: string): string {
   const d = new Date(iso);
@@ -60,7 +80,7 @@ function formatDuration(totalSec: number): string {
   return `${mins}m ${secs.toString().padStart(2, '0')}s`;
 }
 
-export const HistoryView = ({ history, onDeleteSession, onNavigateToRoutines, onImportBackup }: HistoryViewProps) => {
+export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDeleteSession, onNavigateToRoutines, onImportBackup }: HistoryViewProps) => {
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('todos');
   const [exerciseFilter, setExerciseFilter] = useState('todos');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
@@ -74,8 +94,24 @@ export const HistoryView = ({ history, onDeleteSession, onNavigateToRoutines, on
   const [diaryDiff, setDiaryDiff] = useState('');
   const [diaryImprov, setDiaryImprov] = useState('');
   const [diaryGoals, setDiaryGoals] = useState('');
+  const [wellness, setWellness] = useState<Awaited<ReturnType<typeof getWellnessLogs>>>([]);
+  const [dismissed, setDismissed] = useState<Record<string, number>>(loadDismissed);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+  const [appliedNotice, setAppliedNotice] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const weightUnit = getAppSettings().weightUnit || 'kg';
+
+  useEffect(() => {
+    let alive = true;
+    getWellnessLogs().then(logs => { if (alive) setWellness(logs); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const progression = useMemo(() => {
+    const daysUsing: Record<string, number> = {};
+    routines.forEach(routine => { daysUsing[routine.id] = routineDays(weeklyPlan, routine.id).length; });
+    return computeProgressionSuggestions({ history, routines, wellness, dismissed, daysUsing });
+  }, [history, routines, wellness, dismissed, weeklyPlan]);
 
   const performedExercises = useMemo(() => {
     const map = new Map<string, string>();
@@ -187,6 +223,35 @@ export const HistoryView = ({ history, onDeleteSession, onNavigateToRoutines, on
     setDiaryEntries(deleteDiaryEntry(id));
   };
 
+  const exerciseName = (exerciseId: string) => getPersonalExercise(exerciseId)?.name ?? exerciseId;
+
+  const dismissSuggestion = (suggestion: ProgressionSuggestion) => {
+    const key = progressionKey(suggestion.routineId, suggestion.exerciseId);
+    const next = { ...dismissed, [key]: suggestion.qualifiedCount };
+    setDismissed(next);
+    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(next)); } catch { /* segue sem persistir */ }
+  };
+
+  const applySuggestion = (suggestion: ProgressionSuggestion) => {
+    const routine = routines.find(item => item.id === suggestion.routineId);
+    if (!routine) return;
+    const rangeText = suggestion.kind === 'reps'
+      ? `${suggestion.toMin}-${suggestion.toMax}`
+      : `${suggestion.toMin}-${suggestion.toMax} s`;
+    const updated: Routine = {
+      ...routine,
+      updatedAt: new Date().toISOString(),
+      exercises: routine.exercises.map(item => {
+        if (item.exerciseId !== suggestion.exerciseId) return item;
+        return suggestion.kind === 'reps'
+          ? { ...item, repsMin: suggestion.toMin, repsMax: suggestion.toMax, targetReps: suggestion.toMax, targetText: rangeText }
+          : { ...item, secondsMin: suggestion.toMin, secondsMax: suggestion.toMax, targetHoldSeconds: suggestion.toMax, targetText: rangeText };
+      }),
+    };
+    onSaveRoutine(updated);
+    setAppliedNotice(`${exerciseName(suggestion.exerciseId)}: novo alvo ${rangeText} em ${suggestion.daysUsing} ${suggestion.daysUsing === 1 ? 'dia' : 'dias'}.`);
+  };
+
   return (
     <div data-view="history" className="view-4telas space-y-4 safe-dock-pb">
       <header className="rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
@@ -271,6 +336,9 @@ export const HistoryView = ({ history, onDeleteSession, onNavigateToRoutines, on
                       {session.perceivedEffort ? ` · RPE ${session.perceivedEffort}/10` : ''}
                     </p>
                     <h2 className="cf-display text-[16px] font-bold text-[var(--cf-text)] break-words mt-0.5">{session.routineTitle}</h2>
+                    {session.sourceDay !== undefined && (
+                      <p className="text-[12px] text-[var(--cf-muted)]">Rotina: {session.routineTitle} ({WEEKDAY_NAMES[session.sourceDay]})</p>
+                    )}
                   </div>
                   <button type="button" onClick={() => setConfirmDeleteId(session.id)} aria-label="Excluir sessão" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -327,6 +395,40 @@ export const HistoryView = ({ history, onDeleteSession, onNavigateToRoutines, on
                         </div>
                       </div>
                     ))}
+
+                    {(progression.suggestions.length > 0 || progression.blocked.length > 0 || appliedNotice) && (
+                      <div className="rounded-[10px] border border-[var(--cf-border)] p-3" data-block="progressao-sugerida">
+                        <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)]">Progressão sugerida</h3>
+                        <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Neutra e opcional. Nada muda sem o seu toque.</p>
+                        {appliedNotice && <p className="text-[12.5px] text-[var(--cf-accent)] mt-1" role="status">{appliedNotice}</p>}
+                        {progression.suggestions.length === 0 && (
+                          <p className="text-[12.5px] text-[var(--cf-muted)] mt-1">
+                            {progression.blocked.length > 0
+                              ? 'Sem sugestão de aumento: recuperação ruim nos últimos dias ou dor na última sessão.'
+                              : 'Sem sugestão agora. São necessárias 2 sessões seguidas no topo da faixa.'}
+                          </p>
+                        )}
+                        <ul className="list-none p-0 m-0 mt-2 space-y-2">
+                          {(showAllSuggestions ? progression.suggestions : progression.suggestions.slice(0, 3)).map(suggestion => (
+                            <li key={progressionKey(suggestion.routineId, suggestion.exerciseId)} className="rounded-[10px] border border-[var(--cf-border)] p-2">
+                              <p className="text-[13px] font-semibold text-[var(--cf-text)] break-words">{exerciseName(suggestion.exerciseId)}</p>
+                              <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">
+                                {suggestion.fromText} → {suggestion.toText} · muda a rotina em {suggestion.daysUsing} {suggestion.daysUsing === 1 ? 'dia' : 'dias'}
+                              </p>
+                              <div className="flex gap-2 mt-1.5">
+                                <button type="button" onClick={() => applySuggestion(suggestion)} className="min-h-11 flex-1 rounded-[9px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">Aplicar</button>
+                                <button type="button" onClick={() => dismissSuggestion(suggestion)} className="min-h-11 flex-1 rounded-[9px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Deixar como está</button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                        {progression.suggestions.length > 3 && (
+                          <button type="button" onClick={() => setShowAllSuggestions(value => !value)} className="min-h-11 text-[13px] font-semibold text-[var(--cf-accent)]">
+                            {showAllSuggestions ? 'Ver menos sugestões' : `Ver outras sugestões (${progression.suggestions.length - 3})`}
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     <div className="rounded-[10px] border border-[var(--cf-border)] p-3">
                       <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)] flex items-center gap-1.5">

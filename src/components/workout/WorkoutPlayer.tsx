@@ -66,6 +66,7 @@ import {
 
 interface WorkoutPlayerProps {
   routine: Routine;
+  sourceDay?: number;
   onFinishWorkout: (session: WorkoutSession) => void;
   onExitWorkout: () => void;
   initialBackup?: ActiveWorkoutBackup | null;
@@ -73,6 +74,7 @@ interface WorkoutPlayerProps {
 
 export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   routine,
+  sourceDay,
   onFinishWorkout,
   onExitWorkout,
   initialBackup,
@@ -330,6 +332,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     }
 
     const restTime = currentRoutineExercise.restSeconds ?? 60;
+    if (restTime <= 0) {
+      // Sem descanso: vai direto para a próxima série, sem tela de cronômetro.
+      restStartedAtRef.current = Date.now();
+      advanceToNextSetOrExercise();
+      return;
+    }
     setLastSetFeedback(null);
     restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
@@ -397,6 +405,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     }
 
     const restTime = currentRoutineExercise.restSeconds ?? 60;
+    if (restTime <= 0) {
+      // Sem descanso: vai direto para a próxima série, sem tela de cronômetro.
+      restStartedAtRef.current = Date.now();
+      advanceToNextSetOrExercise();
+      return;
+    }
     setLastSetFeedback(null);
     restStartedAtRef.current = Date.now();
     setRestInitialSeconds(restTime);
@@ -554,6 +568,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         // App going to background: take snapshot immediately for bulletproof recovery
         saveActiveWorkoutBackup({
           routine,
+          sourceDay,
           exerciseIndex,
           setIndex,
           phase,
@@ -572,6 +587,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     const handleBeforeUnload = () => {
       saveActiveWorkoutBackup({
         routine,
+        sourceDay,
         exerciseIndex,
         setIndex,
         phase,
@@ -605,6 +621,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     isometricTimerRunning,
     isometricTargetTimestamp,
     routine,
+    sourceDay,
     exerciseIndex,
     setIndex,
     totalElapsedSeconds,
@@ -641,6 +658,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   useEffect(() => {
     saveActiveWorkoutBackup({
       routine,
+      sourceDay,
       exerciseIndex,
       setIndex,
       phase,
@@ -655,6 +673,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     });
   }, [
     routine,
+    sourceDay,
     exerciseIndex,
     setIndex,
     phase,
@@ -775,7 +794,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const handleAdjustRest = (deltaSeconds: number) => {
     soundManager.triggerHaptic([20]);
     setRestSecondsLeft(prev => {
-      const next = Math.max(5, prev + deltaSeconds);
+      const next = Math.max(0, Math.min(300, prev + deltaSeconds));
       if (isRestTimerRunning) {
         setRestTargetTimestamp(Date.now() + next * 1000);
       }
@@ -843,6 +862,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       id: `workout-${Date.now()}`,
       routineId: activeRoutine.id,
       routineTitle: activeRoutine.title,
+      sourceDay: sourceDay ?? initialBackup?.sourceDay,
       startTime: sessionStartTime,
       endTime: new Date().toISOString(),
       durationSeconds: totalElapsedSeconds,
@@ -1189,17 +1209,17 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <div className="flex items-center gap-2 justify-center pt-2">
                     <button
                       type="button"
-                      onClick={() => handleAdjustRest(15)}
-                      className="px-4 py-2 rounded-2xl glass-card border border-white/10 text-xs font-bold text-slate-200 active:scale-95"
+                      onClick={() => handleAdjustRest(30)}
+                      className="min-h-11 px-4 py-2 rounded-2xl glass-card border border-white/10 text-xs font-bold text-slate-200 active:scale-95"
                     >
-                      +15s
+                      +30 s
                     </button>
                     <button
                       type="button"
                       onClick={handleSkipRest}
-                      className="px-5 py-2.5 rounded-2xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95"
+                      className="min-h-11 px-5 py-2.5 rounded-2xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95"
                     >
-                      Pular Descanso
+                      Pular descanso
                     </button>
                   </div>
                 </div>
@@ -1876,15 +1896,15 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
               <button
                 type="button"
-                onClick={() => handleAdjustRest(15)}
+                onClick={() => handleAdjustRest(30)}
                 className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 hover:bg-white/[0.08]'
                 }`}
-                aria-label="Aumentar 15 segundos"
+                aria-label="Aumentar 30 segundos"
               >
-                +15s
+                +30s
               </button>
             </div>
 

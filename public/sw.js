@@ -144,10 +144,47 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Lembrete local (Fase 7 I4): o app manda o próximo horário; nada sai do aparelho.
+let reminderTimer = null;
+let reminderText = 'Hora do treino';
+
+function scheduleReminder(at, text) {
+  if (reminderTimer) clearTimeout(reminderTimer);
+  reminderText = text || 'Hora do treino';
+  const delay = at - Date.now();
+  if (!Number.isFinite(delay) || delay < 0 || delay > 2147483647) return;
+  reminderTimer = setTimeout(() => {
+    self.registration.showNotification('CalisteFlow', {
+      body: reminderText,
+      icon: '/icon-192.png',
+      tag: 'calisteflow-reminder',
+    }).catch(() => {});
+    reminderTimer = null;
+  }, delay);
+}
+
 // Mensageria: permite que o usuário atualize o app com segurança
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SCHEDULE_REMINDER') {
+    scheduleReminder(Number(event.data.at), event.data.text);
+    return;
+  }
+  if (event.data && event.data.type === 'CLEAR_REMINDER') {
+    if (reminderTimer) clearTimeout(reminderTimer);
+    reminderTimer = null;
+    return;
+  }
   if (event.data && event.data.type === 'SKIP_WAITING') {
     console.log('[SW] Recebido SKIP_WAITING aprovado pelo usuário');
     self.skipWaiting();
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    const open = clients.find(client => 'focus' in client);
+    if (open) return open.focus();
+    return self.clients.openWindow('/');
+  }));
 });

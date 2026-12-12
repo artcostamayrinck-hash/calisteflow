@@ -12,7 +12,8 @@ interface HomeViewProps {
   history: WorkoutSession[];
   weeklyPlan: WeeklyPlan;
   routines: Routine[];
-  onStartRoutine: (routine: Routine) => void;
+  hasActiveWorkout?: boolean;
+  onStartRoutine: (routine: Routine, sourceDay?: number) => void;
   onNavigateTo: (tab: 'routines' | 'planner' | 'exercises' | 'history') => void;
   onOpenMobility: (region?: MobilityRegionId | 'todas', tab?: 'mobilidade' | 'preparacao' | 'postura') => void;
 }
@@ -30,6 +31,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   history,
   weeklyPlan,
   routines,
+  hasActiveWorkout = false,
   onStartRoutine,
   onNavigateTo,
   onOpenMobility,
@@ -37,6 +39,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [wellness, setWellness] = useState<WellnessLog[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [showSecond, setShowSecond] = useState(false);
+  const [otherDayOpen, setOtherDayOpen] = useState(false);
+  const [confirmOtherDay, setConfirmOtherDay] = useState<{ routine: Routine; day: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -75,6 +79,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
     soundManager.triggerHaptic([40]);
     onStartRoutine(routine);
   };
+
+  const startOtherDay = (day: WeeklyPlan['days'][number]) => {
+    const target = routines.find(item => item.id === day.routineId);
+    if (!target) return;
+    soundManager.triggerHaptic([30]);
+    if (hasActiveWorkout) {
+      setConfirmOtherDay({ routine: target, day: day.dayOfWeek });
+      return;
+    }
+    setOtherDayOpen(false);
+    onStartRoutine(target, day.dayOfWeek);
+  };
+
+  const otherDays = useMemo(() => {
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    return order.map(dayOfWeek => {
+      const entry = weeklyPlan.days.find(day => day.dayOfWeek === dayOfWeek);
+      const routine = entry?.routineId ? routines.find(item => item.id === entry.routineId) : undefined;
+      const isRest = entry?.state === 'rest' || (entry?.state === undefined && entry?.isActive === false && !entry?.routineId);
+      const label = routine
+        ? routine.title
+        : isRest
+          ? 'Descanso'
+          : entry?.routineId
+            ? 'Rotina não encontrada'
+            : 'Sem rotina';
+      return { dayOfWeek, entry, routine, label, disabled: !routine };
+    });
+  }, [weeklyPlan.days, routines]);
+
+  const otherDaysWithRoutine = otherDays.filter(day => Boolean(day.routine));
 
   const title = (() => {
     if (today.status === 'routine') return ['Vamos', 'treinar?'];
@@ -256,6 +291,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
       </div>
 
+      <button
+        type="button"
+        data-action="other-day"
+        onClick={() => { soundManager.triggerHaptic([20]); setOtherDayOpen(true); }}
+        className="w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)] mb-3"
+      >
+        Treinar como outro dia
+      </button>
+
       {poorSleepOrFatigue && (
         <p className="text-[12px] text-[var(--cf-muted)] mb-3 px-1">
           Sono ou fadiga registrados como ruins. Mantenha as séries e pare se sentir dor.
@@ -293,6 +337,82 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
         Seus registros ficam neste aparelho. Nada é enviado para servidor.
       </p>
+
+      {otherDayOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4" onClick={() => { setOtherDayOpen(false); setConfirmOtherDay(null); }}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Treinar como outro dia"
+            className="w-full max-w-[520px] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 max-h-[90dvh] overflow-y-auto"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <h2 className="cf-display text-[18px] font-bold text-[var(--cf-text)]">Treinar como outro dia</h2>
+                <p className="text-[13px] text-[var(--cf-muted)]">Só para esta sessão. A Semana não muda.</p>
+              </div>
+              <button type="button" onClick={() => { setOtherDayOpen(false); setConfirmOtherDay(null); }} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            {otherDaysWithRoutine.length <= 1 && (
+              <div className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-2 text-[13px] text-[var(--cf-text)]">
+                <p>Nenhuma rotina atribuída nos outros dias.</p>
+                <button type="button" onClick={() => { setOtherDayOpen(false); onNavigateTo('planner'); }} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
+                  Abrir Semana
+                </button>
+              </div>
+            )}
+
+            <ul className="list-none p-0 m-0 space-y-2">
+              {otherDays.map(day => {
+                const isToday = day.dayOfWeek === new Date().getDay();
+                return (
+                  <li key={day.dayOfWeek}>
+                    <button
+                      type="button"
+                      disabled={day.disabled}
+                      onClick={() => startOtherDay(day.entry!)}
+                      aria-label={`Treinar ${WEEKDAYS[day.dayOfWeek]}${isToday ? ' (hoje)' : ''}: ${day.label}`}
+                      className={`w-full min-h-[52px] rounded-[12px] border px-3 py-2 text-left flex items-center gap-2 ${day.disabled ? 'border-[var(--cf-border)] text-[var(--cf-muted)] opacity-70' : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
+                    >
+                      <span className="cf-mono text-[12px] text-[var(--cf-muted)] w-10 shrink-0 uppercase">{WEEKDAYS[day.dayOfWeek].slice(0, 3)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-semibold break-words">{day.label}</span>
+                        {isToday && <span className="block text-[12px] text-[var(--cf-accent)]">hoje</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {confirmOtherDay && (
+              <div className="mt-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[13px] text-[var(--cf-text)]" role="alert">
+                <p>Já existe um treino em andamento. Descartar e abrir a rotina de outro dia?</p>
+                <div className="flex gap-2 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtherDayOpen(false);
+                      setConfirmOtherDay(null);
+                      onStartRoutine(confirmOtherDay.routine, confirmOtherDay.day);
+                    }}
+                    className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[13px]"
+                  >
+                    Descartar e abrir
+                  </button>
+                  <button type="button" onClick={() => setConfirmOtherDay(null)} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] font-semibold text-[13px]">
+                    Manter treino atual
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

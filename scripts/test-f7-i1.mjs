@@ -124,6 +124,7 @@ function makeAdapter(snapshot, options = {}) {
     async rollback(original) {
       calls.rollback += 1;
       if (options.failRollback) return false;
+      if (options.failRollbackOnce && calls.rollback === 1) return false;
       current = JSON.parse(JSON.stringify(original));
       version = snapshot.version;
       return true;
@@ -131,6 +132,9 @@ function makeAdapter(snapshot, options = {}) {
     async finalize() {
       calls.finalize += 1;
       current.localStorage = {};
+    },
+    async clearVersion() {
+      version = null;
     },
   };
 }
@@ -179,6 +183,17 @@ const noRollbackOutcome = await migration.runPersonalMigration(noRollback);
 assert.equal(noRollbackOutcome.status, 'error');
 assert.equal(noRollbackOutcome.rollbackFailed, true, 'rollback incompleto é sinalizado no resultado');
 assert.match(noRollbackOutcome.error, /rollback não concluiu/);
+
+// R1: o retry de rollback restaura o snapshot e remove a versão.
+const retryable = makeAdapter(JSON.parse(JSON.stringify(pristine)), { failVerifyAt: 'stores', failRollbackOnce: true });
+const retryOutcome = await migration.runPersonalMigration(retryable);
+assert.equal(retryOutcome.rollbackFailed, true);
+await retryable.clearVersion();
+assert.equal(await retryable.readVersion(), null, 'retry: versão não fica gravada (gate limpa)');
+assert.equal(await retryable.rollback(JSON.parse(JSON.stringify(pristine))), true, 'retry de rollback conclui');
+const retried = await retryable.readSnapshot();
+assert.equal(retried.stores.sessions.length, 2, 'retry restaura as sessões antigas');
+assert.equal(retried.stores.routines.length, 1, 'retry restaura as rotinas antigas');
 
 // Sucesso só limpa o localStorage depois da verificação.
 const successAdapter = makeAdapter(JSON.parse(JSON.stringify(pristine)));

@@ -3,6 +3,7 @@ import type { BodyMeasurement, Goal, RecordEntry, WeeklyPlan, WellnessLog, Worko
 import { getBodyMeasurements, getRecordEntries, getWellnessLogs, getGoals } from '../../utils/healthStorage';
 import { getPersonalExercise } from '../../data/personalExercises';
 import { MeasurementsSheet } from './MeasurementsSheet';
+import { MeasurementsChart } from './MeasurementsChart';
 import { RecoveryBlock } from './RecoveryBlock';
 import { GoalsBlock } from './GoalsBlock';
 import { secondaryButtonClass } from './Sheet';
@@ -140,6 +141,8 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
         </p>
         <button type="button" data-action="measurements" onClick={() => setMeasurementsOpen(true)} className={secondaryButtonClass}>Registrar medida</button>
       </div>
+
+      <MeasurementsChart measurements={measurements} onRegister={() => setMeasurementsOpen(true)} />
 
       <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
         Dados do seu aparelho. Nada é enviado para servidor.

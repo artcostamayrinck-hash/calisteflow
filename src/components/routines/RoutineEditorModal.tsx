@@ -23,6 +23,7 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('todos');
   const [errors, setErrors] = useState<string[]>([]);
+  const [restErrors, setRestErrors] = useState<Record<number, string>>({});
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -168,10 +169,41 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                         Séries
                         <input type="number" min={1} max={20} value={item.sets} onChange={event => update(index, { sets: Math.max(1, Math.min(20, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
                       </label>
-                      <label className="text-[12px] text-[var(--cf-muted)]">
-                        Descanso (s)
-                        <input type="number" min={0} max={600} value={item.restSeconds} onChange={event => update(index, { restSeconds: Math.max(0, Math.min(600, parseInt(event.target.value) || 0)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
-                      </label>
+                      <div className="mt-2">
+                      <p className="text-[12px] text-[var(--cf-muted)]">Descanso entre séries</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <button type="button" onClick={() => update(index, { restSeconds: Math.max(0, item.restSeconds - 15) })} aria-label="Diminuir descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[10px] border border-[var(--cf-border)] text-[14px] font-bold text-[var(--cf-text)]">−</button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={300}
+                          value={item.restSeconds}
+                          onChange={event => {
+                            const raw = parseInt(event.target.value) || 0;
+                            setRestErrors(current => ({ ...current, [index]: raw < 0 || raw > 300 ? 'Use um valor entre 0 e 300 segundos' : '' }));
+                            update(index, { restSeconds: Math.max(0, Math.min(300, raw)) });
+                          }}
+                          aria-label="Descanso entre séries em segundos"
+                          className="min-h-11 w-20 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)] text-center"
+                        />
+                        <button type="button" onClick={() => update(index, { restSeconds: Math.min(300, item.restSeconds + 15) })} aria-label="Aumentar descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[10px] border border-[var(--cf-border)] text-[14px] font-bold text-[var(--cf-text)]">+</button>
+                        <span className="text-[12px] text-[var(--cf-muted)]">{item.restSeconds === 0 ? 'Sem descanso' : 'segundos'}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        {[30, 60, 90, 120].map(seconds => (
+                          <button
+                            key={seconds}
+                            type="button"
+                            onClick={() => { setRestErrors(current => ({ ...current, [index]: '' })); update(index, { restSeconds: seconds }); }}
+                            aria-pressed={item.restSeconds === seconds}
+                            className={`min-h-11 px-3 rounded-[9px] text-[12px] font-semibold border ${item.restSeconds === seconds ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}
+                          >
+                            {seconds} s
+                          </button>
+                        ))}
+                      </div>
+                      {restErrors[index] && <p className="text-[12px] text-[var(--cf-accent)] mt-1" role="alert">{restErrors[index]}</p>}
+                    </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 mt-2">

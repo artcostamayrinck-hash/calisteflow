@@ -54,6 +54,8 @@ export interface MigrationAdapter {
   finalize(snapshot: LegacySnapshot): Promise<void>;
   /** Fecha um reload que caiu entre o commit do IDB e o finalize. */
   cleanup?(): Promise<void>;
+  /** R1: remove a versão para que um rollback falho nunca abra o app como migrado. */
+  clearVersion?(): Promise<void>;
 }
 
 export type MigrationOutcome =
@@ -296,6 +298,11 @@ export function createBrowserMigrationAdapter(): MigrationAdapter {
       cleanLegacyLocal(readLocalSnapshot());
       setLocalDataModelVersion(PERSONAL_DATA_MODEL);
       await idbStorage.put('meta', { key: 'legacyCleanupPending', value: false });
+    },
+
+    async clearVersion() {
+      try { await idbStorage.put('meta', { key: 'dataModelVersion', value: null }); } catch { /* sem IDB */ }
+      try { localStorage.removeItem(DATA_MODEL_LOCAL_KEY); } catch { /* sem localStorage */ }
     },
 
     async verify() {
