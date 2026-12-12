@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { Assessment, Goal, RecordEntry, SkillStatus } from '../../types';
+import type { Goal, RecordEntry } from '../../types';
 import { evaluateGoals, type GoalEvaluation } from '../../utils/goalEngine';
 import { saveGoal, deleteGoal } from '../../utils/healthStorage';
 import { getVisiblePersonalExercises } from '../../data/personalExercises';
@@ -13,11 +13,9 @@ function currentText(evaluation: GoalEvaluation): string {
 export const GoalsBlock: React.FC<{
   goals: Goal[];
   records: RecordEntry[];
-  assessments: Assessment[];
-  skillProgress: Record<string, SkillStatus>;
   onChanged: () => void | Promise<void>;
   onOpenExercise?: (exerciseId: string) => void;
-}> = ({ goals, records, assessments, onChanged, onOpenExercise }) => {
+}> = ({ goals, records, onChanged, onOpenExercise }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,11 +29,12 @@ export const GoalsBlock: React.FC<{
 
   const base = getVisiblePersonalExercises();
   const evaluations = useMemo(
-    () => new Map(evaluateGoals(goals, { records, assessments, skillProgress: {} }).map(item => [item.goalId, item])),
-    [goals, records, assessments]
+    () => new Map(evaluateGoals(goals, { records, assessments: [] }).map(item => [item.goalId, item])),
+    [goals, records]
   );
 
-  const active = goals.filter(goal => goal.status === 'active' || goal.status === 'completed');
+  const archived = goals.filter(goal => goal.criteria.type === 'skill');
+  const active = goals.filter(goal => goal.criteria.type !== 'skill' && (goal.status === 'active' || goal.status === 'completed'));
   const visible = showAll ? active : active.slice(0, 3);
 
   const handleCreate = async () => {
@@ -177,6 +176,17 @@ export const GoalsBlock: React.FC<{
               </article>
             );
           })}
+        </div>
+      )}
+
+      {archived.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {archived.map(goal => (
+            <article key={goal.id} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-3">
+              <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
+              <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Meta arquivada, sem forma de progredir.</p>
+            </article>
+          ))}
         </div>
       )}
 

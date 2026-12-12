@@ -136,12 +136,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <li key={item.exerciseId} className="flex items-baseline justify-between gap-2 text-[12.5px]">
                         <span className="text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</span>
                         <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">
-                          {item.sets} x {item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}
+                          {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
                         </span>
                       </li>
                     );
                   })}
                 </ul>
+                {warmupItems.some(item => item.notes) && (
+                  <ul className="mt-1 list-none p-0 space-y-0.5">
+                    {warmupItems.filter(item => item.notes).map(item => (
+                      <li key={`note-${item.exerciseId}`} className="text-[11.5px] leading-snug text-[var(--cf-muted)] break-words">{item.notes}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
             <ul className="mt-3 space-y-1 list-none p-0">

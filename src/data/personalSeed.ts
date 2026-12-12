@@ -25,9 +25,9 @@ function routine(id: string, title: string, exercises: Routine['exercises']): Ro
 
 export const PERSONAL_INITIAL_ROUTINES: Routine[] = [
   routine('personal-mon', 'Segunda-feira', [
-    { exerciseId: 'ex-023', sets: 2, targetReps: 10, restSeconds: 60, isWarmup: true },
-    { exerciseId: 'ex-024', sets: 2, targetHoldSeconds: 15, restSeconds: 60, isWarmup: true },
-    { exerciseId: 'ex-025', sets: 1, targetHoldSeconds: 10, restSeconds: 60, isWarmup: true, notes: 'Aquecimento · leve, pés apoiados' },
+    { exerciseId: 'ex-023', sets: 2, targetReps: 12, targetText: '10-15', restSeconds: 60, isWarmup: true, notes: 'Para frente e para trás' },
+    { exerciseId: 'ex-024', sets: 2, targetHoldSeconds: 18, targetText: '15-20 s', restSeconds: 60, isWarmup: true, notes: 'Cada sentido; abra e feche as mãos' },
+    { exerciseId: 'ex-025', sets: 1, targetHoldSeconds: 10, targetText: '1 série leve ou suspensão curta', restSeconds: 60, isWarmup: true },
     { exerciseId: 'ex-001', sets: 3, targetReps: 12, restSeconds: 60 },
     { exerciseId: 'ex-002', sets: 3, targetReps: 12, restSeconds: 60 },
     { exerciseId: 'ex-003', sets: 3, targetReps: 10, restSeconds: 60 },
@@ -52,9 +52,9 @@ export const PERSONAL_INITIAL_ROUTINES: Routine[] = [
     { exerciseId: 'ex-019', sets: 2, targetHoldSeconds: 25, restSeconds: 0 },
   ]),
   routine('personal-thu', 'Quinta-feira', [
-    { exerciseId: 'ex-026', sets: 2, targetReps: 6, restSeconds: 60, isWarmup: true },
-    { exerciseId: 'ex-027', sets: 2, targetReps: 5, restSeconds: 60, isWarmup: true },
-    { exerciseId: 'ex-028', sets: 1, targetHoldSeconds: 15, restSeconds: 60, isWarmup: true },
+    { exerciseId: 'ex-026', sets: 2, targetReps: 8, targetText: '6-10 ciclos', restSeconds: 60, isWarmup: true },
+    { exerciseId: 'ex-027', sets: 2, targetReps: 6, targetText: '5-8 respirações', restSeconds: 60, isWarmup: true },
+    { exerciseId: 'ex-028', sets: 1, targetHoldSeconds: 15, targetText: '15-20 s', restSeconds: 60, isWarmup: true },
     { exerciseId: 'ex-009', sets: 3, targetHoldSeconds: 30, restSeconds: 60 },
     { exerciseId: 'ex-010', sets: 3, targetReps: 8, restSeconds: 60 },
     { exerciseId: 'ex-011', sets: 3, targetReps: 12, restSeconds: 60 },
