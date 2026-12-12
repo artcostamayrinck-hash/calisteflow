@@ -118,7 +118,7 @@ function makeAdapter(snapshot, options = {}) {
       return true;
     },
     async verify() {
-      if (options.failVerifyAt === 'version' || options.failVerifyAt === 'stores' || options.failVerifyAt === 'local') return false;
+      if (options.failVerifyAt === 'version' || options.failVerifyAt === 'stores') return false;
       return version === 'personal-1';
     },
     async rollback(original) {
@@ -159,8 +159,8 @@ assert.equal(failedOutcome.status, 'error');
 assert.equal(failed.readVersion ? (await failed.readVersion()) : null, null, 'falha não grava versão');
 assert.equal((await failed.readSnapshot()).counts.sessions, 2, 'falha mantém contagens intactas');
 
-// Falha de verificação em qualquer etapa: rollback restaura tudo, versão ausente.
-for (const failVerifyAt of ['version', 'stores', 'local']) {
+// Falha de verificação em cada etapa real do verify: rollback restaura tudo, versão ausente.
+for (const failVerifyAt of ['version', 'stores']) {
   const failing = makeAdapter(JSON.parse(JSON.stringify(pristine)), { failVerifyAt });
   const outcome = await migration.runPersonalMigration(failing);
   assert.equal(outcome.status, 'error', `falha em ${failVerifyAt} vira erro`);
@@ -172,6 +172,13 @@ for (const failVerifyAt of ['version', 'stores', 'local']) {
   assert.equal(restored.counts.records, 1, `falha em ${failVerifyAt} mantém recordes`);
   assert.equal(restored.stores.sessions.length, 2, `falha em ${failVerifyAt} restaura IDB`);
 }
+
+// Rollback que falha não pode dizer que nada foi apagado.
+const noRollback = makeAdapter(JSON.parse(JSON.stringify(pristine)), { failVerifyAt: 'stores', failRollback: true });
+const noRollbackOutcome = await migration.runPersonalMigration(noRollback);
+assert.equal(noRollbackOutcome.status, 'error');
+assert.equal(noRollbackOutcome.rollbackFailed, true, 'rollback incompleto é sinalizado no resultado');
+assert.match(noRollbackOutcome.error, /rollback não concluiu/);
 
 // Sucesso só limpa o localStorage depois da verificação.
 const successAdapter = makeAdapter(JSON.parse(JSON.stringify(pristine)));
@@ -214,5 +221,13 @@ for (const item of base.PERSONAL_EXERCISES) {
     assert.equal(item.photo.height, meta.height, `altura de ${item.id} bate com o arquivo`);
   }
 }
+
+// I3: caminho morto do player removido e abas do modal sem truncamento.
+const playerCode = fs.readFileSync(path.join(root, 'src', 'components', 'workout', 'WorkoutPlayer.tsx'), 'utf8');
+for (const dead of ['handleSkipBlock', 'Pular Aquecimento', "fase === 'aquecimento'", "fase === 'alongamento'"]) {
+  assert.equal(playerCode.includes(dead), false, `player sem ${dead}`);
+}
+const safetyCode = fs.readFileSync(path.join(root, 'src', 'components', 'safety', 'SafeExecutionModal.tsx'), 'utf8');
+assert.equal(safetyCode.includes('<span className="truncate">{t.label}</span>'), false, 'abas do modal sem truncate');
 
 console.log('F7 I1: rotina do dia, atribuição, validação, migração e remoção da biblioteca verificados.');

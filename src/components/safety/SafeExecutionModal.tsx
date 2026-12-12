@@ -78,9 +78,9 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
         {/* Tab Selector Pills */}
         <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-900/60 border border-white/5 shrink-0">
           {[
-            { id: 'golden_rules' as const, label: 'Regras de Ouro', icon: Heart },
-            { id: 'home_improv' as const, label: 'Móveis & Casa', icon: HomeIcon },
-            { id: 'cref_checklist' as const, label: 'Revisão profissional', icon: ClipboardCheck },
+            { id: 'golden_rules' as const, label: 'Regras', ariaLabel: 'Regras de Ouro', icon: Heart },
+            { id: 'home_improv' as const, label: 'Casa', ariaLabel: 'Móveis e Casa', icon: HomeIcon },
+            { id: 'cref_checklist' as const, label: 'Revisão', ariaLabel: 'Revisão profissional', icon: ClipboardCheck },
           ].map(t => {
             const isActive = activeTab === t.id;
             const Icon = t.icon;
@@ -88,18 +88,19 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
               <button
                 key={t.id}
                 type="button"
+                aria-label={t.ariaLabel}
                 aria-pressed={isActive}
                 onClick={() => {
                   soundManager.triggerHaptic([20]);
                   setActiveTab(t.id);
                 }}
-                className={`min-h-11 py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 ${isActive
+                className={`min-h-11 py-2 px-2 rounded-xl text-xs font-bold leading-tight text-center transition flex flex-col items-center justify-center gap-1 active:scale-95 ${isActive
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 glow-emerald'
                     : 'text-slate-400 hover:text-slate-200'
                   }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span className="truncate">{t.label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="break-words">{t.label}</span>
               </button>
             );
           })}

@@ -220,6 +220,21 @@ async function main() {
     const missing = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
     check(/Rotina não encontrada/.test(missing), '8 rotina apagada tem estado próprio', missing.slice(0, 100));
 
+    // I3: a folha da Semana reflete a rotina apagada e não limpa o vínculo sem escolha.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Semana/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="planner"]'))`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="planner"] button[aria-label^="Rotina de"]')].find(x=>x.getAttribute('aria-label').includes(${JSON.stringify(['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][todayNum])})); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'))`);
+    const brokenSheet = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); const checked=[...d.querySelectorAll('input[type="radio"]')].filter(i=>i.checked); return checked.map(i=>i.closest('label').innerText.replace(/\\s+/g,' ')); })()`);
+    check(brokenSheet.some(text => /Rotina não encontrada/.test(text)) && !brokenSheet.some(text => /^Sem rotina/.test(text)), 'I3 folha pré-seleciona a rotina apagada, não Sem rotina', JSON.stringify(brokenSheet));
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); [...d.querySelectorAll('button')].find(b=>/Salvar/.test(b.textContent||'')).click(); return true; })()`);
+    await wait(400);
+    const brokenSaved = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); return { routineId: p.days.find(x=>x.dayOfWeek===${todayNum}).routineId, text: d ? d.innerText.replace(/\\s+/g,' ') : '' }; })()`);
+    check(brokenSaved.routineId === 'sumiu' && /Escolha uma rotina/.test(brokenSaved.text), 'I3 salvar sem escolha não limpa o vínculo quebrado', JSON.stringify(brokenSaved).slice(0, 140));
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Rotina do dia"]'); const b=[...d.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')==='Fechar'); b.click(); return true; })()`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+
     // Concluído hoje.
     await evalJs(ws, `(() => { localStorage.setItem('calistheflow_history_v1', JSON.stringify([${JSON.stringify(doneSession)}])); const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d,isActive:true,routineId:'r-push'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
     await send(ws, 'Page.reload');
@@ -383,6 +398,21 @@ async function main() {
     await wait(500);
     const largeHome = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="home"]'); const clipped=[...root.querySelectorAll('*')].filter(el=>el.children.length===0 && el.scrollWidth > el.clientWidth + 1 && el.innerText.trim()).length; return { overflow: document.documentElement.scrollWidth <= window.innerWidth + 1, clipped }; })()`);
     check(largeHome.overflow && largeHome.clipped === 0, '17 texto grande sem overflow nem corte na Home', JSON.stringify(largeHome));
+
+    // Modal de segurança: 3 abas sem rótulo cortado, também em texto grande.
+    await evalJs(ws, `(() => { const b=document.querySelector('[aria-label="Abrir Perfil"]'); if(b) b.click(); return true; })()`);
+    await waitFor(ws, `[...document.querySelectorAll('button')].some(x=>/Sobre e segurança/.test(x.textContent||''))`, 10000);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>/Sobre e segurança/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `[...document.querySelectorAll('[role="dialog"]')].some(d=>/Treinar com atenção/.test(d.innerText||''))`, 8000);
+    const tabs = await evalJs(ws, `(() => { const d=[...document.querySelectorAll('[role="dialog"]')].find(x=>/Treinar com atenção/.test(x.innerText||'')); const buttons=[...d.querySelectorAll('button[aria-pressed]')]; return buttons.map(b=>({ label: b.getAttribute('aria-label')||'', text: b.innerText.trim(), clipped: [...b.querySelectorAll('span')].some(s=>s.scrollWidth > s.clientWidth + 1), minH: b.getBoundingClientRect().height })); })()`);
+    check(tabs.length === 3, 'I3 modal tem 3 abas', String(tabs.length));
+    check(tabs.every(t => !t.clipped), 'I3 rótulos das abas não são cortados em 375/texto grande', JSON.stringify(tabs));
+    check(tabs.every(t => t.minH >= 44 && /Regras|Casa|Revisão/.test(t.text)), 'I3 abas com alvo >= 44 e rótulos curtos', JSON.stringify(tabs.map(t => t.text)));
+    await evalJs(ws, `(() => { const d=[...document.querySelectorAll('[role="dialog"]')].find(x=>/Treinar com atenção/.test(x.innerText||'')); const b=[...d.querySelectorAll('button')].find(x=>/Fechar guia/.test(x.textContent||'')); b.click(); return true; })()`);
+    await wait(300);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Semana/.test(x.textContent||'')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="planner"]'))`);
     await wait(300);

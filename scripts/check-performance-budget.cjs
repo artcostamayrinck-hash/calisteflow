@@ -8,11 +8,11 @@ const MANIFEST = path.join(DIST_DIR, '.vite', 'manifest.json');
 
 // Teto da primeira carga (caminho critico: entry + imports estaticos + CSS).
 const BUDGETS = {
-  maxInitialJsGzipKb: 340,
-  maxInitialCssGzipKb: 60,
+  maxInitialJsGzipKb: 180,
+  maxInitialCssGzipKb: 22,
   // Teto do app inteiro, incluindo os chunks sob demanda (Biblioteca, Historico,
   // WorkoutPlayer). Separado de proposito: eles nao atrasam a primeira tela.
-  maxTotalGzipKb: 500,
+  maxTotalGzipKb: 240,
 };
 
 console.log('\n--- CALISTEFLOW PERFORMANCE BUDGET AUDITOR ---');
