@@ -93,10 +93,32 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
     if (outcome.status === 'migrated' || outcome.status === 'empty' || outcome.status === 'already') {
       setState('ready');
     } else {
+      const failedRollback = outcome.status === 'error' && outcome.rollbackFailed === true;
+      if (failedRollback) {
+        // R1: nunca abrir o app como migrado com dado legado restante.
+        try { await createBrowserMigrationAdapter().clearVersion?.(); } catch { /* segue para o aviso */ }
+      }
       setError(outcome.status === 'error' ? outcome.error : 'migração não concluída');
-      setRollbackFailed(outcome.status === 'error' && outcome.rollbackFailed === true);
+      setRollbackFailed(failedRollback);
       setState('error');
     }
+  };
+
+  const retryRollback = async () => {
+    if (!snapshot) { start(); return; }
+    setState('running');
+    setError('');
+    try {
+      const ok = await createBrowserMigrationAdapter().rollback(snapshot);
+      if (ok) {
+        initialCheck = null;
+        start();
+        return;
+      }
+    } catch { /* cai no aviso abaixo */ }
+    setError('não foi possível restaurar os dados antigos');
+    setRollbackFailed(true);
+    setState('error');
   };
 
   if (state === 'ready') return <>{children}</>;
@@ -157,10 +179,10 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
             {error && <p className="text-[12px] text-[var(--cf-muted)] mt-1 break-words">{error}</p>}
             <button
               type="button"
-              onClick={start}
+              onClick={() => { void (rollbackFailed ? retryRollback() : Promise.resolve(start())); }}
               className="min-h-11 mt-4 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold px-4"
             >
-              Tentar de novo
+              {rollbackFailed ? 'Tentar restaurar os dados' : 'Tentar de novo'}
             </button>
           </>
         )}

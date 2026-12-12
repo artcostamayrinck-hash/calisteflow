@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import type { FitnessGoal } from '../../types';
+import type { FitnessGoal, Routine, WeeklyPlan } from '../../types';
 import { getAppSettings, saveAppSettings, type AppSettings } from '../../utils/appSettings';
 import { getStoredUserProfile, clearAllLocalAppData } from '../../utils/storage';
 import { soundManager } from '../../utils/audio';
+import { loadReminderSettings, reminderPreview, saveReminderSettings } from '../../utils/reminderEngine';
+import { applyReminder, reminderSupport, requestReminderPermission } from '../../utils/reminderScheduler';
 import { TrainingProfileModal } from './TrainingProfileModal';
 import { BackupRestoreModal } from '../pwa/BackupRestoreModal';
 import { InstallGuideModal } from '../pwa/InstallGuideModal';
@@ -11,6 +13,8 @@ import { ChevronRight, ShieldCheck, Timer, Download, Database, Trash2 } from 'lu
 
 interface ProfileViewProps {
   workoutCount: number;
+  routines: Routine[];
+  weeklyPlan: WeeklyPlan;
   onOpenSafety: () => void;
   onOpenTimer: () => void;
 }
@@ -25,8 +29,11 @@ const GOAL_LABELS: Record<FitnessGoal, string> = {
   mobilidade: 'Mobilidade e saúde articular',
 };
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, onOpenSafety, onOpenTimer }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines, weeklyPlan, onOpenSafety, onOpenTimer }) => {
   const [settings, setSettings] = useState<AppSettings>(getAppSettings);
+  const [reminder, setReminder] = useState(() => loadReminderSettings(weeklyPlan));
+  const [reminderMessage, setReminderMessage] = useState('');
+  const support = reminderSupport();
   const [showTrainingProfile, setShowTrainingProfile] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
   const [showInstall, setShowInstall] = useState(false);
@@ -41,6 +48,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, onOpenSa
     const next = { ...settings, [key]: value };
     setSettings(next);
     saveAppSettings(next);
+  };
+
+  const persistReminder = (next: typeof reminder) => {
+    setReminder(next);
+    saveReminderSettings(next);
+    void applyReminder(next, weeklyPlan, routines);
+  };
+
+  const toggleReminder = async (enabled: boolean) => {
+    soundManager.triggerHaptic([20]);
+    setReminderMessage('');
+    if (!enabled) {
+      persistReminder({ ...reminder, enabled: false });
+      return;
+    }
+    const permission = await requestReminderPermission();
+    if (permission !== 'granted') {
+      persistReminder({ ...reminder, enabled: false });
+      setReminderMessage('Notificações bloqueadas neste navegador. Libere as notificações nas configurações do site para usar o lembrete.');
+      return;
+    }
+    persistReminder({ ...reminder, enabled: true });
+  };
+
+  const toggleReminderDay = (day: number) => {
+    const days = reminder.days.includes(day)
+      ? reminder.days.filter(item => item !== day)
+      : [...reminder.days, day].sort((a, b) => a - b);
+    persistReminder({ ...reminder, days });
   };
 
   const handleDelete = async () => {
@@ -165,6 +201,66 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, onOpenSa
             </label>
           ))}
         </div>
+      </div>
+
+      <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Lembrete de treino</h2>
+      <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-block="lembrete">
+        {support === 'unsupported' ? (
+          <p className="text-[13px] text-[var(--cf-muted)]">Este navegador não agenda lembrete local.</p>
+        ) : (
+          <>
+            <label className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)]">
+              <span>Ativar lembrete</span>
+              <input
+                type="checkbox"
+                checked={reminder.enabled}
+                onChange={event => void toggleReminder(event.target.checked)}
+                className="w-11 h-11 accent-[var(--cf-accent)]"
+              />
+            </label>
+            {reminderMessage && <p className="text-[12px] text-[var(--cf-accent)] mt-1" role="alert">{reminderMessage}</p>}
+            {reminder.enabled && (
+              <>
+                <label className="block text-[12px] text-[var(--cf-muted)] mt-2">
+                  Hora
+                  <input
+                    type="time"
+                    value={reminder.time}
+                    onChange={event => persistReminder({ ...reminder, time: event.target.value || '18:00' })}
+                    className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]"
+                  />
+                </label>
+                <p className="text-[12px] text-[var(--cf-muted)] mt-2">Dias</p>
+                <div className="grid grid-cols-4 gap-1.5 mt-1" role="group" aria-label="Dias do lembrete">
+                  {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((label, day) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={reminder.days.includes(day)}
+                      onClick={() => toggleReminderDay(day)}
+                      className={`min-h-11 rounded-[9px] border text-[12px] font-semibold ${reminder.days.includes(day) ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="flex items-center justify-between min-h-11 mt-2 text-[13px] text-[var(--cf-text)]">
+                  <span>Avisar em dia sem rotina</span>
+                  <input
+                    type="checkbox"
+                    checked={reminder.notifyEmptyDay}
+                    onChange={event => persistReminder({ ...reminder, notifyEmptyDay: event.target.checked })}
+                    className="w-11 h-11 accent-[var(--cf-accent)]"
+                  />
+                </label>
+              </>
+            )}
+            <p className="text-[12px] text-[var(--cf-muted)] mt-1" data-block="lembrete-preview" role="status">
+              {reminderPreview(reminder, weeklyPlan, routines)}
+            </p>
+            <p className="text-[11px] text-[var(--cf-muted)] mt-1">Fica só neste aparelho. Nenhum servidor é usado.</p>
+          </>
+        )}
       </div>
 
       <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Aplicativo e dados</h2>

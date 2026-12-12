@@ -136,6 +136,12 @@ export interface RoutineExercise {
   sets: number;
   targetReps?: number;
   targetHoldSeconds?: number;
+  /** Fase 7 I4: faixa opcional de repetições (valor único continua válido). */
+  repsMin?: number;
+  repsMax?: number;
+  /** Fase 7 I4: faixa opcional de segundos para isométricos. */
+  secondsMin?: number;
+  secondsMax?: number;
   restSeconds: number;
   notes?: string;
   /** Texto de alvo exibido quando o diretor define uma faixa (ex.: 10-15). */
@@ -196,6 +202,8 @@ export interface WorkoutSession {
   id: string;
   routineId: string;
   routineTitle: string;
+  /** Fase 7 I4: dia cuja rotina foi usada ao "treinar como outro dia"; ausente no fluxo normal. */
+  sourceDay?: number;
   startTime: string;
   endTime: string;
   durationSeconds: number;
@@ -407,6 +415,7 @@ export interface WorkoutStats {
 
 export interface ActiveWorkoutBackup {
   routine: Routine;
+  sourceDay?: number;
   exerciseIndex: number;
   setIndex: number;
   phase: 'exercise' | 'rest';
@@ -457,6 +466,14 @@ export interface UserTrainingPreferences {
   preferredRestSeconds?: number;
   includeWarmup?: boolean;
   includeStretching?: boolean;
+}
+
+/** Fase 7 I4: lembrete local, desligado por padrão. */
+export interface ReminderSettings {
+  enabled: boolean;
+  time: string; // HH:MM local
+  days: number[]; // 0-6
+  notifyEmptyDay: boolean;
 }
 
 export interface UserOnboardingProfile {

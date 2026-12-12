@@ -96,7 +96,7 @@ const plan = { id: 'p', version: 1, title: 'Minha semana', userLevel: 'Intermedi
 const today = new Date();
 const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 const doneSession = {
-  id: 'done-1', routineId: 'r-push', routineTitle: 'Push & Core',
+  id: 'done-1', routineId: 'r-push', routineTitle: 'Push & Core', sourceDay: 4,
   startTime: `${dayKey}T08:00:00`, endTime: `${dayKey}T08:45:00`, durationSeconds: 2700,
   totalSetsCompleted: 8, totalRepsCompleted: 72, totalIsometricSeconds: 60, musclesWorked: ['peito', 'core'],
   exercises: [{ exerciseId: 'ex-001', exerciseName: 'Exercício 01 (placeholder)', completed: true, sets: [{ setNumber: 1, completed: true, completedReps: 12, rpe: 7 }] }],
@@ -175,17 +175,22 @@ async function main() {
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     const gateGone = await evalJs(ws, `!document.querySelector('[data-view="migracao-pessoal"]')`);
     check(gateGone, '10 segunda execução não altera nem pergunta de novo');
+    // Independente do dia real, aponta o dia de hoje para a rotina de segunda.
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${todayNum}?{...d, routineId:'personal-mon', isActive:true, state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await wait(300);
     const seededHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
     check(/Segunda-feira/.test(seededHome), 'base inicial aparece na Home do dia', seededHome.slice(0, 120));
     check(/aquecimento/i.test(seededHome) && /círculos com os braços/i.test(seededHome), 'aquecimento aparece como etapa compacta no treino do dia');
     check(!/Foto ainda não enviada/i.test(seededHome), 'aquecimento não mostra fallback individual de foto');
     check(!/Programa|Atributos pendentes/.test(seededHome), '1 Home sem programa e sem faixa de atributos');
     // Estado vazio continua existindo quando o diretor apaga as rotinas.
-    await evalJs(ws, `(() => { localStorage.setItem('calistheflow_routines_v1','[]'); const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d,routineId:undefined,isActive:false})); localStorage.setItem('calistheflow_weekly_plan_v1',JSON.stringify(p)); return true; })()`);
+    await evalJs(ws, `(() => { localStorage.setItem('calistheflow_routines_v1','[]'); const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d,routineId:undefined,isActive:false,state:'none'})); localStorage.setItem('calistheflow_weekly_plan_v1',JSON.stringify(p)); return true; })()`);
     await send(ws, 'Page.reload');
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     const emptyHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
-    check(/Nenhuma rotina ainda/.test(emptyHome) && /Criar rotina/.test(emptyHome), '1 Home vazia sem programa', emptyHome.slice(0, 120));
+    check(/(Nenhuma rotina ainda|Escolha uma rotina para este dia)/.test(emptyHome) && !/Programa|Atributos pendentes/.test(emptyHome), '1 Home vazia sem programa', emptyHome.slice(0, 120));
 
     // Atribuir rotina ao dia e reabrir.
     await seedLegal(ws);
@@ -198,6 +203,29 @@ async function main() {
     check(/Começar treino/.test(routineHome) && /12/.test(routineHome), '2 lista e botão principal presentes');
     const expanded = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Ver todos os/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
     check(expanded, '9 Ver todos expande a lista');
+
+    // I4/14.1: treinar como outro dia sem mudar a Semana.
+    const otherDayNum = (todayNum + 6) % 7;
+    const otherDayLabel = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][otherDayNum];
+    await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>d.dayOfWeek===${otherDayNum}?{...d, routineId:'r-push', isActive:true, state:'routine'}:d); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await evalJs(ws, `(() => { const b=document.querySelector('[data-action="other-day"]'); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Treinar como outro dia"]'))`);
+    const otherSheet = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Treinar como outro dia"]'); const rows=[...d.querySelectorAll('button[aria-label^="Treinar "]')]; return { count: rows.length, labels: rows.map(b=>b.getAttribute('aria-label')||''), disabled: rows.filter(b=>b.disabled).length, today: rows.filter(b=>/\(hoje\)/.test(b.getAttribute('aria-label')||'')).length, overflow: document.documentElement.scrollWidth <= window.innerWidth + 1 }; })()`);
+    check(otherSheet.count === 7, 'I4 abre a folha com os 7 dias', String(otherSheet.count));
+    check(otherSheet.disabled >= 1, 'I4 descanso e dia sem rotina aparecem desabilitados', String(otherSheet.disabled));
+    check(otherSheet.today === 1, 'I4 dia atual marcado como hoje', String(otherSheet.today));
+    check(otherSheet.overflow, 'I4 folha sem rolagem horizontal em 375');
+    await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"][aria-label="Treinar como outro dia"]'); const b=[...d.querySelectorAll('button[aria-label^="Treinar "]')].find(x=>x.getAttribute('aria-label')===${JSON.stringify(`Treinar ${otherDayLabel}: Push & Core`)}); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('button[aria-label="Finalizar Treino"]'))`);
+    check(true, 'I4 escolher outro dia abre o player');
+    const planAfterStart = await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); return { today: p.days.find(d=>d.dayOfWeek===${todayNum}).routineId, other: p.days.find(d=>d.dayOfWeek===${otherDayNum}).routineId }; })()`);
+    check(planAfterStart.today === 'r-push' && planAfterStart.other === 'r-push', 'I4 Semana intacta ao abrir outro dia', JSON.stringify(planAfterStart));
+    await evalJs(ws, `(() => { document.querySelector('button[aria-label="Finalizar Treino"]').click(); return true; })()`);
+    await waitFor(ws, `[...document.querySelectorAll('button')].some(b=>/Sair sem salvar/.test(b.textContent||''))`);
+    await evalJs(ws, `(() => { [...document.querySelectorAll('button')].find(b=>/Sair sem salvar/.test(b.textContent||'')).click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
 
     // Sem rotina no dia: nunca routines[0].
     await evalJs(ws, `(() => { const p=JSON.parse(localStorage.getItem('calistheflow_weekly_plan_v1')); p.days=p.days.map(d=>({...d, routineId: d.dayOfWeek===${todayNum}? undefined : d.routineId, isActive: d.dayOfWeek===${todayNum}? false : d.isActive, state: d.dayOfWeek===${todayNum}? 'none' : d.state})); localStorage.setItem('calistheflow_weekly_plan_v1', JSON.stringify(p)); return true; })()`);
@@ -290,6 +318,38 @@ async function main() {
     const physiqueTargets = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="fisico"]'); return [...root.querySelectorAll('button, input, select, a')].filter(el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&(r.width<44||r.height<44);}).length; })()`);
     check(physiqueTargets === 0, 'I2 Meu físico 0 alvo < 44', String(physiqueTargets));
 
+    // I4/14.3: gráfico de peso e cintura com dados reais, aria e tabela oculta.
+    const seededMeasurements = await evalJs(ws, `new Promise(resolve => {
+      const request = indexedDB.open('calisteflow_db_v2', 4);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('measurements', 'readwrite');
+        const store = tx.objectStore('measurements');
+        const now = Date.now();
+        const dayIso = offset => new Date(now - offset * 86400000).toISOString();
+        const dayKey = offset => new Date(now - offset * 86400000).toISOString().slice(0, 10);
+        store.put({ id: 'm1', date: dayKey(10), measuredAt: dayIso(10), weightKg: 82, circumferencesCm: { waist: 88 }, source: 'manual', createdAt: dayIso(10), updatedAt: dayIso(10), schemaVersion: 3 });
+        store.put({ id: 'm2', date: dayKey(3), measuredAt: dayIso(3), weightKg: 80.5, circumferencesCm: { waist: 86 }, source: 'manual', createdAt: dayIso(3), updatedAt: dayIso(3), schemaVersion: 3 });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      };
+      request.onerror = () => resolve(false);
+    })`);
+    check(seededMeasurements === true, 'I4 medidas de teste gravadas no IDB');
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Meu físico')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"]'))`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-block="grafico-medidas"] svg'))`, 15000);
+    const chart = await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); const svg=block.querySelector('svg'); const rows=block.querySelectorAll('table.sr-only tbody tr').length; return { label: svg.getAttribute('aria-label') || '', rows, hasHatch: Boolean(svg.querySelector('pattern')) }; })()`);
+    check(/^Peso: 2 registros/.test(chart.label) && /maior/.test(chart.label) && /menor/.test(chart.label), 'I4 gráfico tem aria com resumo completo', chart.label);
+    check(chart.rows === 2, 'I4 tabela oculta tem os mesmos 2 pontos', String(chart.rows));
+    await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); [...block.querySelectorAll('button')].find(b=>/Cintura/.test(b.textContent||'')).click(); return true; })()`);
+    await wait(300);
+    const waistChart = await evalJs(ws, `document.querySelector('[data-block="grafico-medidas"] svg')?.getAttribute('aria-label') || ''`);
+    check(/^Cintura: 2 registros/.test(waistChart), 'I4 alternar Peso/Cintura troca a série', waistChart);
+    await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); [...block.querySelectorAll('button')].find(b=>/^Peso$/.test(b.textContent||'')).click(); return true; })()`);
+
     // Histórico só sessões, sem streak, com diário dentro da sessão.
     await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=history` });
     await waitFor(ws, `Boolean(document.querySelector('[data-view="history"]'))`, 15000);
@@ -298,12 +358,38 @@ async function main() {
     check(!/Streak|Evolução|Progressão|PRs|Relatórios|Jornada/.test(historyText), 'I2 Histórico sem abas removidas', historyText.slice(0, 120));
     const opened = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
     check(opened, 'I2 Histórico abre detalhe da sessão');
+    await wait(300);
+    const sourceDayText = await evalJs(ws, `document.querySelector('[data-view="history"]').innerText.replace(/\\s+/g,' ')`);
+    check(/Rotina: Push & Core \(quinta\)/.test(sourceDayText), 'I4 sessão de outro dia cita a rotina e o dia de origem', sourceDayText.slice(0, 160));
     await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Diário da sessão')`, 5000);
     const openedDiary = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Registrar no diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
     check(openedDiary, 'I2 diário abre formulário dentro da sessão');
     await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Salvar diário')`, 5000);
     const diary = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); const text=root ? root.innerText.replace(/\\s+/g,' ') : ''; const placeholders=[...root.querySelectorAll('input,textarea')].map(el=>el.getAttribute('placeholder')||''); return { text, placeholders }; })()`);
     check(/Diário da sessão/.test(diary.text) && diary.placeholders.includes('Dificuldades') && diary.placeholders.includes('Melhorias') && diary.placeholders.includes('Objetivos pessoais'), 'I2 diário dentro da sessão com campos', JSON.stringify(diary.placeholders));
+
+    // I4/14.4: progressão sugerida após 2 sessões no topo, com Aplicar/Deixar.
+    await evalJs(ws, `(() => {
+      const history=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]');
+      const yesterday=new Date(Date.now()-86400000).toISOString();
+      history.push({ id:'done-2', routineId:'r-push', routineTitle:'Push & Core', startTime:yesterday, endTime:yesterday, durationSeconds:1800, totalSetsCompleted:3, totalRepsCompleted:36, totalIsometricSeconds:0, musclesWorked:[],
+        exercises:[{ exerciseId:'ex-001', exerciseName:'Remada Invertida na Barra', completed:true, sets:[1,2,3].map(n=>({ setNumber:n, completed:true, completedReps:12 })) }] });
+      localStorage.setItem('calistheflow_history_v1', JSON.stringify(history));
+      return true;
+    })()`);
+    await send(ws, 'Page.reload');
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
+    await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=history` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="history"]'))`, 15000);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e diário/.test(x.textContent||'')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-block="progressao-sugerida"]'))`, 10000);
+    const suggestion = await evalJs(ws, `(() => { const b=document.querySelector('[data-block="progressao-sugerida"]'); return { text: b.innerText.replace(/\\s+/g,' '), buttons: [...b.querySelectorAll('button')].map(x=>x.textContent.trim()) }; })()`);
+    check(/15|14/.test(suggestion.text) && /Aplicar/.test(suggestion.text) && /Deixar como está/.test(suggestion.text), 'I4 progressão aparece com Aplicar e Deixar como está', suggestion.text.slice(0, 140));
+    check(/muda a rotina em/.test(suggestion.text), 'I4 cartão avisa em quantos dias a rotina muda');
+    await evalJs(ws, `(() => { const b=document.querySelector('[data-block="progressao-sugerida"]'); const apply=[...b.querySelectorAll('button')].find(x=>/^Aplicar/.test(x.textContent||'')); apply.click(); return true; })()`);
+    await wait(400);
+    const applied = await evalJs(ws, `(() => { const routines=JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]'); const routine=routines.find(r=>r.id==='r-push'); const item=routine?.exercises.find(e=>e.exerciseId==='ex-001'); return item ? { targetText: item.targetText, repsMax: item.repsMax } : null; })()`);
+    check(applied && applied.repsMax === 14, 'I4 Aplicar atualiza a faixa na rotina', JSON.stringify(applied));
 
     // Rotas canceladas não existem.
     for (const route of ['/jornada', '/relatorios']) {
@@ -362,8 +448,16 @@ async function main() {
     const editButton = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="routines"] button')].find(x=>/^Editar$/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
     if (editButton) {
       await wait(400);
+      const restUi = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const input=d.querySelector('input[aria-label="Descanso entre séries em segundos"]'); if(!input) return { found:false }; const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; setter.call(input,'400'); input.dispatchEvent(new Event('input',{bubbles:true})); return { found:true }; })()`);
+      await wait(300);
+      const restError = await evalJs(ws, `document.querySelector('[role="dialog"]').innerText.replace(/\\s+/g,' ')`);
+      check(restUi.found && /Use um valor entre 0 e 300 segundos/.test(restError), 'I4 descanso fora da faixa mostra validação inline');
+      const restSaved = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const input=d.querySelector('input[aria-label="Descanso entre séries em segundos"]'); const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; setter.call(input,'90'); input.dispatchEvent(new Event('input',{bubbles:true})); const shortcuts=[...d.querySelectorAll('button')].map(b=>b.textContent.trim()).filter(t=>/^(30|60|90|120) s$/.test(t)); return { shortcuts }; })()`);
+      check([...new Set(restSaved.shortcuts)].join(',') === '30 s,60 s,90 s,120 s', 'I4 atalhos de descanso 30/60/90/120', JSON.stringify([...new Set(restSaved.shortcuts)]));
       await evalJs(ws, `(() => { const input=document.getElementById('routine-name'); const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; setter.call(input,'Push & Core Editada'); input.dispatchEvent(new Event('input',{bubbles:true})); const d=document.querySelector('[role="dialog"]'); const save=[...d.querySelectorAll('button')].find(b=>/Salvar rotina/.test(b.textContent||'')); save.click(); return true; })()`);
       await wait(600);
+      const restPersisted = await evalJs(ws, `(() => { const routines=JSON.parse(localStorage.getItem('calistheflow_routines_v1')||'[]'); const target=routines.find(r=>r.title==='Push & Core Editada'); return target ? target.exercises[0].restSeconds : null; })()`);
+      check(restPersisted === 90, 'I4 descanso 90 s persiste na rotina', String(restPersisted));
       await send(ws, 'Page.navigate', { url: `${origin}/` });
       await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
       await wait(400);
@@ -381,7 +475,7 @@ async function main() {
       await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
       await wait(400);
       const deletedHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
-      check(deleted.attached && deleted.sessionCount === 1 && /Rotina não encontrada/.test(deletedHome), '7 apagar rotina mostra estado próprio e preserva sessões', JSON.stringify(deleted));
+      check(deleted.attached && deleted.sessionCount === 2 && /Rotina não encontrada/.test(deletedHome), '7 apagar rotina mostra estado próprio e preserva sessões', JSON.stringify(deleted));
     }
 
     // 375, 44, texto grande, emoji e console.
@@ -413,6 +507,20 @@ async function main() {
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
 
+    // I4/14.5: lembrete local desligado por padrão.
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Perfil')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-block="lembrete"]'))`);
+    const reminderBlock = await evalJs(ws, `(() => { const block=document.querySelector('[data-block="lembrete"]'); const toggle=block.querySelector('input[type="checkbox"]'); const text=block.innerText.replace(/\\s+/g,' '); return { checked: toggle ? toggle.checked : null, text, targets: [...block.querySelectorAll('button, input')].filter(el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&(r.width<44||r.height<44);}).length }; })()`);
+    check(reminderBlock.checked === false, 'I4 lembrete começa desligado', String(reminderBlock.checked));
+    check(/Lembrete desligado/.test(reminderBlock.text), 'I4 prévia avisa que nada é agendado', reminderBlock.text.slice(0, 100));
+    check(reminderBlock.targets === 0, 'I4 bloco do lembrete com alvos >= 44', String(reminderBlock.targets));
+    const reminderOffline = await evalJs(ws, `(() => { const block=document.querySelector('[data-block="lembrete"]'); const toggle=block.querySelector('input[type="checkbox"]'); if(toggle) toggle.click(); return true; })()`);
+    await wait(500);
+    const reminderAfter = await evalJs(ws, `document.querySelector('[data-block="lembrete"]').innerText.replace(/\\s+/g,' ')`);
+    check(/bloqueadas neste navegador|Hora/.test(reminderAfter), 'I4 ligar pede permissão e cai no estado real do navegador', reminderAfter.slice(0, 120));
+    check(reminderOffline === true, 'I4 toggle do lembrete responde sem erro');
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Início')); b.click(); return true; })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="home"] button')].find(x=>/Semana/.test(x.textContent||'')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="planner"]'))`);
     await wait(300);

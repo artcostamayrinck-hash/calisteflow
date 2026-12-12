@@ -135,6 +135,7 @@ export function App() {
 
   // Active Workout Player State & Crash Recovery
   const [activeWorkoutRoutine, setActiveWorkoutRoutine] = useState<Routine | null>(null);
+  const [activeSourceDay, setActiveSourceDay] = useState<number | null>(null);
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState<boolean>(false);
   const [activeBackup, setActiveBackup] = useState<ActiveWorkoutBackup | null>(() => getActiveWorkoutBackup());
 
@@ -211,8 +212,9 @@ export function App() {
   }, [history, weeklyPlan]);
 
   // Routine Handlers
-  const handleStartRoutine = (routine: Routine) => {
+  const handleStartRoutine = (routine: Routine, sourceDay?: number) => {
     soundManager.unlockAudio();
+    setActiveSourceDay(sourceDay ?? null);
     setActiveWorkoutRoutine(routine);
     setIsPlayerFullscreen(true);
     setDetailRoutine(null);
@@ -268,6 +270,7 @@ export function App() {
   const handleWorkoutFinished = (session: WorkoutSession) => {
     setIsPlayerFullscreen(false);
     setActiveWorkoutRoutine(null);
+    setActiveSourceDay(null);
     setActiveBackup(null);
     setSummarySession(session);
   };
@@ -275,6 +278,7 @@ export function App() {
   const handleExitWorkout = () => {
     setIsPlayerFullscreen(false);
     setActiveWorkoutRoutine(null);
+    setActiveSourceDay(null);
     setActiveBackup(null);
   };
 
@@ -417,6 +421,7 @@ export function App() {
             history={history}
             weeklyPlan={weeklyPlan}
             routines={routines}
+            hasActiveWorkout={Boolean(activeWorkoutRoutine || activeBackup)}
             onStartRoutine={handleStartRoutine}
             onNavigateTo={tab => setActiveTab(tab)}
             onOpenMobility={(region = 'todas', tab = 'mobilidade') => {
@@ -444,6 +449,8 @@ export function App() {
         {activeTab === 'perfil' && (
           <ProfileView
             workoutCount={history.length}
+            routines={routines}
+            weeklyPlan={weeklyPlan}
             onOpenSafety={() => setIsSafeExecutionOpen(true)}
             onOpenTimer={() => setShowIntervalTimer(true)}
           />
@@ -480,6 +487,9 @@ export function App() {
         {activeTab === 'history' && (
           <HistoryView
             history={history}
+            routines={routines}
+            weeklyPlan={weeklyPlan}
+            onSaveRoutine={handleSaveRoutine}
             onDeleteSession={handleDeleteHistorySession}
             onNavigateToRoutines={() => setActiveTab('routines')}
             onImportBackup={handleImportBackup}
@@ -493,6 +503,7 @@ export function App() {
         <Suspense fallback={<ViewFallback />}>
           <WorkoutPlayer
             routine={activeWorkoutRoutine}
+            sourceDay={activeSourceDay ?? undefined}
             onFinishWorkout={handleWorkoutFinished}
             onExitWorkout={handleExitWorkout}
             initialBackup={activeBackup}
