@@ -16,7 +16,7 @@ interface WeeklyPlannerViewProps {
 
 const WEEKDAY_NAMES = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
-type Choice = { kind: 'routine'; routineId: string } | { kind: 'rest' } | { kind: 'none' };
+type Choice = { kind: 'routine'; routineId: string } | { kind: 'rest' } | { kind: 'none' } | { kind: 'missing'; routineId: string };
 
 export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlannerViewProps) => {
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
@@ -38,6 +38,9 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
     setError('');
     if (day.routineId && routines.some(routine => routine.id === day.routineId)) {
       setChoice({ kind: 'routine', routineId: day.routineId });
+    } else if (day.routineId) {
+      // Vínculo com rotina apagada: reflete o estado real, não finge "Sem rotina".
+      setChoice({ kind: 'missing', routineId: day.routineId });
     } else if (day.state === 'none') {
       setChoice({ kind: 'none' });
     } else if (day.state === 'rest' || (day.state === undefined && day.isActive === false && !day.routineId)) {
@@ -49,6 +52,10 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
 
   const save = () => {
     if (!editingDay || !choice) return;
+    if (choice.kind === 'missing') {
+      setError('Escolha uma rotina, Descanso ou Sem rotina para este dia.');
+      return;
+    }
     if (choice.kind === 'routine' && !routines.some(routine => routine.id === choice.routineId)) {
       setError('Rotina não encontrada. Escolha outra.');
       return;
@@ -148,6 +155,22 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
                   </label>
                 );
               })}
+
+              {editingDay.routineId && !routines.some(routine => routine.id === editingDay.routineId) && (
+                <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
+                  <input
+                    type="radio"
+                    name="day-routine"
+                    checked={choice?.kind === 'missing'}
+                    onChange={() => editingDay.routineId && setChoice({ kind: 'missing', routineId: editingDay.routineId })}
+                    className="h-4 w-4 accent-[var(--cf-accent)]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] text-[var(--cf-text)] break-words">Rotina não encontrada</span>
+                    <span className="block text-[12px] text-[var(--cf-muted)]">A rotina deste dia foi apagada. Escolha outra opção.</span>
+                  </span>
+                </label>
+              )}
 
               <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
                 <input type="radio" name="day-routine" checked={choice?.kind === 'rest'} onChange={() => setChoice({ kind: 'rest' })} className="h-4 w-4 accent-[var(--cf-accent)]" />

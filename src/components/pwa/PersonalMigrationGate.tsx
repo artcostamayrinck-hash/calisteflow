@@ -56,10 +56,12 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GateState>('checking');
   const [snapshot, setSnapshot] = useState<LegacySnapshot | null>(null);
   const [error, setError] = useState('');
+  const [rollbackFailed, setRollbackFailed] = useState(false);
 
   const start = () => {
     setState('checking');
     setError('');
+    setRollbackFailed(false);
     initialCheck = null;
     checkOnce()
       .then(result => {
@@ -70,7 +72,9 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
         }
       })
       .catch(err => {
-        setError(String(err?.message || err));
+        const message = String(err?.message || err);
+        setError(message);
+        setRollbackFailed(/rollback não concluiu/.test(message));
         setState('error');
       });
   };
@@ -90,6 +94,7 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
       setState('ready');
     } else {
       setError(outcome.status === 'error' ? outcome.error : 'migração não concluída');
+      setRollbackFailed(outcome.status === 'error' && outcome.rollbackFailed === true);
       setState('error');
     }
   };
@@ -144,7 +149,11 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
 
         {state === 'error' && (
           <>
-            <p className="text-[14px] mt-2">Não foi possível preparar a base nova. Nada foi apagado.</p>
+            <p className="text-[14px] mt-2">
+              {rollbackFailed
+                ? 'A limpeza falhou e não foi possível restaurar os dados antigos. Use o backup baixado antes de tentar de novo.'
+                : 'Não foi possível preparar a base nova. Nada foi apagado.'}
+            </p>
             {error && <p className="text-[12px] text-[var(--cf-muted)] mt-1 break-words">{error}</p>}
             <button
               type="button"

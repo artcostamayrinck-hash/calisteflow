@@ -287,7 +287,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     recordCurrentSet(currentReps, undefined, currentWeightKg);
 
     // D11: Registro de Recorde Pessoal (PR) de Repetições (apenas treino principal)
-    const isMainPhase = !currentRoutineExercise.isWarmup && (!currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento'));
+    const isMainPhase = !currentRoutineExercise.isWarmup;
     if (isMainPhase && currentReps > 0 && currentExerciseData) {
       const { isNewPR, record } = checkAndRecordPR(
         currentExerciseData.id,
@@ -354,7 +354,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     recordCurrentSet(undefined, completedSec, currentWeightKg);
 
     // D3 & D11: Registro de Recorde Pessoal (PR) de Isometria (apenas treino principal)
-    const isMainPhase = !currentRoutineExercise.isWarmup && (!currentExerciseData || (currentExerciseData.fase !== 'aquecimento' && currentExerciseData.fase !== 'alongamento'));
+    const isMainPhase = !currentRoutineExercise.isWarmup;
     if (isMainPhase && currentExerciseData && completedSec > 0) {
       const { isNewPR, record } = checkAndRecordPR(
         currentExerciseData.id,
@@ -806,36 +806,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     }
   };
 
-  const handleSkipBlock = () => {
-    if (!currentExerciseData) return;
-    if (currentExerciseData.fase === 'aquecimento') {
-      const firstWorkoutIdx = activeRoutine.exercises.findIndex(re => {
-        const ex = resolveExercise(re.exerciseId);
-        return ex && ex.fase === 'treino';
-      });
-      if (firstWorkoutIdx > -1) {
-        soundManager.triggerHaptic([30]);
-        setExerciseIndex(firstWorkoutIdx);
-        setSetIndex(0);
-        setPhase('exercise');
-      }
-    } else if (currentExerciseData.fase === 'alongamento') {
-      soundManager.triggerHaptic([30]);
-      handleTriggerFinish();
-    }
-  };
-
   const handleTriggerFinish = () => {
     let totalSetsDone = 0;
     let totalRepsDone = 0;
     let totalIsoSecDone = 0;
 
     completedRecords.forEach(ex => {
-      const exData = resolveExercise(ex.exerciseId);
-      const isWarmupOrStretch = ex.isWarmup === true || exData?.fase === 'aquecimento' || exData?.fase === 'alongamento';
+      const isWarmupOrStretch = ex.isWarmup === true;
       ex.sets.forEach(s => {
         if (s.completed) {
-          // Aquecimento e alongamento não contam no volume de séries ou repetições de sobrecarga
+          // Aquecimento não conta no volume de séries ou repetições de sobrecarga
           if (!isWarmupOrStretch) {
             totalSetsDone++;
             if (s.completedReps) totalRepsDone += s.completedReps;
@@ -1317,9 +1297,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     Exercício {exerciseIndex + 1} de {routine.exercises.length}
                   </span>
                   {(() => {
-                    const isWarmupPhase = currentRoutineExercise.isWarmup === true || currentExerciseData?.fase === 'aquecimento';
-                    const phaseLabel = isWarmupPhase ? 'Aquecimento' : currentExerciseData?.fase === 'alongamento' ? 'Alongamento' : 'Treino Principal';
-                    const phaseClass = isWarmupPhase ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : currentExerciseData?.fase === 'alongamento' ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                    const isWarmupPhase = currentRoutineExercise.isWarmup === true;
+                    const phaseLabel = isWarmupPhase ? 'Aquecimento' : 'Treino Principal';
+                    const phaseClass = isWarmupPhase ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
                     return (
                       <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider ${phaseClass}`}>
                         {phaseLabel}
@@ -1329,24 +1309,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/[0.06] text-slate-300 border border-white/[0.08]">
                     {currentExerciseData?.difficulty}
                   </span>
-                  {currentExerciseData?.fase === 'aquecimento' && (
-                    <button
-                      type="button"
-                      onClick={handleSkipBlock}
-                      className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 border border-amber-500/30 transition active:scale-95"
-                    >
-                      Pular Aquecimento 
-                    </button>
-                  )}
-                  {currentExerciseData?.fase === 'alongamento' && (
-                    <button
-                      type="button"
-                      onClick={handleSkipBlock}
-                      className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30 transition active:scale-95"
-                    >
-                      Finalizar Treino 
-                    </button>
-                  )}
                 </div>
                 <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight truncate">
                   {currentExerciseData ? currentExerciseData.name : currentRoutineExercise.exerciseId}

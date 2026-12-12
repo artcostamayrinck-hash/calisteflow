@@ -60,7 +60,7 @@ export type MigrationOutcome =
   | { status: 'already' }
   | { status: 'empty' }
   | { status: 'migrated'; backup: unknown }
-  | { status: 'error'; error: string; backup: unknown | null };
+  | { status: 'error'; error: string; backup: unknown | null; rollbackFailed?: boolean };
 
 function legacyLocalKeys(): string[] {
   if (typeof localStorage === 'undefined') return [];
@@ -148,6 +148,7 @@ export async function runPersonalMigration(adapter: MigrationAdapter): Promise<M
         ? 'verificação pós-migração falhou; dados restaurados'
         : 'verificação pós-migração falhou e o rollback não concluiu',
       backup,
+      rollbackFailed: !rolledBack,
     };
   }
 
