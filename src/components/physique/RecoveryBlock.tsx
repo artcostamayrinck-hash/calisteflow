@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, AlertCircle, CheckCircle2 } from 'lucide-react';
 import type { WellnessLog, WellnessPainArea } from '../../types';
 import { saveWellnessLog } from '../../utils/healthStorage';
 import { Sheet, Field, primaryButtonClass, secondaryButtonClass } from './Sheet';
@@ -128,10 +128,14 @@ const WellnessSheet: React.FC<{
       onClose={onClose}
       footer={(
         <div className="space-y-2">
-          {status === 'saved' && <p className="text-[0.75rem] text-[var(--cf-accent)]" aria-live="polite">Registro de hoje salvo</p>}
+          {status === 'saved' && (
+            <p className="flex items-center gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-accent)]" aria-live="polite">
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Registro de hoje salvo
+            </p>
+          )}
           {status === 'error' && error && (
-            <p className="text-[0.75rem] text-[var(--cf-text)]" role="alert">
-              <b aria-hidden="true">! </b>{error}
+            <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-danger)]" role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{error}</span>
             </p>
           )}
           <button type="button" onClick={handleSave} disabled={status === 'saving'} className={primaryButtonClass}>
@@ -225,7 +229,7 @@ export const RecoveryBlock: React.FC<{
   }, [logs]);
 
   return (
-    <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-f5="recovery">
+    <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4" data-f5="recovery">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Recuperação</h2>
@@ -242,12 +246,11 @@ export const RecoveryBlock: React.FC<{
       </div>
 
       {loading ? (
-        <div className="mt-3 h-16 rounded-[10px] bg-[var(--cf-surface-2)]" aria-hidden="true" />
+        <div className="mt-3 h-16 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] animate-pulse" aria-hidden="true" />
       ) : (
         <div className="mt-3 grid grid-cols-7 gap-1" aria-label="Últimos 7 dias de recuperação">
           {week.map(day => (
-            <div key={day.key} className="min-h-[56px] rounded-[9px] border border-[var(--cf-border)] p-1 flex flex-col items-center justify-center text-center"
-              style={day.log ? { background: 'var(--cf-bg)' } : { background: 'repeating-linear-gradient(45deg, var(--cf-track), var(--cf-track) 4px, var(--cf-surface-2) 4px, var(--cf-surface-2) 8px)' }}
+            <div key={day.key} className={`min-h-[56px] rounded-[var(--cf-radius-sm)] p-1 flex flex-col items-center justify-center text-center ${day.log ? 'bg-[var(--cf-surface-2)]' : 'bg-[var(--cf-bg)]'}`}
               title={day.log ? `${day.key}: registro presente` : `${day.key}: sem registro`}
             >
               <span className="text-[0.75rem] text-[var(--cf-muted)]">{day.letter}</span>

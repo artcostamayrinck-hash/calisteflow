@@ -6,7 +6,7 @@ import { CIRCUIT_DEFAULTS, circuitEstimatedSeconds, normalizeCircuitExercises, v
 import type { CircuitConfig } from '../../types';
 import { soundManager } from '../../utils/audio';
 import { SwitchControl } from '../ui/Toggle';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search, Repeat, Check } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search, Repeat, Check, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface RoutineEditorModalProps {
@@ -76,6 +76,14 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
   const circuitPreviewSeconds = circuitEnabled && exercises.length > 0 && validateCircuit(circuit).length === 0
     ? circuitEstimatedSeconds(exercises.length, circuit)
     : null;
+  // Previa de duracao tambem para rotina normal: mesma regra de routineMinutes.
+  const normalPreviewSeconds = !circuitEnabled && exercises.length > 0
+    ? exercises.reduce((sum, item) => {
+        const work = item.targetHoldSeconds ?? (item.targetReps ?? 10) * 4;
+        return sum + item.sets * (work + (item.restSeconds || 60));
+      }, 0)
+    : null;
+  const durationPreviewMinutes = normalPreviewSeconds !== null ? Math.max(1, Math.round(normalPreviewSeconds / 60)) : null;
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
@@ -112,7 +120,7 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
         role="dialog"
         aria-modal="true"
         aria-label={routineToEdit ? 'Editar rotina' : 'Criar rotina'}
-        className="w-full max-w-[560px] max-h-[94dvh] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] flex flex-col overflow-hidden"
+        className="w-full max-w-[560px] max-h-[94dvh] rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-bg)] text-[var(--cf-text)] shadow-[var(--cf-shadow-overlay)] flex flex-col overflow-hidden"
         onClick={event => event.stopPropagation()}
       >
         <div className="p-4 border-b border-[var(--cf-border)] flex items-center justify-between">
@@ -148,7 +156,7 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
               />
             </div>
 
-            <div data-block="circuito" className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+            <div data-block="circuito" className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] p-3">
               <label className="flex items-center justify-between gap-2 min-h-11 text-[0.8125rem] font-semibold text-[var(--cf-text)] cursor-pointer">
                 <span className="flex items-center gap-1.5"><Repeat className="w-4 h-4 text-[var(--cf-accent)]" aria-hidden="true" /> Modo circuito</span>
                 <SwitchControl
@@ -202,6 +210,15 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
               )}
             </div>
 
+            {!circuitEnabled && durationPreviewMinutes !== null && (
+              <p data-block="duracao-previa" className="text-[0.8125rem] font-semibold text-[var(--cf-text)] rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] px-3 py-2">
+                Duração estimada: {durationPreviewMinutes} min
+                <span className="block text-[0.75rem] font-normal text-[var(--cf-muted)]">
+                  {exercises.length} exercício(s), com séries, execução e descanso entre séries.
+                </span>
+              </p>
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <p className="text-[0.8125rem] font-semibold text-[var(--cf-text)]">Exercícios ({exercises.length})</p>
               <button type="button" onClick={() => setShowAdd(true)} className="min-h-11 px-3 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)] flex items-center gap-1.5">
@@ -218,31 +235,49 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                 const exercise = base.find(entry => entry.id === item.exerciseId);
                 const isTimed = Boolean(item.targetHoldSeconds);
                 return (
-                  <div key={item.exerciseId} className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+                  <div key={item.exerciseId} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] p-3" data-block="editor-exercicio">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-[0.875rem] font-semibold text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</p>
                       <div className="flex items-center">
-                        <button type="button" onClick={() => { const next = [...exercises]; if (index > 0) { [next[index - 1], next[index]] = [next[index], next[index - 1]]; setExercises(next); } }} disabled={index === 0} aria-label="Subir" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
-                        <button type="button" onClick={() => { const next = [...exercises]; if (index < next.length - 1) { [next[index + 1], next[index]] = [next[index], next[index + 1]]; setExercises(next); } }} disabled={index === exercises.length - 1} aria-label="Descer" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
-                        <button type="button" onClick={() => setExercises(current => current.filter((_, i) => i !== index))} aria-label="Remover exercício" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-accent)]"><Trash2 className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => { const next = [...exercises]; if (index > 0) { [next[index - 1], next[index]] = [next[index], next[index - 1]]; setExercises(next); } }} disabled={index === 0} aria-label="Subir" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowUp className="w-4 h-4" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => { const next = [...exercises]; if (index < next.length - 1) { [next[index + 1], next[index]] = [next[index], next[index + 1]]; setExercises(next); } }} disabled={index === exercises.length - 1} aria-label="Descer" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)] disabled:opacity-30"><ArrowDown className="w-4 h-4" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => setExercises(current => current.filter((_, i) => i !== index))} aria-label="Remover exercício" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-accent)]"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
                       </div>
                     </div>
 
                     {circuitEnabled ? (
-                      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-3 py-2">
+                      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] px-3 py-2">
                         Bloco de <span className="cf-mono font-bold text-[var(--cf-text)]">{circuit.workSeconds} s</span> por volta · descanso de <span className="cf-mono font-bold text-[var(--cf-text)]">{circuit.restSeconds} s</span> entre blocos.
                       </p>
                     ) : (
                     <>
-                    <div className="grid grid-cols-1 gap-2 mt-2">
+                    <div className="grid grid-cols-2 gap-2 mt-2" role="group" aria-label="Tipo de alvo">
+                      <button type="button" onClick={() => update(index, { targetReps: item.targetReps ?? 10, targetHoldSeconds: undefined })} aria-pressed={!isTimed} className={`min-h-11 rounded-[var(--cf-radius-md)] text-[0.8125rem] font-semibold ${!isTimed ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'bg-[var(--cf-bg)] text-[var(--cf-muted)]'}`}>Repetições</button>
+                      <button type="button" onClick={() => update(index, { targetHoldSeconds: item.targetHoldSeconds ?? 30, targetReps: undefined })} aria-pressed={isTimed} className={`min-h-11 rounded-[var(--cf-radius-md)] text-[0.8125rem] font-semibold ${isTimed ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'bg-[var(--cf-bg)] text-[var(--cf-muted)]'}`}>Segundos</button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 mt-2" data-block="alvos">
                       <label className="text-[0.75rem] text-[var(--cf-muted)]">
                         Séries
-                        <input type="number" min={1} max={20} value={item.sets} onChange={event => update(index, { sets: Math.max(1, Math.min(20, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
+                        <input type="number" min={1} max={20} value={item.sets} onChange={event => update(index, { sets: Math.max(1, Math.min(20, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
                       </label>
-                      <div>
+                      {isTimed ? (
+                        <label className="text-[0.75rem] text-[var(--cf-muted)]">
+                          Tempo alvo (s)
+                          <input type="number" min={1} max={600} value={item.targetHoldSeconds ?? 30} onChange={event => update(index, { targetHoldSeconds: Math.max(1, Math.min(600, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
+                        </label>
+                      ) : (
+                        <label className="text-[0.75rem] text-[var(--cf-muted)]">
+                          Repetições alvo
+                          <input type="number" min={1} max={100} value={item.targetReps ?? 10} onChange={event => update(index, { targetReps: Math.max(1, Math.min(100, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="mt-2">
                       <p className="text-[0.75rem] text-[var(--cf-muted)]">Descanso entre séries</p>
                       <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <button type="button" onClick={() => update(index, { restSeconds: Math.max(0, item.restSeconds - 15) })} aria-label="Diminuir descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[10px] border border-[var(--cf-border)] text-[0.875rem] font-bold text-[var(--cf-text)]">−</button>
+                        <button type="button" onClick={() => update(index, { restSeconds: Math.max(0, item.restSeconds - 15) })} aria-label="Diminuir descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.875rem] font-bold text-[var(--cf-text)]">−</button>
                         <input
                           type="number"
                           min={0}
@@ -254,9 +289,9 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                             update(index, { restSeconds: Math.max(0, Math.min(300, raw)) });
                           }}
                           aria-label="Descanso entre séries em segundos"
-                          className="min-h-11 w-20 max-w-full rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)] text-center"
+                          className="min-h-11 w-20 max-w-full rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)] text-center"
                         />
-                        <button type="button" onClick={() => update(index, { restSeconds: Math.min(300, item.restSeconds + 15) })} aria-label="Aumentar descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[10px] border border-[var(--cf-border)] text-[0.875rem] font-bold text-[var(--cf-text)]">+</button>
+                        <button type="button" onClick={() => update(index, { restSeconds: Math.min(300, item.restSeconds + 15) })} aria-label="Aumentar descanso em 15 segundos" className="min-h-11 min-w-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.875rem] font-bold text-[var(--cf-text)]">+</button>
                         <span className="text-[0.75rem] text-[var(--cf-muted)]">{item.restSeconds === 0 ? 'Sem descanso' : 'segundos'}</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -266,32 +301,14 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                             type="button"
                             onClick={() => { setRestErrors(current => ({ ...current, [index]: '' })); update(index, { restSeconds: seconds }); }}
                             aria-pressed={item.restSeconds === seconds}
-                            className={`min-h-11 px-3 rounded-[9px] text-[0.75rem] font-semibold border ${item.restSeconds === seconds ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}
+                            className={`min-h-11 px-3 rounded-[var(--cf-radius-sm)] text-[0.75rem] font-semibold ${item.restSeconds === seconds ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'bg-[var(--cf-bg)] text-[var(--cf-muted)]'}`}
                           >
                             {seconds} s
                           </button>
                         ))}
                       </div>
-                      {restErrors[index] && <p className="text-[0.75rem] text-[var(--cf-accent)] mt-1" role="alert">{restErrors[index]}</p>}
+                      {restErrors[index] && <p className="flex items-start gap-1.5 text-[0.75rem] text-[var(--cf-danger)] mt-1" role="alert"><AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />{restErrors[index]}</p>}
                     </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 mt-2">
-                      <button type="button" onClick={() => update(index, { targetReps: item.targetReps ?? 10, targetHoldSeconds: undefined })} aria-pressed={!isTimed} className={`min-h-11 rounded-[10px] border text-[0.8125rem] font-semibold ${!isTimed ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>Repetições</button>
-                      <button type="button" onClick={() => update(index, { targetHoldSeconds: item.targetHoldSeconds ?? 30, targetReps: undefined })} aria-pressed={isTimed} className={`min-h-11 rounded-[10px] border text-[0.8125rem] font-semibold ${isTimed ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>Segundos</button>
-                    </div>
-
-                    {isTimed ? (
-                      <label className="text-[0.75rem] text-[var(--cf-muted)] block mt-2">
-                        Tempo alvo (s)
-                        <input type="number" min={1} max={600} value={item.targetHoldSeconds ?? 30} onChange={event => update(index, { targetHoldSeconds: Math.max(1, Math.min(600, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
-                      </label>
-                    ) : (
-                      <label className="text-[0.75rem] text-[var(--cf-muted)] block mt-2">
-                        Repetições alvo
-                        <input type="number" min={1} max={100} value={item.targetReps ?? 10} onChange={event => update(index, { targetReps: Math.max(1, Math.min(100, parseInt(event.target.value) || 1)) })} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]" />
-                      </label>
-                    )}
                     </>
                     )}
                   </div>
@@ -300,22 +317,29 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
             </div>
 
             {errors.length > 0 && (
-              <ul className="text-[0.8125rem] text-[var(--cf-accent)] space-y-1" role="alert">
-                {errors.map(error => <li key={error}>{error}</li>)}
-              </ul>
+              <div className="flex items-start gap-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.8125rem] text-[var(--cf-danger)]" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <ul className="space-y-1 list-none p-0 m-0">
+                  {errors.map(error => <li key={error}>{error}</li>)}
+                </ul>
+              </div>
             )}
-            {saved && <p className="text-[0.8125rem] text-[var(--cf-accent)]" role="status">Rotina salva.</p>}
+            {saved && (
+              <p className="flex items-center gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] px-3 py-2 text-[0.8125rem] text-[var(--cf-accent)]" role="status">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Rotina salva.
+              </p>
+            )}
           </div>
 
           <div className="p-4 border-t border-[var(--cf-border)] flex justify-end gap-2 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))]">
-            <button type="button" onClick={onClose} className="min-h-11 px-4 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Cancelar</button>
-            <button type="submit" className="min-h-11 px-4 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold flex items-center gap-1.5"><Save className="w-4 h-4" aria-hidden="true" /> Salvar rotina</button>
+            <button type="button" onClick={onClose} className="min-h-11 px-4 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Cancelar</button>
+            <button type="submit" className="min-h-11 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold flex items-center gap-1.5 active:scale-[0.98] transition"><Save className="w-4 h-4" aria-hidden="true" /> Salvar rotina</button>
           </div>
         </form>
 
         {showAdd && (
-          <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4" onClick={() => setShowAdd(false)}>
-            <div role="dialog" aria-modal="true" aria-label="Escolher exercício" className="w-full max-w-[520px] max-h-[85dvh] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 flex flex-col" onClick={event => event.stopPropagation()}>
+          <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[var(--cf-overlay)] p-0 sm:p-4" onClick={() => setShowAdd(false)}>
+            <div role="dialog" aria-modal="true" aria-label="Escolher exercício" className="w-full max-w-[520px] max-h-[85dvh] rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-bg)] text-[var(--cf-text)] shadow-[var(--cf-shadow-overlay)] p-4 flex flex-col" onClick={event => event.stopPropagation()}>
               <div className="flex items-center justify-between mb-2">
                 <h3 className="cf-display text-[1rem] font-bold">Escolher exercício</h3>
                 <button type="button" onClick={() => setShowAdd(false)} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]"><X className="w-5 h-5" /></button>
@@ -352,9 +376,14 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                     </button>
                   );
                 })}
-                {filtered.length === 0 && <p className="text-[0.8125rem] text-[var(--cf-muted)] py-3">Nenhum exercício encontrado.</p>}
+                {filtered.length === 0 && (
+                  <div className="py-4 text-center">
+                    <Search className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+                    <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-2">Nenhum exercício encontrado.</p>
+                  </div>
+                )}
               </div>
-              <button type="button" onClick={() => setShowAdd(false)} className="min-h-11 mt-3 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
+              <button type="button" onClick={() => setShowAdd(false)} className="min-h-11 mt-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
                 Concluir seleção ({exercises.length})
               </button>
             </div>

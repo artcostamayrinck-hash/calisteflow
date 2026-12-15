@@ -22,6 +22,7 @@ import {
   Filter,
   Trash2,
   BookOpen,
+  AlertCircle,
 } from 'lucide-react';
 
 interface HistoryViewProps {
@@ -253,8 +254,8 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
   };
 
   return (
-    <div data-view="history" className="view-4telas space-y-4 safe-dock-pb">
-      <header className="rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
+    <div data-view="history" className="cf-body space-y-4 safe-dock-pb">
+      <header className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
         <h1 className="cf-display text-[1.5rem] leading-tight font-bold text-[var(--cf-text)] flex items-center gap-2">
           <Calendar className="w-5 h-5 text-[var(--cf-accent)]" aria-hidden="true" /> Histórico
         </h1>
@@ -263,32 +264,38 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
         </p>
         <div className="flex gap-2 mt-3">
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileChange} className="hidden" />
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 min-h-11 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)] flex items-center justify-center gap-1.5">
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)] flex items-center justify-center gap-1.5">
             <Upload className="w-4 h-4" aria-hidden="true" /> Importar
           </button>
-          <button type="button" onClick={exportBackup} disabled={history.length === 0} className="flex-1 min-h-11 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)] disabled:opacity-40 flex items-center justify-center gap-1.5">
+          <button type="button" onClick={exportBackup} disabled={history.length === 0} className="flex-1 min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)] disabled:opacity-40 flex items-center justify-center gap-1.5">
             <Download className="w-4 h-4" aria-hidden="true" /> Exportar
           </button>
         </div>
       </header>
 
       {importNotice && (
-        <div role="status" className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[0.8125rem] text-[var(--cf-text)]">
-          {importNotice.text}
-        </div>
+        importNotice.type === 'error' ? (
+          <div role="alert" className="flex items-start gap-2 rounded-[var(--cf-radius-md)] border border-[var(--cf-danger)] bg-[var(--cf-danger-bg)] p-3 text-[0.8125rem] text-[var(--cf-danger)]">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> <span>{importNotice.text}</span>
+          </div>
+        ) : (
+          <div role="status" className="flex items-start gap-2 rounded-[var(--cf-radius-md)] border border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] p-3 text-[0.8125rem] text-[var(--cf-accent)]">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> <span>{importNotice.text}</span>
+          </div>
+        )
       )}
 
       {pendingImport && (
-        <div className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[0.8125rem]" role="dialog" aria-label="Confirmar restauração de backup">
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 text-[0.8125rem]" role="dialog" aria-label="Confirmar restauração de backup">
           <p>Restaurar substitui o histórico atual ({history.length}) por {pendingImport.length} sessões do arquivo.</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={confirmImport} className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold">Restaurar</button>
-            <button type="button" onClick={() => setPendingImport(null)} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] font-semibold">Cancelar</button>
+            <button type="button" onClick={confirmImport} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold">Restaurar</button>
+            <button type="button" onClick={() => setPendingImport(null)} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] font-semibold">Cancelar</button>
           </div>
         </div>
       )}
 
-      <div className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 space-y-2">
+      <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[0.75rem] font-bold text-[var(--cf-muted)] mr-1 flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5" aria-hidden="true" /> Período:
@@ -314,22 +321,23 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
       </div>
 
       {filteredHistory.length === 0 ? (
-        <div className="rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-6 text-center">
-          <h2 className="cf-display text-[1rem] font-bold text-[var(--cf-text)]">Nenhuma sessão registrada</h2>
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-6 text-center">
+          <Calendar className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <h2 className="cf-display text-[1rem] font-bold text-[var(--cf-text)] mt-2">Nenhuma sessão registrada</h2>
           <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">Conclua um treino para ele aparecer aqui.</p>
-          <button type="button" onClick={onNavigateToRoutines} className="min-h-11 mt-3 px-4 rounded-[11px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
+          <button type="button" onClick={onNavigateToRoutines} className="min-h-11 mt-3 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
             Ir para Hoje
           </button>
         </div>
       ) : (
-        <ul className="list-none p-0 m-0 space-y-2">
+        <ul data-layout="history-grid" className="list-none p-0 m-0 grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
           {filteredHistory.map(session => {
             const isExpanded = expandedSessionId === session.id;
             const date = localDateKey(session.endTime || session.startTime);
             const entries = entriesForDate(date);
             const isCircuitSession = Boolean(session.userNotes?.startsWith('Circuito:'));
             return (
-              <li key={session.id} className="rounded-[16px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+              <li key={session.id} className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[0.75rem] text-[var(--cf-muted)] flex items-center gap-1.5">
@@ -347,20 +355,23 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 mt-2 text-[0.75rem]">
-                  <span className="rounded-[8px] border border-[var(--cf-border)] px-2 py-0.5 flex items-center gap-1">
+                  <span className="rounded-[var(--cf-radius-sm)] bg-[var(--cf-surface-2)] px-2 py-0.5 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {formatDuration(session.durationSeconds)}
                   </span>
-                  <span className="rounded-[8px] border border-[var(--cf-border)] px-2 py-0.5 flex items-center gap-1">
+                  <span className="rounded-[var(--cf-radius-sm)] bg-[var(--cf-surface-2)] px-2 py-0.5 flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> {session.totalSetsCompleted} séries
                   </span>
                 </div>
 
                 {confirmDeleteId === session.id && (
-                  <div className="mt-2 rounded-[10px] border border-[var(--cf-border)] p-2 text-[0.8125rem]" role="alert">
-                    <p>Excluir esta sessão do histórico?</p>
-                    <div className="flex gap-2 mt-2">
-                      <button type="button" onClick={() => { onDeleteSession(session.id); setConfirmDeleteId(null); }} className="min-h-11 px-3 rounded-[9px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold">Excluir</button>
-                      <button type="button" onClick={() => setConfirmDeleteId(null)} className="min-h-11 px-3 rounded-[9px] border border-[var(--cf-border)] font-semibold">Cancelar</button>
+                  <div className="mt-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] p-3 text-[0.8125rem] text-[var(--cf-danger)] flex items-start gap-2" role="alert">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p>Excluir esta sessão do histórico?</p>
+                      <div className="flex gap-2 mt-2">
+                        <button type="button" onClick={() => { onDeleteSession(session.id); setConfirmDeleteId(null); }} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold">Excluir</button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] text-[var(--cf-text)] font-semibold">Cancelar</button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -379,15 +390,15 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                 </button>
 
                 {isExpanded && (
-                  <div className="mt-2 border-t border-[var(--cf-border)] pt-2 space-y-2">
+                  <div className="mt-2 border-t border-[var(--cf-border)] pt-3 space-y-2.5">
                     {session.exercises.map((ex, exIdx) => (
-                      <div key={`${ex.exerciseId}-${exIdx}`} className="rounded-[10px] border border-[var(--cf-border)] p-2">
+                      <div key={`${ex.exerciseId}-${exIdx}`} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3">
                         <p className="text-[0.8125rem] font-semibold text-[var(--cf-text)] break-words">
                           {ex.exerciseName}{ex.perSide ? ' · cada lado' : ''}
                         </p>
-                        <div className="flex flex-wrap gap-1 mt-1 text-[0.75rem]">
+                        <div className="flex flex-wrap gap-1 mt-1.5 text-[0.75rem]">
                           {ex.sets.map((s, sIdx) => (
-                            <span key={sIdx} className="rounded-[7px] bg-[var(--cf-bg)] border border-[var(--cf-border)] px-1.5 py-0.5">
+                            <span key={sIdx} className="rounded-[var(--cf-radius-sm)] bg-[var(--cf-bg)] px-1.5 py-0.5">
                               {s.setNumber}: {s.completedReps ? `${s.completedReps} reps` : `${s.completedSeconds || 0}s`}
                               {s.weightKg ? ` (+${formatWeightValue(s.weightKg, weightUnit)})` : ''}
                               {s.rpe ? ` · RPE ${s.rpe}` : isCircuitSession ? '' : ' · RPE não registrado'}
@@ -398,10 +409,14 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                     ))}
 
                     {(progression.suggestions.length > 0 || progression.blocked.length > 0 || appliedNotice) && (
-                      <div className="rounded-[10px] border border-[var(--cf-border)] p-3" data-block="progressao-sugerida">
+                      <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3" data-block="progressao-sugerida">
                         <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)]">Progressão sugerida</h3>
                         <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Neutra e opcional. Nada muda sem o seu toque.</p>
-                        {appliedNotice && <p className="text-[0.78125rem] text-[var(--cf-accent)] mt-1" role="status">{appliedNotice}</p>}
+                        {appliedNotice && (
+                          <p className="flex items-center gap-1.5 text-[0.78125rem] text-[var(--cf-accent)] mt-1" role="status">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> {appliedNotice}
+                          </p>
+                        )}
                         {progression.suggestions.length === 0 && (
                           <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-1">
                             {progression.blocked.length > 0
@@ -411,14 +426,14 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                         )}
                         <ul className="list-none p-0 m-0 mt-2 space-y-2">
                           {(showAllSuggestions ? progression.suggestions : progression.suggestions.slice(0, 3)).map(suggestion => (
-                            <li key={progressionKey(suggestion.routineId, suggestion.exerciseId)} className="rounded-[10px] border border-[var(--cf-border)] p-2">
+                            <li key={progressionKey(suggestion.routineId, suggestion.exerciseId)} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-bg)] p-3">
                               <p className="text-[0.8125rem] font-semibold text-[var(--cf-text)] break-words">{exerciseName(suggestion.exerciseId)}</p>
                               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">
                                 {suggestion.fromText} → {suggestion.toText} · muda a rotina em {suggestion.daysUsing} {suggestion.daysUsing === 1 ? 'dia' : 'dias'}
                               </p>
                               <div className="flex gap-2 mt-1.5">
-                                <button type="button" onClick={() => applySuggestion(suggestion)} className="min-h-11 flex-1 rounded-[9px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Aplicar</button>
-                                <button type="button" onClick={() => dismissSuggestion(suggestion)} className="min-h-11 flex-1 rounded-[9px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Deixar como está</button>
+                                <button type="button" onClick={() => applySuggestion(suggestion)} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Aplicar</button>
+                                <button type="button" onClick={() => dismissSuggestion(suggestion)} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Deixar como está</button>
                               </div>
                             </li>
                           ))}
@@ -431,7 +446,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                       </div>
                     )}
 
-                    <div className="rounded-[10px] border border-[var(--cf-border)] p-3">
+                    <div className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3">
                       <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)] flex items-center gap-1.5">
                         <BookOpen className="w-4 h-4 text-[var(--cf-accent)]" aria-hidden="true" /> Anotações da sessão
                       </h3>
@@ -459,20 +474,20 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                           <div className="flex flex-wrap gap-1.5">
                             {FEELINGS.map(f => (
                               <button key={f.id} type="button" onClick={() => setDiaryFeeling(f.id)} aria-pressed={diaryFeeling === f.id}
-                                className={`min-h-11 px-3 rounded-[9px] text-[0.75rem] font-semibold ${diaryFeeling === f.id ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]' : 'border border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>
+                                className={`min-h-11 px-3 rounded-[var(--cf-radius-sm)] text-[0.75rem] font-semibold ${diaryFeeling === f.id ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]' : 'bg-[var(--cf-bg)] text-[var(--cf-muted)]'}`}>
                                 {f.label}
                               </button>
                             ))}
                           </div>
-                          <textarea rows={2} required value={diaryObs} onChange={e => setDiaryObs(e.target.value)} placeholder="Observações e sensações do treino" className="w-full rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2 text-[0.8125rem] text-[var(--cf-text)]" />
+                          <textarea rows={2} required value={diaryObs} onChange={e => setDiaryObs(e.target.value)} placeholder="Observações e sensações do treino" className="w-full rounded-[var(--cf-radius-sm)] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2 text-[0.8125rem] text-[var(--cf-text)]" />
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <input value={diaryDiff} onChange={e => setDiaryDiff(e.target.value)} placeholder="Dificuldades" className="min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
-                            <input value={diaryImprov} onChange={e => setDiaryImprov(e.target.value)} placeholder="Melhorias" className="min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
-                            <input value={diaryGoals} onChange={e => setDiaryGoals(e.target.value)} placeholder="Objetivos pessoais" className="min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
+                            <input value={diaryDiff} onChange={e => setDiaryDiff(e.target.value)} placeholder="Dificuldades" className="min-h-11 rounded-[var(--cf-radius-sm)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
+                            <input value={diaryImprov} onChange={e => setDiaryImprov(e.target.value)} placeholder="Melhorias" className="min-h-11 rounded-[var(--cf-radius-sm)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
+                            <input value={diaryGoals} onChange={e => setDiaryGoals(e.target.value)} placeholder="Objetivos pessoais" className="min-h-11 rounded-[var(--cf-radius-sm)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.8125rem] text-[var(--cf-text)]" />
                           </div>
                           <div className="flex gap-2">
-                            <button type="submit" disabled={!diaryFeeling} className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold disabled:opacity-50">Salvar anotações</button>
-                            <button type="button" onClick={() => { setDiaryFor(null); resetDiaryForm(); }} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold">Cancelar</button>
+                            <button type="submit" disabled={!diaryFeeling} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold disabled:opacity-50">Salvar anotações</button>
+                            <button type="button" onClick={() => { setDiaryFor(null); resetDiaryForm(); }} className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold">Cancelar</button>
                           </div>
                         </form>
                       ) : (

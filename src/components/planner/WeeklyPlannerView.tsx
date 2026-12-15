@@ -4,7 +4,7 @@ import { assignDay, routineMinutes, routineDays } from '../../utils/personalPlan
 import { getAppSettings } from '../../utils/appSettings';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { soundManager } from '../../utils/audio';
-import { CalendarDays, ChevronRight, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, X, Moon, Dumbbell, CircleDashed, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface WeeklyPlannerViewProps {
   plan: WeeklyPlan;
@@ -18,6 +18,7 @@ interface WeeklyPlannerViewProps {
 const WEEKDAY_NAMES = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
 type Choice = { kind: 'routine'; routineId: string } | { kind: 'rest' } | { kind: 'none' } | { kind: 'missing'; routineId: string };
+type DayKind = 'rotina' | 'descanso' | 'sem-rotina' | 'rotina-ausente';
 
 export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines }: WeeklyPlannerViewProps) => {
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
@@ -68,6 +69,9 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
     window.setTimeout(() => setEditingDay(null), 350);
   };
 
+  const choiceRow = (checked: boolean) =>
+    `min-h-12 flex items-center gap-3 rounded-[var(--cf-radius-md)] px-3 py-2 ${checked ? 'bg-[var(--cf-green-bg)]' : 'bg-[var(--cf-surface)]'}`;
+
   return (
     <section data-view="planner" className="cf-body safe-dock-pb">
       <header className="mb-3">
@@ -76,50 +80,94 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
       </header>
 
       <div className="flex gap-1.5 mb-3" role="group" aria-label="Rotinas ou semana">
-        <button type="button" onClick={onOpenRoutines} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Rotinas</button>
-        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Semana</button>
+        <button type="button" onClick={onOpenRoutines} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Rotinas</button>
+        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Semana</button>
       </div>
 
       {routines.length === 0 && (
-        <p className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[0.8125rem] mb-3">
-          Nenhuma rotina ainda. Crie uma em Minhas rotinas para atribuir aos dias.
-        </p>
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-5 mb-3 text-center">
+          <CalendarDays className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[0.875rem] font-semibold text-[var(--cf-text)] mt-2">Nenhuma rotina ainda</p>
+          <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">Crie uma rotina em Minhas rotinas para atribuir aos dias.</p>
+          {onOpenRoutines && (
+            <button type="button" onClick={onOpenRoutines} className="min-h-11 mt-3 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
+              Criar rotina
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2" data-block="semana-dias">
         {orderedPlanDays.map(day => {
           const routine = day.routineId ? routines.find(item => item.id === day.routineId) : undefined;
           const isRest = day.state === 'rest' || (day.state === undefined && !day.isActive && !day.routineId);
           const isNone = day.state === 'none';
           const isToday = day.dayOfWeek === new Date().getDay();
-          const label = isRest
+          const kind: DayKind = routine
+            ? 'rotina'
+            : day.routineId
+              ? 'rotina-ausente'
+              : isRest
+                ? 'descanso'
+                : 'sem-rotina';
+          const label = kind === 'descanso'
             ? 'Descanso'
-            : isNone
+            : kind === 'sem-rotina' || (isNone && !routine)
               ? 'Sem rotina'
-              : routine
-                ? routine.title
-                : day.routineId
-                  ? 'Rotina não encontrada'
-                  : 'Sem rotina';
+              : kind === 'rotina-ausente'
+                ? 'Rotina não encontrada'
+                : routine!.title;
+          const KindIcon = kind === 'rotina' ? Dumbbell : kind === 'descanso' ? Moon : kind === 'rotina-ausente' ? AlertCircle : CircleDashed;
+          const stateClass = isToday
+            ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)]'
+            : kind === 'sem-rotina'
+              ? 'border-dashed border-[var(--cf-border)] bg-transparent'
+              : kind === 'rotina-ausente'
+                ? 'border-[var(--cf-danger)] bg-[var(--cf-surface)]'
+                : kind === 'descanso'
+                  ? 'border-transparent bg-[var(--cf-surface)]'
+                  : 'border-[var(--cf-border)] bg-[var(--cf-surface)]';
+          const barClass = kind === 'rotina'
+            ? 'bg-[var(--cf-accent)]'
+            : kind === 'rotina-ausente'
+              ? 'bg-[var(--cf-danger)]'
+              : kind === 'descanso'
+                ? 'bg-[var(--cf-track)]'
+                : 'bg-transparent';
+          const iconClass = kind === 'rotina'
+            ? 'bg-[var(--cf-surface-2)] text-[var(--cf-accent)]'
+            : kind === 'rotina-ausente'
+              ? 'bg-[var(--cf-danger-bg)] text-[var(--cf-danger)]'
+              : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]';
+          const subtext = routine
+            ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios`
+            : kind === 'descanso'
+              ? 'Dia de descanso'
+              : kind === 'rotina-ausente'
+                ? 'A rotina deste dia foi apagada. Toque para escolher outra.'
+                : 'Sem treino atribuído';
           return (
             <button
               key={day.dayOfWeek}
               type="button"
+              data-day-kind={kind}
+              data-day-today={isToday ? 'true' : 'false'}
               onClick={() => openDay(day)}
               aria-label={`Rotina de ${WEEKDAY_NAMES[day.dayOfWeek]}: ${label}`}
-              className="w-full min-h-[60px] rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left flex items-center gap-3"
+              className={`w-full min-h-[68px] rounded-[var(--cf-radius-lg)] border px-3 py-2.5 text-left flex items-center gap-3 transition active:scale-[0.99] ${stateClass}`}
             >
-              <span className="cf-mono text-[0.75rem] text-[var(--cf-muted)] w-9 shrink-0">{day.shortName}</span>
+              <span aria-hidden="true" className={`w-1 self-stretch rounded-full shrink-0 ${barClass}`} />
+              <span aria-hidden="true" className={`w-10 h-10 min-w-10 rounded-[var(--cf-radius-md)] flex items-center justify-center shrink-0 ${iconClass}`}>
+                <KindIcon className="w-5 h-5" strokeWidth={1.75} />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[0.875rem] font-semibold text-[var(--cf-text)] break-words">{label}</span>
+                  <span className={`text-[0.875rem] font-semibold break-words ${kind === 'descanso' || kind === 'sem-rotina' ? 'text-[var(--cf-muted)]' : 'text-[var(--cf-text)]'}`}>{label}</span>
                   {isToday && (
-                    <span className="px-2 py-0.5 rounded-full text-[0.75rem] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">Hoje</span>
+                    <span className="px-2 py-0.5 rounded-full text-[0.75rem] font-bold bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]">Hoje</span>
                   )}
                 </span>
-                <span className="block text-[0.75rem] text-[var(--cf-muted)] mt-0.5">
-                  {routine ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios` : isRest ? 'Dia de descanso' : 'Sem treino atribuído'}
-                </span>
+                <span className="block text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{subtext}</span>
               </span>
               <ChevronRight className="w-[18px] h-[18px] shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />
             </button>
@@ -128,12 +176,12 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
       </div>
 
       {editingDay && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4" onClick={() => setEditingDay(null)}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cf-overlay)] p-0 sm:p-4" onClick={() => setEditingDay(null)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Rotina do dia"
-            className="w-full max-w-[520px] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 max-h-[90dvh] overflow-y-auto"
+            className="w-full max-w-[520px] rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-bg)] text-[var(--cf-text)] shadow-[var(--cf-shadow-overlay)] p-4 max-h-[90dvh] overflow-y-auto"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 mb-2">
@@ -149,12 +197,13 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
             <div className="space-y-2">
               {routines.map(routine => {
                 const others = routineDays(plan, routine.id).filter(day => day !== editingDay.dayOfWeek);
+                const checked = choice?.kind === 'routine' && choice.routineId === routine.id;
                 return (
-                  <label key={routine.id} className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
+                  <label key={routine.id} className={choiceRow(checked)}>
                     <input
                       type="radio"
                       name="day-routine"
-                      checked={choice?.kind === 'routine' && choice.routineId === routine.id}
+                      checked={checked}
                       onChange={() => setChoice({ kind: 'routine', routineId: routine.id })}
                       className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]"
                     />
@@ -170,7 +219,7 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
               })}
 
               {editingDay.routineId && !routines.some(routine => routine.id === editingDay.routineId) && (
-                <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
+                <label className={choiceRow(choice?.kind === 'missing')}>
                   <input
                     type="radio"
                     name="day-routine"
@@ -185,20 +234,28 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
                 </label>
               )}
 
-              <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
+              <label className={choiceRow(choice?.kind === 'rest')}>
                 <input type="radio" name="day-routine" checked={choice?.kind === 'rest'} onChange={() => setChoice({ kind: 'rest' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
-                <span className="text-[0.875rem] text-[var(--cf-text)]">Descanso</span>
+                <span className="flex items-center gap-2 text-[0.875rem] text-[var(--cf-text)]"><Moon className="w-4 h-4 text-[var(--cf-muted)]" aria-hidden="true" /> Descanso</span>
               </label>
-              <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
+              <label className={choiceRow(choice?.kind === 'none')}>
                 <input type="radio" name="day-routine" checked={choice?.kind === 'none'} onChange={() => setChoice({ kind: 'none' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
-                <span className="text-[0.875rem] text-[var(--cf-text)]">Sem rotina</span>
+                <span className="flex items-center gap-2 text-[0.875rem] text-[var(--cf-text)]"><CircleDashed className="w-4 h-4 text-[var(--cf-muted)]" aria-hidden="true" /> Sem rotina</span>
               </label>
             </div>
 
-            {error && <p className="text-[0.8125rem] text-[var(--cf-accent)] mt-2" role="alert">{error}</p>}
-            {saved && <p className="text-[0.8125rem] text-[var(--cf-accent)] mt-2" role="status">Dia atualizado.</p>}
+            {error && (
+              <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.8125rem] text-[var(--cf-danger)] mt-2" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{error}</span>
+              </p>
+            )}
+            {saved && (
+              <p className="flex items-center gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] px-3 py-2 text-[0.8125rem] text-[var(--cf-accent)] mt-2" role="status">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Dia atualizado.
+              </p>
+            )}
 
-            <button type="button" onClick={save} className="w-full min-h-11 mt-3 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold">
+            <button type="button" onClick={save} className="w-full min-h-11 mt-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold">
               Salvar
             </button>
           </div>

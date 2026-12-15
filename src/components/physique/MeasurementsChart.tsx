@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type { BodyMeasurement } from '../../types';
+import { LineChart } from 'lucide-react';
 
 type Series = 'weight' | 'waist';
 type Period = '90d' | '1y' | 'all';
@@ -84,7 +85,7 @@ export const MeasurementsChart: React.FC<{
     `min-h-11 px-3 rounded-[10px] text-[0.75rem] font-semibold border ${active ? 'border-[var(--cf-accent)] text-[var(--cf-accent)] bg-[var(--cf-green-bg)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`;
 
   return (
-    <div data-block="grafico-medidas" className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
+    <div data-block="grafico-medidas" className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
       <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Peso e cintura</h2>
       <div className="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="Série do gráfico">
         <button type="button" onClick={() => setSeries('weight')} aria-pressed={series === 'weight'} className={toggleClass(series === 'weight')}>Peso</button>
@@ -98,7 +99,9 @@ export const MeasurementsChart: React.FC<{
 
       {points.length === 0 ? (
         <div className="mt-3">
-          <div aria-hidden="true" className="w-full h-[110px] rounded-[10px] border border-[var(--cf-border)]" style={{ backgroundImage: `repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,127,0.18) 6px 7px)` }} />
+          <div aria-hidden="true" className="w-full h-[110px] rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] flex items-center justify-center" style={{ backgroundImage: `repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,127,0.18) 6px 7px)` }}>
+            <LineChart className="w-6 h-6 text-[var(--cf-muted)]" />
+          </div>
           <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-2">
             {allPoints.length === 0
               ? 'Sem medidas registradas. Use Registrar medida acima; leva menos de um minuto.'

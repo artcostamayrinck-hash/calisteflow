@@ -4,6 +4,7 @@ import { evaluateGoals, type GoalEvaluation } from '../../utils/goalEngine';
 import { saveGoal, deleteGoal } from '../../utils/healthStorage';
 import { getVisiblePersonalExercises } from '../../data/personalExercises';
 import { Sheet } from './Sheet';
+import { AlertCircle, Target } from 'lucide-react';
 
 function currentText(evaluation: GoalEvaluation): string {
   if (!evaluation.known) return 'Ainda sem registro. Faça uma sessão para começar.';
@@ -98,7 +99,7 @@ export const GoalsBlock: React.FC<{
   };
 
   return (
-    <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-f5="goals">
+    <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4" data-f5="goals">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Metas</h2>
@@ -109,10 +110,17 @@ export const GoalsBlock: React.FC<{
         </button>
       </div>
 
-      {error && <p className="text-[0.75rem] text-[var(--cf-text)] mt-2" role="alert">{error}</p>}
+      {error && (
+        <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-danger)] mt-2" role="alert">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{error}</span>
+        </p>
+      )}
 
       {active.length === 0 ? (
-        <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-3">Nenhuma meta ainda. Criar meta leva menos de um minuto.</p>
+        <div className="mt-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3 text-center">
+          <Target className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-1">Nenhuma meta ainda. Criar meta leva menos de um minuto.</p>
+        </div>
       ) : (
         <div className="space-y-2 mt-3">
           {visible.map(goal => {
@@ -120,14 +128,14 @@ export const GoalsBlock: React.FC<{
             if (!evaluation) return null;
             const done = evaluation.met === true || goal.status === 'completed';
             return (
-              <article key={goal.id} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-3">
+              <article key={goal.id} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
                     <p className="text-[0.8125rem] text-[var(--cf-text)] mt-0.5">{currentText(evaluation)}</p>
                     {goal.note && <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5 break-words">{goal.note}</p>}
                   </div>
-                  {done && <span className="text-[0.75rem] font-bold text-[var(--cf-accent)] shrink-0">Concluída</span>}
+                  {done && <span className="text-[0.75rem] font-bold px-2 py-0.5 rounded-[var(--cf-radius-sm)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)] shrink-0">Concluída</span>}
                 </div>
 
                 {evaluation.percent !== null && (
@@ -165,7 +173,7 @@ export const GoalsBlock: React.FC<{
                 </div>
 
                 {pendingDelete === goal.id && (
-                  <div className="mt-2 rounded-[10px] border border-[var(--cf-border)] p-2">
+                  <div className="mt-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-bg)] p-2">
                     <p className="text-[0.8125rem] text-[var(--cf-text)]">Apagar a meta "{goal.title}"?</p>
                     <div className="flex gap-2 mt-2">
                       <button type="button" onClick={() => handleDelete(goal)} disabled={busy} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Apagar</button>
@@ -182,7 +190,7 @@ export const GoalsBlock: React.FC<{
       {archived.length > 0 && (
         <div className="mt-3 space-y-2">
           {archived.map(goal => (
-            <article key={goal.id} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-3">
+            <article key={goal.id} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3">
               <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Meta arquivada, sem forma de progredir.</p>
             </article>
@@ -222,8 +230,12 @@ export const GoalsBlock: React.FC<{
             <label className="block text-[0.75rem] text-[var(--cf-muted)]">Observação (opcional)
               <input value={note} onChange={event => setNote(event.target.value)} maxLength={120} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]" />
             </label>
-            {error && <p className="text-[0.75rem] text-[var(--cf-text)]" role="alert">{error}</p>}
-            <button type="button" onClick={handleCreate} disabled={busy} className="w-full min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.875rem] font-bold">Salvar meta</button>
+            {error && (
+              <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-danger)]" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{error}</span>
+              </p>
+            )}
+            <button type="button" onClick={handleCreate} disabled={busy} className="w-full min-h-11 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.875rem] font-bold">Salvar meta</button>
           </div>
         </Sheet>
       )}

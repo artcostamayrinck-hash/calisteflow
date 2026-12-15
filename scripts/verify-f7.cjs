@@ -182,7 +182,9 @@ async function main() {
     await wait(300);
     const seededHome = await evalJs(ws, `document.querySelector('[data-view="home"]').innerText.replace(/\\s+/g,' ')`);
     check(/Segunda-feira/.test(seededHome), 'base inicial aparece na Home do dia', seededHome.slice(0, 120));
-    check(/aquecimento/i.test(seededHome) && /círculos com os braços/i.test(seededHome), 'aquecimento aparece como etapa compacta no treino do dia');
+    // Onda 2: aquecimento com mais de 2 itens nasce recolhido; ao abrir, os itens aparecem.
+    const homeWarmup = await evalJs(ws, `(() => { const d=document.querySelector('[data-view="home"] [data-warmup-block]'); if(!d) return { exists:false }; const wasOpen=d.open; const items=d.querySelectorAll('li').length; if(!d.open) d.open=true; return { exists:true, wasOpen, items, text:d.innerText.replace(/\\s+/g,' ') }; })()`);
+    check(homeWarmup.exists && /aquecimento/i.test(homeWarmup.text) && /círculos com os braços/i.test(homeWarmup.text) && (homeWarmup.items <= 2 || homeWarmup.wasOpen === false), 'aquecimento aparece como etapa compacta no treino do dia', JSON.stringify({ wasOpen: homeWarmup.wasOpen, items: homeWarmup.items }));
     check(!/Foto ainda não enviada/i.test(seededHome), 'aquecimento não mostra fallback individual de foto');
     check(!/Programa|Atributos pendentes/.test(seededHome), '1 Home sem programa e sem faixa de atributos');
     // Estado vazio continua existindo quando o diretor apaga as rotinas.
@@ -539,6 +541,9 @@ async function main() {
     // I8 Onda 1: tokens, primitivos ui/*, R1/R2/R3 do I7 e texto grande em rem.
     const o1 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o1.cjs')], { stdio: 'inherit', cwd: process.cwd() });
     check(o1.status === 0, 'I8 Onda 1 fundacao visual completa no build', `exit=${o1.status}`);
+    // I8 Onda 2: redesign das telas principais.
+    const o2 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o2.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(o2.status === 0, 'I8 Onda 2 redesign das telas principais completo no build', `exit=${o2.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}
