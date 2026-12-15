@@ -78,7 +78,7 @@ export const BottomNav = ({
               soundManager.triggerHaptic([50]);
               onResumeWorkout();
             }}
-            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-[#34d399] text-[#04120c] font-extrabold text-xs flex items-center justify-between shadow-xl active:scale-98 transition"
+            className="w-full min-h-11 py-2.5 px-4 rounded-2xl bg-[#34d399] text-[#04120c] font-bold text-xs flex items-center justify-between shadow-xl active:scale-98 transition"
           >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">
@@ -86,7 +86,7 @@ export const BottomNav = ({
               </span>
               <span className="truncate max-w-[200px]">Treino ativo: {activeWorkoutRoutineTitle}</span>
             </div>
-            <span className="flex items-center gap-1 uppercase tracking-wider text-[11px] bg-black/10 px-2 py-0.5 rounded-lg">
+            <span className="flex items-center gap-1 uppercase tracking-wider text-[0.75rem] bg-black/10 px-2 py-0.5 rounded-lg">
               Retomar <Play className="w-3 h-3 fill-current ml-0.5" />
             </span>
           </button>
@@ -113,7 +113,7 @@ export const BottomNav = ({
               }`}
             >
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
-              <span className="text-[12px] leading-tight tracking-wide">{label}</span>
+              <span className="text-[0.75rem] leading-tight tracking-wide">{label}</span>
               <span
                 aria-hidden="true"
                 className={`w-1 h-1 rounded-full ${isActive ? 'bg-[var(--cf-accent)]' : 'bg-transparent'}`}

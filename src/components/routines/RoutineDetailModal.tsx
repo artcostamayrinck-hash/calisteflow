@@ -47,7 +47,7 @@ export const RoutineDetailModal = ({
         {/* Modal Header */}
         <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-lg text-[0.75rem] font-bold uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               {routine.category}
             </span>
             <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-white/[0.06] text-slate-300 border border-white/10">
@@ -67,8 +67,8 @@ export const RoutineDetailModal = ({
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Title & Stats */}
           <div>
-            <h2 id="routine-detail-title" className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">{routine.title}</h2>
-            <p className="text-sm text-slate-400 mt-1 leading-relaxed font-medium">{routine.description}</p>
+            <h2 id="routine-detail-title" className="text-xl sm:text-2xl font-bold text-slate-100 tracking-tight">{routine.title}</h2>
+            <p className="text-sm text-slate-400 mt-1 leading-relaxed font-semibold">{routine.description}</p>
 
             <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-white/10 text-xs text-slate-300">
               <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-2xl border border-white/5">
@@ -89,10 +89,10 @@ export const RoutineDetailModal = ({
           {/* Exercises Sequence */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Sequência de Exercícios ({routine.exercises.length})
               </h3>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[0.75rem] text-slate-400">
                 Ordem recomendada: Aquecimento → Treino → Alongamento
               </span>
             </div>
@@ -113,18 +113,18 @@ export const RoutineDetailModal = ({
                           variant="thumb"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-xl bg-white/[0.06] text-slate-300 font-black text-xs flex items-center justify-center shrink-0 border border-white/10 font-mono">
+                        <div className="w-8 h-8 rounded-xl bg-white/[0.06] text-slate-300 font-bold text-xs flex items-center justify-center shrink-0 border border-white/10 font-mono">
                           {index + 1}
                         </div>
                       )}
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-extrabold text-sm text-slate-100">
+                          <span className="font-bold text-sm text-slate-100">
                             {ex ? ex.name : re.exerciseId}
                           </span>
 
                           {ex && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/5">
+                            <span className="text-[0.75rem] px-2 py-0.5 rounded-md bg-white/[0.06] text-slate-300 border border-white/5">
                               {ex.muscleGroup ?? 'Exercício'}
                             </span>
                           )}
@@ -139,7 +139,7 @@ export const RoutineDetailModal = ({
                           </span>
                         </div>
                         {re.notes && (
-                          <p className="text-[11px] text-amber-300/80 mt-1 italic font-medium">
+                          <p className="text-[0.75rem] text-amber-300/80 mt-1 italic font-semibold">
                             Nota: {re.notes}
                           </p>
                         )}
@@ -175,7 +175,7 @@ export const RoutineDetailModal = ({
               onClose();
               onStart(routine);
             }}
-            className="flex-1 sm:flex-none px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald"
+            className="flex-1 sm:flex-none px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition glow-emerald"
           >
             <Play className="w-4 h-4 fill-current" /> Iniciar Treino Agora
           </button>

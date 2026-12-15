@@ -31,14 +31,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-xs sm:text-sm font-semibold text-slate-300"
+            className="text-xs sm:text-sm font-semibold text-[var(--cf-muted)]"
           >
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 flex items-center pointer-events-none text-slate-400">
+            <div className="absolute left-3.5 flex items-center pointer-events-none text-[var(--cf-muted)]">
               {leftIcon}
             </div>
           )}
@@ -46,27 +46,27 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             disabled={disabled}
-            className={`w-full h-11 px-3.5 bg-slate-900/90 border rounded-xl text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:border-emerald-400/80 disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`w-full h-11 min-h-[44px] px-3.5 bg-[var(--cf-surface)] border rounded-[var(--cf-radius-md)] text-sm text-[var(--cf-text)] placeholder:text-[var(--cf-muted)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-accent)] focus-visible:border-[var(--cf-accent)] disabled:opacity-50 disabled:cursor-not-allowed ${
               leftIcon ? 'pl-10' : ''
             } ${rightIcon ? 'pr-10' : ''} ${
               error
-                ? 'border-red-500/80 focus-visible:ring-red-400'
-                : 'border-slate-700/80 hover:border-slate-600'
+                ? 'border-[var(--cf-danger)] focus-visible:ring-[var(--cf-danger)]'
+                : 'border-[var(--cf-border)] hover:border-[var(--cf-muted)]'
             } ${className}`}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3.5 flex items-center text-slate-400">
+            <div className="absolute right-3.5 flex items-center text-[var(--cf-muted)]">
               {rightIcon}
             </div>
           )}
         </div>
         {error ? (
-          <p className="text-xs font-medium text-red-400 animate-in fade-in duration-150">
+          <p className="text-xs font-semibold text-[var(--cf-danger)] animate-in fade-in duration-150" role="alert">
             {error}
           </p>
         ) : helperText ? (
-          <p className="text-xs text-slate-400">{helperText}</p>
+          <p className="text-xs text-[var(--cf-muted)]">{helperText}</p>
         ) : null}
       </div>
     );
@@ -74,4 +74,3 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
-

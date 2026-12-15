@@ -54,10 +54,10 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
               <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
+              <span className="text-[0.75rem] font-bold uppercase tracking-wider text-emerald-400 block">
                 Orientações gerais • revisão profissional pendente
               </span>
-              <h2 id="safe-execution-title" className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
+              <h2 id="safe-execution-title" className="text-lg sm:text-xl font-bold text-slate-100 tracking-tight">
                 Treinar com atenção
               </h2>
             </div>
@@ -120,7 +120,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
           {activeTab === 'golden_rules' && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-200 space-y-2">
-                <div className="flex items-center gap-2 font-black text-rose-400 text-xs sm:text-sm">
+                <div className="flex items-center gap-2 font-bold text-rose-400 text-xs sm:text-sm">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>Sinais para pausar ou ajustar o treino</span>
                 </div>
@@ -146,7 +146,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     Preparação gradual
                   </h4>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[0.75rem] text-slate-400 leading-relaxed">
                     Antes do treino, faça movimentos leves adequados à sessão e escolha uma amplitude confortável. Interrompa se surgir dor ou desconforto persistente.
                   </p>
                 </div>
@@ -156,7 +156,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     Respiração confortável
                   </h4>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[0.75rem] text-slate-400 leading-relaxed">
                     Mantenha uma respiração contínua e confortável durante o movimento; reduza o esforço se não conseguir respirar com controle.
                   </p>
                 </div>
@@ -176,7 +176,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                   <span className="font-bold text-slate-100 text-xs flex items-center gap-2">
                     1. Cadeira para Dips e Búlgaros
                   </span>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[0.75rem] text-slate-400 leading-relaxed">
                     <strong>Regra:</strong> A cadeira DEVE estar encostada firmemente contra uma parede. NUNCA a utilize em piso liso ou com tapete solto. Teste se as pernas da cadeira suportam seu peso sem estalar antes de iniciar.
                   </p>
                 </div>
@@ -185,7 +185,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                   <span className="font-bold text-slate-100 text-xs flex items-center gap-2">
                     2. Porta Fechada com Toalha (Remada Australiana)
                   </span>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[0.75rem] text-slate-400 leading-relaxed">
                     <strong>Regra:</strong> A porta deve fechar na direção <em>oposta</em> à que você está puxando, para que a sua força feche a porta em vez de abri-la. Tranque a fechadura e avise as outras pessoas da casa para não tocarem na maçaneta.
                   </p>
                 </div>
@@ -194,7 +194,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                   <span className="font-bold text-slate-100 text-xs flex items-center gap-2">
                     3. Mesa de Jantar para Remada Invertida
                   </span>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[0.75rem] text-slate-400 leading-relaxed">
                     <strong>Regra:</strong> Só utilize mesas de madeira maciça ou metal de 4 pés pesadas. Teste colocando livros pesados na outra extremidade ou peça para alguém segurar a mesa enquanto você realiza o movimento embaixo dela.
                   </p>
                 </div>
@@ -212,7 +212,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[11px] text-slate-400">
+              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[0.75rem] text-slate-400">
                 Não há profissional responsável ou endosso de conselho confirmado para este conteúdo. Os critérios técnicos foram removidos até que sejam revisados por profissional qualificado e acompanhados de fontes verificáveis.
               </div>
             </div>
@@ -227,7 +227,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
               soundManager.triggerHaptic([20]);
               onClose();
             }}
-            className="min-h-[48px] px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs hover:brightness-110 active:scale-95 transition shadow-lg shadow-emerald-500/25 glow-emerald"
+            className="min-h-[48px] px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-bold text-xs hover:brightness-110 active:scale-95 transition shadow-lg shadow-emerald-500/25 glow-emerald"
           >
             Fechar guia
           </button>

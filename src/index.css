@@ -2,16 +2,30 @@
 
 @layer base {
   :root {
-    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-sans: "Candara", "Corbel", "Segoe UI", system-ui, sans-serif;
+    --font-display: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Candara", "Corbel", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Mono", ui-monospace, monospace;
 
-    /* Design System Tokens: Tipografia, Espaçamento & Raio */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 20px;
-    --radius-2xl: 24px;
-    --radius-3xl: 32px;
+    /* Escala tipografica em rem (acompanha html.cf-large-text = 18px). */
+    --cf-text-xs: 0.75rem;
+    --cf-text-sm: 0.8125rem;
+    --cf-text-base: 0.875rem;
+    --cf-text-md: 1rem;
+    --cf-text-lg: 1.25rem;
+    --cf-text-xl: 1.5rem;
+    --cf-text-timer: 3rem;
+    --cf-weight-regular: 400;
+    --cf-weight-semibold: 600;
+    --cf-weight-bold: 700;
+
+    /* 4 raios oficiais e 2 sombras. */
+    --cf-radius-sm: 8px;
+    --cf-radius-md: 12px;
+    --cf-radius-lg: 16px;
+    --cf-radius-xl: 20px;
+    --cf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --cf-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.65);
 
     --touch-min-target: 48px;
     --touch-min-gap: 8px;
@@ -26,9 +40,18 @@
     --cf-muted: #a3a3a3;
     --cf-band: #d4d4d4;
     --cf-accent: #34d399;
+    --cf-accent-strong: #22c55e;
     --cf-accent-ink: #04120c;
     --cf-green-bg: #123024;
     --cf-green-line: #34755b;
+    --cf-warn: #fbbf24;
+    --cf-warn-bg: #291f0b;
+    --cf-danger: #f87171;
+    --cf-danger-bg: #2a1215;
+    --cf-rest: #d4d4d4;
+    --cf-rest-bg: #1c1c1c;
+    --cf-overlay: rgba(0, 0, 0, 0.72);
+    --cf-knob: #ffffff;
   }
 
   html {
@@ -37,6 +60,12 @@
     max-width: 100%;
     box-sizing: border-box;
     touch-action: manipulation;
+    scrollbar-color: var(--cf-track) var(--cf-bg);
+  }
+
+  ::selection {
+    background: var(--cf-green-bg);
+    color: var(--cf-accent);
   }
 
   body {
@@ -53,8 +82,8 @@
     box-sizing: border-box;
   }
 
-  /* Texto grande: sobe a raiz para 18px (escalas em rem acompanham) e os
-     tamanhos arbitrários em px são ampliados no fim deste arquivo. */
+  /* Texto grande: sobe a raiz para 18px. Toda a escala tipografica e rem,
+     entao os textos crescem proporcionalmente sem overrides em px. */
   html.cf-large-text {
     font-size: 18px;
   }
@@ -71,8 +100,8 @@
   }
 
   body {
-    @apply antialiased selection:bg-emerald-500/30 selection:text-emerald-300;
-    font-family: var(--font-sans);
+    @apply antialiased;
+    font-family: var(--font-body);
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     background-color: var(--cf-bg);
@@ -123,32 +152,20 @@
   box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.55);
 }
 
-.glow-emerald {
-  box-shadow: 0 0 18px -6px rgba(16, 185, 129, 0.2);
-}
-
-.glow-cyan {
-  box-shadow: 0 0 18px -6px rgba(6, 182, 212, 0.2);
-}
-
-.glow-amber {
-  box-shadow: 0 0 18px -6px rgba(245, 158, 11, 0.2);
-}
-
-/* Custom smooth animations & scrollbar */
+/* Custom smooth animations & neutral scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(10, 15, 29, 0.4);
+  background: var(--cf-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.6);
+  background: var(--cf-track);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(71, 85, 105, 0.9);
+  background: var(--cf-border);
 }
 
 @keyframes pulse-ring {
@@ -193,6 +210,14 @@
 /* Home compacta: usa a altura real medida do dock */
 .home-dock-pb {
   padding-bottom: var(--dock-top-offset, calc(6.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+/* R1: no desktop o dock vira navegacao lateral, entao nao reserva altura embaixo. */
+@media (min-width: 768px) {
+  .safe-dock-pb,
+  .home-dock-pb {
+    padding-bottom: 0;
+  }
 }
 
 .touch-target-48 {
@@ -303,7 +328,7 @@ html.theme-high-contrast [role="button"],
 html.mode-outdoor button,
 html.mode-outdoor [role="button"] {
   min-height: 48px;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   border-width: 2px !important;
 }
 
@@ -390,10 +415,7 @@ html.mode-outdoor :focus-visible {
   footer,
   .safe-dock-pb,
   button,
-  .fixed,
-  .glow-emerald,
-  .glow-cyan,
-  .glow-amber {
+  .fixed {
     box-shadow: none !important;
   }
 
@@ -417,20 +439,6 @@ html.mode-outdoor :focus-visible {
  * piso de 12 px para texto de leitura. Micro-rotulo curto em caixa alta
  * continua em 11 px, a mesma excecao ja aplicada na Home.
  */
-.view-4telas .text-\[8px\],
-.view-4telas .text-\[9px\],
-.view-4telas .text-\[10px\],
-.view-4telas .text-\[11px\] {
-  font-size: 12px;
-}
-
-.view-4telas .uppercase.text-\[8px\],
-.view-4telas .uppercase.text-\[9px\],
-.view-4telas .uppercase.text-\[10px\],
-.view-4telas .uppercase.text-\[11px\] {
-  font-size: 11px;
-}
-
 /* Piso de toque de 44 de altura nestas telas. A largura continua sendo a do
    conteudo, para o flex nao esmagar rotulo de chip ou aba. Botao so de icone
    recebe .tap-icon e ganha os 44 de largura. */
@@ -752,9 +760,9 @@ html.theme-light .view-4telas .text-slate-500 {
 
 
 /* Reforma: tipografia instalada e tema claro com os mesmos papeis. */
-.cf-display { font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
-.cf-body { font-family: "Candara", "Corbel", "Segoe UI", system-ui, sans-serif; }
-.cf-mono { font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.cf-display { font-family: var(--font-display); }
+.cf-body { font-family: var(--font-body); }
+.cf-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 html.theme-light {
   --cf-bg: #f6f6f6;
@@ -766,9 +774,46 @@ html.theme-light {
   --cf-muted: #555555;
   --cf-band: #333333;
   --cf-accent: #047857;
+  --cf-accent-strong: #065f46;
   --cf-accent-ink: #ffffff;
   --cf-green-bg: #d9f2e6;
   --cf-green-line: #047857;
+  --cf-warn: #92400e;
+  --cf-warn-bg: #fef3c7;
+  --cf-danger: #b91c1c;
+  --cf-danger-bg: #fee2e2;
+  --cf-rest: #333333;
+  --cf-rest-bg: #ececec;
+  --cf-overlay: rgba(0, 0, 0, 0.45);
+  --cf-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --cf-shadow-overlay: 0 16px 36px rgba(0, 0, 0, 0.14);
+}
+
+/* Alto Contraste / Modo Outdoor: tokens com contraste maximo. */
+html.theme-high-contrast,
+html.mode-outdoor {
+  --cf-bg: #000000;
+  --cf-surface: #000000;
+  --cf-surface-2: #121212;
+  --cf-track: #1f1f1f;
+  --cf-border: #00ff88;
+  --cf-text: #ffffff;
+  --cf-muted: #d4d4d4;
+  --cf-band: #ffffff;
+  --cf-accent: #00ff88;
+  --cf-accent-strong: #00cc6a;
+  --cf-accent-ink: #000000;
+  --cf-green-bg: #062b1c;
+  --cf-green-line: #00ff88;
+  --cf-warn: #fde047;
+  --cf-warn-bg: #2a2200;
+  --cf-danger: #ff8a8a;
+  --cf-danger-bg: #2a0b0b;
+  --cf-rest: #e5e5e5;
+  --cf-rest-bg: #121212;
+  --cf-overlay: rgba(0, 0, 0, 0.85);
+  --cf-shadow-card: none;
+  --cf-shadow-overlay: none;
 }
 
 /* Grade de atributos: 3 colunas fechadas, cartão aberto ocupa a linha. */
@@ -805,24 +850,5 @@ html.cf-large-text .cf-older-toggle { display: inline-flex; align-items: center;
 html:not(.theme-light) .cf-photo-soft { filter: brightness(0.86) contrast(1.04); }
 .cf-photo-soft { border: 1px solid var(--cf-border); background: var(--cf-surface); padding: 2px; }
 
-/* Texto grande: tamanhos arbitrários em px usados no app (fator 1.125). */
-html.cf-large-text .text-\[9px\] { font-size: 10.5px; }
-html.cf-large-text .text-\[10px\] { font-size: 11.5px; }
-html.cf-large-text .text-\[11px\] { font-size: 12.5px; }
-html.cf-large-text .text-\[11\.5px\] { font-size: 13px; }
-html.cf-large-text .text-\[12px\] { font-size: 13.5px; }
-html.cf-large-text .text-\[12\.5px\] { font-size: 14px; }
-html.cf-large-text .text-\[13px\] { font-size: 14.5px; }
-html.cf-large-text .text-\[13\.5px\] { font-size: 15px; }
-html.cf-large-text .text-\[14px\] { font-size: 15.5px; }
-html.cf-large-text .text-\[15px\] { font-size: 17px; }
-html.cf-large-text .text-\[16px\] { font-size: 18px; }
-html.cf-large-text .text-\[17px\] { font-size: 19px; }
-html.cf-large-text .text-\[18px\] { font-size: 20.5px; }
-html.cf-large-text .text-\[20px\] { font-size: 22.5px; }
-html.cf-large-text .text-\[21px\] { font-size: 23.5px; }
-html.cf-large-text .text-\[22px\] { font-size: 25px; }
-html.cf-large-text .text-\[24px\] { font-size: 27px; }
-html.cf-large-text .text-\[25px\] { font-size: 28px; }
-html.cf-large-text .text-\[27px\] { font-size: 30.5px; }
-html.cf-large-text .text-\[46px\] { font-size: 52px; }
+/* Texto grande: toda a tipografia e rem e cresce junto com a raiz (18px).
+   Sem overrides manuais em px. */

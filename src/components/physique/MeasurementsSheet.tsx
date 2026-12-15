@@ -65,7 +65,7 @@ const MeasurementChart: React.FC<{ measurements: BodyMeasurement[]; series: Seri
     .sort((a, b) => a.x - b.x);
 
   if (points.length < 2) {
-    return <p className="text-[12.5px] text-[var(--cf-muted)] py-6 text-center">Sem dados no período.</p>;
+    return <p className="text-[0.78125rem] text-[var(--cf-muted)] py-6 text-center">Sem dados no período.</p>;
   }
 
   const minX = points[0].x;
@@ -95,7 +95,7 @@ const MeasurementChart: React.FC<{ measurements: BodyMeasurement[]; series: Seri
         />
         {coords.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r="3" fill="var(--cf-accent)" />)}
       </svg>
-      <figcaption className="text-[11.5px] text-[var(--cf-muted)] mt-1">
+      <figcaption className="text-[0.75rem] text-[var(--cf-muted)] mt-1">
         {label}: {fmt(first)} → {fmt(last)} {unit} em {Math.max(1, Math.round((maxX - minX) / 86400000))} dias.
       </figcaption>
       <table className="sr-only">
@@ -230,11 +230,11 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
         onClose={onClose}
         footer={<button type="button" data-action="save-measurement" className={primaryButtonClass} onClick={save} disabled={saving}>{saving ? 'Salvando...' : 'Salvar medida'}</button>}
       >
-        <button type="button" onClick={() => { if (measurements.length === 0) onClose(); else setView('list'); }} className="min-h-11 min-w-11 text-[13px] font-semibold text-[var(--cf-muted)] mb-2">Voltar</button>
-        {errors.geral && <p className="mb-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{errors.geral}</p>}
+        <button type="button" onClick={() => { if (measurements.length === 0) onClose(); else setView('list'); }} className="min-h-11 min-w-11 text-[0.8125rem] font-semibold text-[var(--cf-muted)] mb-2">Voltar</button>
+        {errors.geral && <p className="mb-3 text-[0.78125rem] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{errors.geral}</p>}
         {saveError && (
           <div className="mb-3">
-            <p className="text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{saveError}</p>
+            <p className="text-[0.78125rem] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{saveError}</p>
             <button type="button" onClick={save} disabled={saving} className={`${secondaryButtonClass} min-h-11 mt-2`}>Tentar de novo</button>
           </div>
         )}
@@ -299,20 +299,20 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
           ['IMC', imc ? fmt(Math.round(imc * 10) / 10) : '—'],
         ].map(([k, v]) => (
           <div key={k} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2 text-center">
-            <p className="text-[11px] text-[var(--cf-muted)]">{k}</p>
-            <p className="cf-mono text-[15px] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
+            <p className="text-[0.75rem] text-[var(--cf-muted)]">{k}</p>
+            <p className="cf-mono text-[0.9375rem] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
           </div>
         ))}
       </div>
 
       {saved && (
-        <div role="status" className="mb-3 rounded-[11px] border border-[var(--cf-border)] bg-[var(--cf-green-bg)] px-3 py-2 text-[12.5px] font-semibold text-[var(--cf-accent)]">
+        <div role="status" className="mb-3 rounded-[11px] border border-[var(--cf-border)] bg-[var(--cf-green-bg)] px-3 py-2 text-[0.78125rem] font-semibold text-[var(--cf-accent)]">
           Medida salva
         </div>
       )}
 
       {measurements.length === 0 ? (
-        <p className="text-[13px] text-[var(--cf-muted)] py-4 text-center">Nenhuma medida ainda. Comece pelo peso e pela cintura.</p>
+        <p className="text-[0.8125rem] text-[var(--cf-muted)] py-4 text-center">Nenhuma medida ainda. Comece pelo peso e pela cintura.</p>
       ) : (
         <>
           <div className="flex gap-1.5 bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-xl p-1 mb-3" role="tablist" aria-label="Série do gráfico">
@@ -322,7 +322,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
               <button
                 key={id} type="button" role="tab" aria-selected={series === id}
                 onClick={() => setSeries(id)}
-                className={`flex-1 min-h-11 rounded-[9px] text-[12px] font-semibold cf-display ${series === id ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'text-[var(--cf-muted)]'}`}
+                className={`flex-1 min-h-11 rounded-[9px] text-[0.75rem] font-semibold cf-display ${series === id ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'text-[var(--cf-muted)]'}`}
               >{label}</button>
             ))}
           </div>
@@ -333,21 +333,21 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
               <div key={m.id} className="py-2 border-b border-[var(--cf-border)]">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[var(--cf-text)]">{dateLabel(m.date)}</p>
-                    <p className="text-[12px] text-[var(--cf-muted)]">{summary(m)}</p>
+                    <p className="text-[0.8125rem] font-semibold text-[var(--cf-text)]">{dateLabel(m.date)}</p>
+                    <p className="text-[0.75rem] text-[var(--cf-muted)]">{summary(m)}</p>
                     {m.bodyFatPct !== undefined && m.bodyFatMethod && (
-                      <p className="text-[11.5px] text-[var(--cf-muted)]">% gordura: {m.bodyFatMethod}</p>
+                      <p className="text-[0.75rem] text-[var(--cf-muted)]">% gordura: {m.bodyFatMethod}</p>
                     )}
-                    {m.note && <p className="text-[11.5px] text-[var(--cf-muted)]">{m.note}</p>}
+                    {m.note && <p className="text-[0.75rem] text-[var(--cf-muted)]">{m.note}</p>}
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button type="button" onClick={() => openForm(m)} className="min-h-11 min-w-11 px-2 text-[12px] font-semibold text-[var(--cf-accent)]">Editar</button>
-                    <button type="button" onClick={() => setConfirmId(m.id)} className="min-h-11 min-w-11 px-2 text-[12px] font-semibold text-[var(--cf-muted)]">Excluir</button>
+                    <button type="button" onClick={() => openForm(m)} className="min-h-11 min-w-11 px-2 text-[0.75rem] font-semibold text-[var(--cf-accent)]">Editar</button>
+                    <button type="button" onClick={() => setConfirmId(m.id)} className="min-h-11 min-w-11 px-2 text-[0.75rem] font-semibold text-[var(--cf-muted)]">Excluir</button>
                   </div>
                 </div>
                 {confirmId === m.id && (
                   <div className="mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2">
-                    <p className="text-[12px] text-[var(--cf-text)]">Apagar a medida de {dateLabel(m.date)}? Não dá para desfazer.</p>
+                    <p className="text-[0.75rem] text-[var(--cf-text)]">Apagar a medida de {dateLabel(m.date)}? Não dá para desfazer.</p>
                     <div className="flex gap-2 mt-2">
                       <button type="button" onClick={() => remove(m.id)} className={`${secondaryButtonClass} min-h-11`}>Apagar</button>
                       <button type="button" onClick={() => setConfirmId(null)} className={`${secondaryButtonClass} min-h-11`}>Cancelar</button>
@@ -359,7 +359,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
           </div>
         </>
       )}
-      <p className="text-[11px] text-[var(--cf-muted)] mt-3">Estimativa a partir dos seus registros no app. Medida não é diagnóstico.</p>
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-3">Estimativa a partir dos seus registros no app. Medida não é diagnóstico.</p>
     </Sheet>
   );
 };

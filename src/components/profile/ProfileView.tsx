@@ -117,16 +117,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
 
   return (
     <section data-view="perfil" className="cf-body">
-      <h1 className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
+      <h1 className="cf-display text-[1.5625rem] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
         Perfil
       </h1>
-      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-4">
+      <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] mb-4">
         Seus dados, preferências e cópias de segurança.
       </p>
 
-      <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Dados e objetivo</h2>
+      <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1.5">Dados e objetivo</h2>
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
-        <label className="block text-[12px] text-[var(--cf-muted)] mb-1" htmlFor="cf-user-name">
+        <label className="block text-[0.75rem] text-[var(--cf-muted)] mb-1" htmlFor="cf-user-name">
           Nome
         </label>
         <input
@@ -135,35 +135,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
           value={settings.userName}
           onChange={e => updateSetting('userName', e.target.value)}
           placeholder="Como quer ser chamado"
-          className="w-full min-h-11 rounded-xl bg-[var(--cf-bg)] border border-[var(--cf-border)] px-3 text-[14px] text-[var(--cf-text)] outline-none focus:border-[var(--cf-accent)]"
+          className="w-full min-h-11 rounded-xl bg-[var(--cf-bg)] border border-[var(--cf-border)] px-3 text-[0.875rem] text-[var(--cf-text)] outline-none focus:border-[var(--cf-accent)]"
         />
-        <div className="flex items-baseline justify-between text-[13px] py-1.5 mt-2 border-t border-[var(--cf-border)]">
+        <div className="flex items-baseline justify-between text-[0.8125rem] py-1.5 mt-2 border-t border-[var(--cf-border)]">
           <span className="text-[var(--cf-muted)]">Objetivo</span>
           <span className="font-bold text-[var(--cf-text)] text-right">{goalLabel}</span>
         </div>
-        <div className="flex items-baseline justify-between text-[13px] py-1.5 border-t border-[var(--cf-border)]">
+        <div className="flex items-baseline justify-between text-[0.8125rem] py-1.5 border-t border-[var(--cf-border)]">
           <span className="text-[var(--cf-muted)]">Altura e peso</span>
-          <span className="text-[var(--cf-text)] text-right text-[12px]">{bodySummary}</span>
+          <span className="text-[var(--cf-text)] text-right text-[0.75rem]">{bodySummary}</span>
         </div>
-        <p className="text-[11.5px] leading-snug text-[var(--cf-muted)] mt-2">
+        <p className="text-[0.75rem] leading-snug text-[var(--cf-muted)] mt-2">
           Atualize em Meu físico › Medidas corporais. Nada é estimado sem método.
         </p>
         <button
           type="button"
           onClick={() => setShowTrainingProfile(true)}
-          className="w-full min-h-11 mt-2 rounded-xl border border-[var(--cf-green-line)] text-[var(--cf-accent)] cf-display text-[13px] font-bold"
+          className="w-full min-h-11 mt-2 rounded-xl border border-[var(--cf-green-line)] text-[var(--cf-accent)] cf-display text-[0.8125rem] font-bold"
         >
           Editar dados e objetivo
         </button>
       </div>
 
-      <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Preferências</h2>
+      <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1.5">Preferências</h2>
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
-        <p className="text-[12px] text-[var(--cf-muted)] mb-2">Tema</p>
+        <p className="text-[0.75rem] text-[var(--cf-muted)] mb-2">Tema</p>
         <ThemeSelector />
 
         <div className="mt-3 border-t border-[var(--cf-border)] pt-2">
-          <p className="text-[12px] text-[var(--cf-muted)] mb-1">Semana começa em</p>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mb-1">Semana começa em</p>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="Início da semana">
             {([['monday', 'Segunda'], ['sunday', 'Domingo']] as Array<['monday' | 'sunday', string]>).map(([value, label]) => (
               <button
@@ -171,7 +171,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                 type="button"
                 aria-pressed={settings.weekStartsOn === value}
                 onClick={() => updateSetting('weekStartsOn', value)}
-                className={`min-h-11 rounded-xl border text-[13px] font-bold ${
+                className={`min-h-11 rounded-xl border text-[0.8125rem] font-bold ${
                   settings.weekStartsOn === value
                     ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
                     : 'border-[var(--cf-border)] text-[var(--cf-text)]'
@@ -184,7 +184,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
         </div>
 
         <div className="mt-3 border-t border-[var(--cf-border)] pt-2">
-          <p className="text-[12px] text-[var(--cf-muted)] mb-1">Unidade de carga</p>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mb-1">Unidade de carga</p>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="Unidade de carga">
             {(['kg', 'lb'] as const).map(value => (
               <button
@@ -192,7 +192,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                 type="button"
                 aria-pressed={settings.weightUnit === value}
                 onClick={() => updateSetting('weightUnit', value)}
-                className={`min-h-11 rounded-xl border text-[13px] font-bold ${
+                className={`min-h-11 rounded-xl border text-[0.8125rem] font-bold ${
                   settings.weightUnit === value
                     ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
                     : 'border-[var(--cf-border)] text-[var(--cf-text)]'
@@ -211,7 +211,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
             ['largeText', 'Texto grande'],
             ['reducedMotion', 'Reduzir movimento'],
           ] as Array<[keyof AppSettings, string]>).map(([key, label]) => (
-            <label key={key} className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)] border-t border-[var(--cf-border)] first:border-t-0 cursor-pointer">
+            <label key={key} className="flex items-center justify-between min-h-11 text-[0.8125rem] text-[var(--cf-text)] border-t border-[var(--cf-border)] first:border-t-0 cursor-pointer">
               <span>{label}</span>
               <SwitchControl
                 checked={Boolean(settings[key])}
@@ -223,13 +223,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
         </div>
       </div>
 
-      <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Lembrete de treino</h2>
+      <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1.5">Lembrete de treino</h2>
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-block="lembrete">
         {support === 'unsupported' ? (
-          <p className="text-[13px] text-[var(--cf-muted)]">Este navegador não agenda lembrete local.</p>
+          <p className="text-[0.8125rem] text-[var(--cf-muted)]">Este navegador não agenda lembrete local.</p>
         ) : (
           <>
-            <label className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)] cursor-pointer">
+            <label className="flex items-center justify-between min-h-11 text-[0.8125rem] text-[var(--cf-text)] cursor-pointer">
               <span>Ativar lembrete</span>
               <SwitchControl
                 checked={reminder.enabled}
@@ -237,19 +237,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                 ariaLabel="Ativar lembrete"
               />
             </label>
-            {reminderMessage && <p className="text-[12px] text-[var(--cf-accent)] mt-1" role="alert">{reminderMessage}</p>}
+            {reminderMessage && <p className="text-[0.75rem] text-[var(--cf-accent)] mt-1" role="alert">{reminderMessage}</p>}
             {reminder.enabled && (
               <>
-                <label className="block text-[12px] text-[var(--cf-muted)] mt-2">
+                <label className="block text-[0.75rem] text-[var(--cf-muted)] mt-2">
                   Hora
                   <input
                     type="time"
                     value={reminder.time}
                     onChange={event => persistReminder({ ...reminder, time: event.target.value || '18:00' })}
-                    className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]"
+                    className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[0.875rem] text-[var(--cf-text)]"
                   />
                 </label>
-                <p className="text-[12px] text-[var(--cf-muted)] mt-2">Dias</p>
+                <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2">Dias</p>
                 <div className="grid grid-cols-4 gap-1.5 mt-1" role="group" aria-label="Dias do lembrete">
                   {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((label, day) => (
                     <button
@@ -257,13 +257,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                       type="button"
                       aria-pressed={reminder.days.includes(day)}
                       onClick={() => toggleReminderDay(day)}
-                      className={`min-h-11 rounded-[9px] border text-[12px] font-semibold ${reminder.days.includes(day) ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}
+                      className={`min-h-11 rounded-[9px] border text-[0.75rem] font-semibold ${reminder.days.includes(day) ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}
                     >
                       {label}
                     </button>
                   ))}
                 </div>
-                <label className="flex items-center justify-between min-h-11 mt-2 text-[13px] text-[var(--cf-text)] cursor-pointer">
+                <label className="flex items-center justify-between min-h-11 mt-2 text-[0.8125rem] text-[var(--cf-text)] cursor-pointer">
                   <span>Avisar em dia sem rotina</span>
                   <SwitchControl
                     checked={reminder.notifyEmptyDay}
@@ -273,15 +273,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                 </label>
               </>
             )}
-            <p className="text-[12px] text-[var(--cf-muted)] mt-1" data-block="lembrete-preview" role="status">
+            <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1" data-block="lembrete-preview" role="status">
               {reminderPreview(reminder, weeklyPlan, routines)}
             </p>
-            <p className="text-[11px] text-[var(--cf-muted)] mt-1">Fica só neste aparelho. Nenhum servidor é usado.</p>
+            <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">Fica só neste aparelho. Nenhum servidor é usado.</p>
           </>
         )}
       </div>
 
-      <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1.5">Aplicativo e dados</h2>
+      <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1.5">Aplicativo e dados</h2>
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] mb-4 overflow-hidden">
         {[
           { label: 'Instalar aplicativo', detail: 'Guia para Android e iPhone', Icon: Download, onClick: () => setShowInstall(true) },
@@ -299,8 +299,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
               <Icon className="w-[18px] h-[18px]" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-bold cf-display text-[var(--cf-text)]">{label}</span>
-              <span className="block text-[12px] text-[var(--cf-muted)]">{detail}</span>
+              <span className="block text-[0.84375rem] font-bold cf-display text-[var(--cf-text)]">{label}</span>
+              <span className="block text-[0.75rem] text-[var(--cf-muted)]">{detail}</span>
             </span>
             <ChevronRight className="w-4 h-4 text-[var(--cf-muted)]" aria-hidden="true" />
           </button>
@@ -310,7 +310,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
       <button
         type="button"
         onClick={handleDelete}
-        className="w-full min-h-11 flex items-center justify-center gap-2 rounded-xl border border-[#7f1d1d] text-[#f87171] text-[13px] font-bold"
+        className="w-full min-h-11 flex items-center justify-center gap-2 rounded-xl border border-[#7f1d1d] text-[#f87171] text-[0.8125rem] font-bold"
       >
         <Trash2 className="w-4 h-4" aria-hidden="true" />
         {confirmDelete ? 'Confirmar exclusão de todos os dados locais' : 'Apagar dados locais'}
@@ -319,14 +319,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
         <button
           type="button"
           onClick={() => setConfirmDelete(false)}
-          className="w-full min-h-11 mt-2 text-[12px] font-semibold text-[var(--cf-muted)]"
+          className="w-full min-h-11 mt-2 text-[0.75rem] font-semibold text-[var(--cf-muted)]"
         >
           Cancelar
         </button>
       )}
-      {deleteError && <p className="text-[12px] text-[#f87171] mt-2">{deleteError}</p>}
+      {deleteError && <p className="text-[0.75rem] text-[#f87171] mt-2">{deleteError}</p>}
 
-      <p className="text-[11px] text-[var(--cf-muted)] mt-4 px-1">
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-4 px-1">
         Os dados ficam neste dispositivo. Nada é enviado para servidor.
       </p>
 

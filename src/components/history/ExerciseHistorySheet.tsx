@@ -70,11 +70,11 @@ export const ExerciseHistorySheet = ({
   return (
     <Sheet title={`Histórico de ${exerciseName}`} subtitle={`${sessions.length} ${sessions.length === 1 ? 'sessão' : 'sessões'} no período`} onClose={onClose}>
       {sessions.length < 2 ? (
-        <p className="text-[13px] text-[var(--cf-muted)]">Só uma sessão registrada. Compare quando houver a segunda.</p>
+        <p className="text-[0.8125rem] text-[var(--cf-muted)]">Só uma sessão registrada. Compare quando houver a segunda.</p>
       ) : (
         <>
           <div className="overflow-x-auto -mx-1 px-1 pb-2" role="region" aria-label={`Últimas sessões de ${exerciseName}`}>
-            <table className={`cf-compare-table border-separate border-spacing-0 min-w-[320px] w-full text-[12px]${showOlder ? ' cf-compare-show-older' : ''}`}>
+            <table className={`cf-compare-table border-separate border-spacing-0 min-w-[320px] w-full text-[0.75rem]${showOlder ? ' cf-compare-show-older' : ''}`}>
               <caption className="sr-only">Últimas três sessões de {exerciseName}</caption>
               <thead>
                 <tr>
@@ -141,8 +141,8 @@ export const ExerciseHistorySheet = ({
 
           {comparison && (
             <div className="mt-3 rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
-              <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">Comparar com anterior</p>
-              <p className="mt-1 text-[12px] text-[var(--cf-muted)]">
+              <p className="text-[0.78125rem] font-semibold text-[var(--cf-text)]">Comparar com anterior</p>
+              <p className="mt-1 text-[0.75rem] text-[var(--cf-muted)]">
                 Reps: <b className="text-[var(--cf-text)]">{comparison.totals.currentReps}</b> vs {comparison.totals.previousReps} ({comparison.totals.deltaReps >= 0 ? '+' : ''}{comparison.totals.deltaReps}) ·
                 RPE: {comparison.currentRpe ?? 'não registrado'} vs {comparison.previousRpe ?? 'não registrado'}
               </p>
@@ -153,12 +153,12 @@ export const ExerciseHistorySheet = ({
 
       {suggestions.length > 0 && (
         <div className="mt-3 rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
-          <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">Sugestão disponível</p>
+          <p className="text-[0.78125rem] font-semibold text-[var(--cf-text)]">Sugestão disponível</p>
           {suggestions.map(suggestion => (
             <div key={suggestion.id} className="mt-2">
-              <p className="text-[12.5px] text-[var(--cf-text)]">{suggestion.fromExerciseName} → <b>{suggestion.toExerciseName}</b></p>
-              <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">{suggestion.reason}</p>
-              <p className="text-[11.5px] text-[var(--cf-muted)] mt-1">{suggestion.metric} · confiança {suggestion.confidence}</p>
+              <p className="text-[0.78125rem] text-[var(--cf-text)]">{suggestion.fromExerciseName} → <b>{suggestion.toExerciseName}</b></p>
+              <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{suggestion.reason}</p>
+              <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">{suggestion.metric} · confiança {suggestion.confidence}</p>
               <div className="flex gap-2 mt-2">
                 <button type="button" onClick={() => onDecision(suggestion.id, true)} className={`${secondaryButtonClass} min-h-11`}>Aceitar</button>
                 <button type="button" onClick={() => onDecision(suggestion.id, false)} className={`${secondaryButtonClass} min-h-11`}>Agora não</button>
@@ -170,15 +170,15 @@ export const ExerciseHistorySheet = ({
 
       {stagnation.stagnated && (
         <div className="mt-3 rounded-[13px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
-          <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">
+          <p className="text-[0.78125rem] font-semibold text-[var(--cf-text)]">
             {stagnation.trigger === 'semanas' ? 'Sem mudança em 3 semanas.' : `Sem mudança em ${stagnation.sessionCount} sessões.`}
           </p>
-          <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Pode ser hora de variar o estímulo.</p>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Pode ser hora de variar o estímulo.</p>
           <button type="button" onClick={() => setShowOptions(v => !v)} className={`${secondaryButtonClass} min-h-11 mt-2`}>
             {showOptions ? 'Ocultar opções' : 'Ver opções'}
           </button>
           {showOptions && (
-            <ul className="mt-2 space-y-1 text-[12px] text-[var(--cf-muted)] list-disc pl-4">
+            <ul className="mt-2 space-y-1 text-[0.75rem] text-[var(--cf-muted)] list-disc pl-4">
               <li>Aumentar 1 repetição ou alguns segundos.</li>
               <li>Trocar por uma variação mais fácil ou mais difícil.</li>
               <li>Manter por mais 2 semanas.</li>
@@ -188,13 +188,13 @@ export const ExerciseHistorySheet = ({
       )}
 
       <div className="mt-3">
-        <p className="text-[12.5px] font-semibold text-[var(--cf-text)]">Recordes</p>
+        <p className="text-[0.78125rem] font-semibold text-[var(--cf-text)]">Recordes</p>
         {exerciseRecords.length === 0 ? (
-          <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Nenhum recorde ainda. Seu primeiro recorde aparece aqui.</p>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Nenhum recorde ainda. Seu primeiro recorde aparece aqui.</p>
         ) : (
           <div className="mt-1 border-t border-[var(--cf-border)]">
             {exerciseRecords.map(({ record, delta }) => (
-              <div key={record.id} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[var(--cf-border)] text-[12px]">
+              <div key={record.id} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[var(--cf-border)] text-[0.75rem]">
                 <span className="font-mono font-semibold text-[var(--cf-text)]">{record.value} {record.unit}</span>
                 <span className="text-[var(--cf-muted)]">{shortDate(record.achievedAt)} · {delta === null ? 'início' : `${delta >= 0 ? '+' : ''}${delta}`}</span>
               </div>

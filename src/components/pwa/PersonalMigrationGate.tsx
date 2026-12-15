@@ -126,20 +126,20 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
   return (
     <section data-view="migracao-pessoal" className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-text)] flex items-center justify-center p-4">
       <div className="w-full max-w-[520px] rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
-        <h1 className="cf-display text-[20px] font-bold">Preparar a base nova</h1>
+        <h1 className="cf-display text-[1.25rem] font-bold">Preparar a base nova</h1>
 
         {(state === 'checking' || state === 'running') && (
-          <p className="text-[14px] text-[var(--cf-muted)] mt-2" role="status">
+          <p className="text-[0.875rem] text-[var(--cf-muted)] mt-2" role="status">
             {state === 'running' ? 'Apagando o histórico antigo...' : 'Conferindo os dados do aparelho...'}
           </p>
         )}
 
         {state === 'needs' && snapshot && (
           <>
-            <p className="text-[14px] mt-2">
+            <p className="text-[0.875rem] mt-2">
               Esta é a única limpeza da reforma. O histórico antigo será apagado porque aponta para a biblioteca que sai do app.
             </p>
-            <ul className="text-[14px] mt-3 space-y-1 cf-mono">
+            <ul className="text-[0.875rem] mt-3 space-y-1 cf-mono">
               <li>Sessões: {snapshot.counts.sessions}</li>
               <li>Recordes: {snapshot.counts.records}</li>
               <li>Medidas: {snapshot.counts.measurements}</li>
@@ -147,21 +147,21 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
               <li>Metas: {snapshot.counts.goals}</li>
               <li>Rotinas: {snapshot.counts.routines}</li>
             </ul>
-            <p className="text-[13px] mt-3">
+            <p className="text-[0.8125rem] mt-3">
               Preferências e registros de recuperação ficam. A ação é irreversível para o dado de treino.
             </p>
             <div className="flex flex-col gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => migrate(true)}
-                className="min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold px-3"
+                className="min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold px-3"
               >
                 Baixar backup e continuar
               </button>
               <button
                 type="button"
                 onClick={() => migrate(false)}
-                className="min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[14px] font-semibold px-3"
+                className="min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[0.875rem] font-semibold px-3"
               >
                 Continuar e apagar
               </button>
@@ -171,16 +171,16 @@ export function PersonalMigrationGate({ children }: { children: ReactNode }) {
 
         {state === 'error' && (
           <>
-            <p className="text-[14px] mt-2">
+            <p className="text-[0.875rem] mt-2">
               {rollbackFailed
                 ? 'A limpeza falhou e não foi possível restaurar os dados antigos. Use o backup baixado antes de tentar de novo.'
                 : 'Não foi possível preparar a base nova. Nada foi apagado.'}
             </p>
-            {error && <p className="text-[12px] text-[var(--cf-muted)] mt-1 break-words">{error}</p>}
+            {error && <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1 break-words">{error}</p>}
             <button
               type="button"
               onClick={() => { void (rollbackFailed ? retryRollback() : Promise.resolve(start())); }}
-              className="min-h-11 mt-4 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold px-4"
+              className="min-h-11 mt-4 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold px-4"
             >
               {rollbackFailed ? 'Tentar restaurar os dados' : 'Tentar de novo'}
             </button>

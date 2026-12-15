@@ -350,10 +350,10 @@ export function App() {
               }}
             />
             <div>
-              <span className="cf-display font-bold text-[15px] tracking-tight text-[var(--cf-text)] flex items-center">
+              <span className="cf-display font-bold text-[0.9375rem] tracking-tight text-[var(--cf-text)] flex items-center">
                 Caliste<span className="text-[var(--cf-accent)]">Flow</span>
               </span>
-              <span className="hidden sm:block text-[11px] text-[var(--cf-muted)] -mt-0.5 font-medium">
+              <span className="hidden sm:block text-[0.75rem] text-[var(--cf-muted)] -mt-0.5 font-semibold">
                 Rotinas de Calistenia & Postura
               </span>
             </div>
@@ -408,7 +408,7 @@ export function App() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleResumeActiveBackup}
-                className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition active:scale-95 shadow-md shadow-amber-500/20"
+                className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition active:scale-95 shadow-md shadow-amber-500/20"
               >
                 Retomar Treino
               </button>

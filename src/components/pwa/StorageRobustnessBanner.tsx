@@ -75,11 +75,11 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                  <span className="text-[0.75rem] font-bold uppercase tracking-wider text-amber-300">
                     Aviso do Safari iOS
                   </span>
                   {!storagePersisted && (
-                    <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+                    <span className="text-[0.75rem] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
                       Armazenamento transitório
                     </span>
                   )}
@@ -124,7 +124,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
                   <Share className="w-3.5 h-3.5 text-sky-400" />
                 </div>
                 <div>
-                  <strong className="block text-white text-[11px]">Passo 1</strong>
+                  <strong className="block text-white text-[0.75rem]">Passo 1</strong>
                   <span>Toque em Compartilhar no rodapé do Safari</span>
                 </div>
               </div>
@@ -134,7 +134,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
                   <PlusSquare className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
                 <div>
-                  <strong className="block text-white text-[11px]">Passo 2</strong>
+                  <strong className="block text-white text-[0.75rem]">Passo 2</strong>
                   <span>Selecione "Adicionar à Tela de Início"</span>
                 </div>
               </div>
@@ -144,7 +144,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
                   <HardDrive className="w-3.5 h-3.5 text-teal-400" />
                 </div>
                 <div>
-                  <strong className="block text-white text-[11px]">Passo 3</strong>
+                  <strong className="block text-white text-[0.75rem]">Passo 3</strong>
                   <span>Pronto! O app terá armazenamento isolado e durável</span>
                 </div>
               </div>
@@ -173,7 +173,7 @@ export const StorageRobustnessBanner: React.FC<StorageRobustnessBannerProps> = (
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadBackup}
-              className="min-h-11 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow"
+              className="min-h-11 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow"
             >
               <Download className="w-3 h-3" />
               <span>Salvar Backup</span>

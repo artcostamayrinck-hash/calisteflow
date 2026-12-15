@@ -101,18 +101,18 @@ export const GoalsBlock: React.FC<{
     <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-f5="goals">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Metas</h2>
-          <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Meta pessoal, não promessa de resultado.</p>
+          <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Metas</h2>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Meta pessoal, não promessa de resultado.</p>
         </div>
-        <button type="button" onClick={() => setSheetOpen(true)} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)] shrink-0">
+        <button type="button" onClick={() => setSheetOpen(true)} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)] shrink-0">
           Criar meta
         </button>
       </div>
 
-      {error && <p className="text-[12px] text-[var(--cf-text)] mt-2" role="alert">{error}</p>}
+      {error && <p className="text-[0.75rem] text-[var(--cf-text)] mt-2" role="alert">{error}</p>}
 
       {active.length === 0 ? (
-        <p className="text-[12.5px] text-[var(--cf-muted)] mt-3">Nenhuma meta ainda. Criar meta leva menos de um minuto.</p>
+        <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-3">Nenhuma meta ainda. Criar meta leva menos de um minuto.</p>
       ) : (
         <div className="space-y-2 mt-3">
           {visible.map(goal => {
@@ -123,11 +123,11 @@ export const GoalsBlock: React.FC<{
               <article key={goal.id} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
-                    <p className="text-[13px] text-[var(--cf-text)] mt-0.5">{currentText(evaluation)}</p>
-                    {goal.note && <p className="text-[12px] text-[var(--cf-muted)] mt-0.5 break-words">{goal.note}</p>}
+                    <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
+                    <p className="text-[0.8125rem] text-[var(--cf-text)] mt-0.5">{currentText(evaluation)}</p>
+                    {goal.note && <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5 break-words">{goal.note}</p>}
                   </div>
-                  {done && <span className="text-[12px] font-bold text-[var(--cf-accent)] shrink-0">Concluída</span>}
+                  {done && <span className="text-[0.75rem] font-bold text-[var(--cf-accent)] shrink-0">Concluída</span>}
                 </div>
 
                 {evaluation.percent !== null && (
@@ -135,41 +135,41 @@ export const GoalsBlock: React.FC<{
                     <div className="h-1.5 rounded-full bg-[var(--cf-track)] overflow-hidden" aria-hidden="true">
                       <div className="h-full rounded-full bg-[var(--cf-accent)]" style={{ width: `${evaluation.percent}%` }} />
                     </div>
-                    <p className="cf-mono text-[12px] text-[var(--cf-muted)] mt-1">{evaluation.percent}%</p>
+                    <p className="cf-mono text-[0.75rem] text-[var(--cf-muted)] mt-1">{evaluation.percent}%</p>
                   </div>
                 )}
 
-                <p className="text-[12px] text-[var(--cf-muted)] mt-2">
+                <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2">
                   Conclui quando ≥ {goal.criteria.target} {goal.unit ?? ''}
                 </p>
                 {done && goal.achievedAt && (
-                  <p className="text-[12px] text-[var(--cf-muted)] mt-1">Concluída em {new Date(goal.achievedAt).toLocaleDateString('pt-BR')}</p>
+                  <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">Concluída em {new Date(goal.achievedAt).toLocaleDateString('pt-BR')}</p>
                 )}
 
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {goal.criteria.exerciseId && onOpenExercise && (
-                    <button type="button" onClick={() => onOpenExercise(goal.criteria.exerciseId as string)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
+                    <button type="button" onClick={() => onOpenExercise(goal.criteria.exerciseId as string)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">
                       Ver exercício
                     </button>
                   )}
                   {goal.status === 'active' && (
-                    <button type="button" onClick={() => updateStatus(goal, 'paused')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Pausar</button>
+                    <button type="button" onClick={() => updateStatus(goal, 'paused')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Pausar</button>
                   )}
                   {goal.status === 'paused' && (
-                    <button type="button" onClick={() => updateStatus(goal, 'active')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)]">Retomar</button>
+                    <button type="button" onClick={() => updateStatus(goal, 'active')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Retomar</button>
                   )}
                   {done && goal.status !== 'completed' && (
-                    <button type="button" onClick={() => updateStatus(goal, 'completed')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Arquivar</button>
+                    <button type="button" onClick={() => updateStatus(goal, 'completed')} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Arquivar</button>
                   )}
-                  <button type="button" onClick={() => setPendingDelete(goal.id)} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Apagar</button>
+                  <button type="button" onClick={() => setPendingDelete(goal.id)} disabled={busy} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Apagar</button>
                 </div>
 
                 {pendingDelete === goal.id && (
                   <div className="mt-2 rounded-[10px] border border-[var(--cf-border)] p-2">
-                    <p className="text-[13px] text-[var(--cf-text)]">Apagar a meta "{goal.title}"?</p>
+                    <p className="text-[0.8125rem] text-[var(--cf-text)]">Apagar a meta "{goal.title}"?</p>
                     <div className="flex gap-2 mt-2">
-                      <button type="button" onClick={() => handleDelete(goal)} disabled={busy} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">Apagar</button>
-                      <button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">Cancelar</button>
+                      <button type="button" onClick={() => handleDelete(goal)} disabled={busy} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Apagar</button>
+                      <button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Cancelar</button>
                     </div>
                   </div>
                 )}
@@ -183,15 +183,15 @@ export const GoalsBlock: React.FC<{
         <div className="mt-3 space-y-2">
           {archived.map(goal => (
             <article key={goal.id} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-3">
-              <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
-              <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Meta arquivada, sem forma de progredir.</p>
+              <h3 className="cf-display text-[0.875rem] font-bold text-[var(--cf-text)] break-words">{goal.title}</h3>
+              <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Meta arquivada, sem forma de progredir.</p>
             </article>
           ))}
         </div>
       )}
 
       {active.length > 3 && (
-        <button type="button" onClick={() => setShowAll(value => !value)} className="min-h-11 mt-2 text-[13px] font-semibold text-[var(--cf-accent)]">
+        <button type="button" onClick={() => setShowAll(value => !value)} className="min-h-11 mt-2 text-[0.8125rem] font-semibold text-[var(--cf-accent)]">
           {showAll ? 'Ver menos' : `Ver todas (${active.length})`}
         </button>
       )}
@@ -199,31 +199,31 @@ export const GoalsBlock: React.FC<{
       {sheetOpen && (
         <Sheet title="Criar meta" subtitle="Nome, exercício da base, tipo e valor alvo." onClose={() => setSheetOpen(false)}>
           <div className="space-y-2">
-            <label className="block text-[12px] text-[var(--cf-muted)]">Nome
-              <input value={title} onChange={event => setTitle(event.target.value)} maxLength={40} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]" />
+            <label className="block text-[0.75rem] text-[var(--cf-muted)]">Nome
+              <input value={title} onChange={event => setTitle(event.target.value)} maxLength={40} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]" />
             </label>
-            <label className="block text-[12px] text-[var(--cf-muted)]">Exercício
-              <select value={exerciseId} onChange={event => setExerciseId(event.target.value)} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]">
+            <label className="block text-[0.75rem] text-[var(--cf-muted)]">Exercício
+              <select value={exerciseId} onChange={event => setExerciseId(event.target.value)} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]">
                 <option value="">Escolha</option>
                 {base.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-[12px] text-[var(--cf-muted)]">Tipo
-                <select value={unit} onChange={event => setUnit(event.target.value as 'reps' | 'seconds')} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]">
+              <label className="block text-[0.75rem] text-[var(--cf-muted)]">Tipo
+                <select value={unit} onChange={event => setUnit(event.target.value as 'reps' | 'seconds')} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]">
                   <option value="reps">Repetições</option>
                   <option value="seconds">Segundos</option>
                 </select>
               </label>
-              <label className="block text-[12px] text-[var(--cf-muted)]">Valor alvo
-                <input type="number" min={1} value={target} onChange={event => setTarget(event.target.value)} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]" />
+              <label className="block text-[0.75rem] text-[var(--cf-muted)]">Valor alvo
+                <input type="number" min={1} value={target} onChange={event => setTarget(event.target.value)} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]" />
               </label>
             </div>
-            <label className="block text-[12px] text-[var(--cf-muted)]">Observação (opcional)
-              <input value={note} onChange={event => setNote(event.target.value)} maxLength={120} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[14px] text-[var(--cf-text)]" />
+            <label className="block text-[0.75rem] text-[var(--cf-muted)]">Observação (opcional)
+              <input value={note} onChange={event => setNote(event.target.value)} maxLength={120} className="mt-1 block w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]" />
             </label>
-            {error && <p className="text-[12px] text-[var(--cf-text)]" role="alert">{error}</p>}
-            <button type="button" onClick={handleCreate} disabled={busy} className="w-full min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[14px] font-bold">Salvar meta</button>
+            {error && <p className="text-[0.75rem] text-[var(--cf-text)]" role="alert">{error}</p>}
+            <button type="button" onClick={handleCreate} disabled={busy} className="w-full min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.875rem] font-bold">Salvar meta</button>
           </div>
         </Sheet>
       )}

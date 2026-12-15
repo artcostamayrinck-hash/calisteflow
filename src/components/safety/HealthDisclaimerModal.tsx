@@ -49,10 +49,10 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             <ShieldAlert className="w-6 h-6 stroke-[2.5]" />
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+            <span className="text-[0.75rem] font-bold uppercase tracking-wider text-amber-400 block">
               Compromisso de Segurança
             </span>
-            <h2 id="health-disclaimer-title" className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
+            <h2 id="health-disclaimer-title" className="text-lg sm:text-xl font-bold text-slate-100 tracking-tight">
               Aviso Importante de Saúde
             </h2>
           </div>
@@ -91,7 +91,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
               <HeartHandshake className="w-4 h-4 text-cyan-400" />
               Para a sua proteção:
             </p>
-            <p className="text-slate-400 text-[11px] leading-relaxed">
+            <p className="text-slate-400 text-[0.75rem] leading-relaxed">
               Se você tem uma condição de saúde, lesão ou está gestante, converse com um profissional de saúde antes de iniciar.
             </p>
           </div>
@@ -133,7 +133,7 @@ export const HealthDisclaimerModal: React.FC<HealthDisclaimerModalProps> = ({
             type="button"
             disabled={!hasAcknowledged}
             onClick={handleConfirm}
-            className={`w-full min-h-[52px] py-3.5 px-6 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-xl ${
+            className={`w-full min-h-[52px] py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-xl ${
               hasAcknowledged
                 ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 glow-emerald hover:brightness-110 active:scale-98'
                 : 'bg-white/10 text-slate-500 border border-white/5 cursor-not-allowed opacity-50'

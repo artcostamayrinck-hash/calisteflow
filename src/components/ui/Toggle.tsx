@@ -27,12 +27,12 @@ export const SwitchControl: React.FC<{
     />
     <span
       aria-hidden="true"
-      className={`pointer-events-none relative inline-flex h-7 w-12 items-center rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--cf-accent)] ${
-        checked ? 'bg-[var(--cf-accent)]' : 'bg-[var(--cf-muted)]'
+      className={`pointer-events-none relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-150 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--cf-accent)] ${
+        checked ? 'bg-[var(--cf-accent)]' : 'bg-[var(--cf-track)]'
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+        className={`inline-block h-5 w-5 rounded-full bg-[var(--cf-knob)] shadow-[var(--cf-shadow-card)] transition-transform duration-150 ${
           checked ? 'translate-x-6' : 'translate-x-1'
         }`}
       />
@@ -65,14 +65,14 @@ export const Toggle: React.FC<ToggleProps> = ({
   return (
     <div
       onClick={handleClick}
-      className={`flex items-center justify-between gap-3 select-none cursor-pointer p-2 rounded-xl transition-colors hover:bg-slate-800/40 min-h-[44px] ${
+      className={`flex items-center justify-between gap-3 select-none cursor-pointer p-2 rounded-[var(--cf-radius-md)] transition-colors duration-150 hover:bg-[var(--cf-surface-2)] min-h-[44px] ${
         disabled ? 'opacity-50 pointer-events-none' : ''
       } ${className}`}
     >
       {(label || description) && (
         <div className="flex flex-col">
-          {label && <span className="text-sm font-semibold text-slate-200">{label}</span>}
-          {description && <span className="text-xs text-slate-400">{description}</span>}
+          {label && <span className="text-sm font-semibold text-[var(--cf-text)]">{label}</span>}
+          {description && <span className="text-xs text-[var(--cf-muted)]">{description}</span>}
         </div>
       )}
       <button
@@ -81,12 +81,12 @@ export const Toggle: React.FC<ToggleProps> = ({
         aria-checked={checked}
         disabled={disabled}
         onKeyDown={handleKeyDown}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
-          checked ? 'bg-emerald-500 shadow-md shadow-emerald-500/20' : 'bg-slate-700'
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cf-bg)] ${
+          checked ? 'bg-[var(--cf-accent)] shadow-[var(--cf-shadow-card)]' : 'bg-[var(--cf-track)]'
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
+          className={`inline-block h-4 w-4 transform rounded-full bg-[var(--cf-knob)] shadow-[var(--cf-shadow-card)] transition-transform duration-150 ease-in-out ${
             checked ? 'translate-x-6' : 'translate-x-1'
           }`}
         />
@@ -94,4 +94,3 @@ export const Toggle: React.FC<ToggleProps> = ({
     </div>
   );
 };
-

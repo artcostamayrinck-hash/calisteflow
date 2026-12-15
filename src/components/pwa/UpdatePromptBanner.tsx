@@ -46,7 +46,7 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={handleApplyUpdate}
-            className="min-h-11 min-w-11 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 active:scale-95 transition shadow"
+            className="min-h-11 min-w-11 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition shadow"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Atualizar</span>

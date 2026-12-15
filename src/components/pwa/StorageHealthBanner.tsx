@@ -58,7 +58,7 @@ export function StorageHealthBanner() {
             <button
               type="button"
               onClick={handleRestore}
-              className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-black text-xs transition active:scale-95 flex items-center justify-center gap-1.5"
+              className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5"
             >
               <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
               Restaurar cópia

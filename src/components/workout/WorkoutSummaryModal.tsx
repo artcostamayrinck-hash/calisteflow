@@ -59,7 +59,8 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         date: nowIso.split('T')[0],
         workoutSessionId: session.id,
         workoutTitle: session.routineTitle,
-        feeling: jointDiscomfort.length > 0 ? 'desconforto' : perceivedEffort >= 8 ? 'moderado' : 'bom',
+        // R3: so grava sensacao quando o usuario escolheu desconforto articular.
+        ...(jointDiscomfort.length > 0 ? { feeling: 'desconforto' as const } : {}),
         observations: trimmedNotes || (perceivedEffort > 0 ? `Treino concluído (RPE ${perceivedEffort}/10).` : 'Treino concluído.'),
         difficulties: jointDiscomfort.length > 0 ? `Desconforto citado: ${jointDiscomfort.join(', ')}` : undefined,
         improvements: trimmedImprovements || undefined,
@@ -85,18 +86,18 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
             <div className="w-16 h-16 rounded-3xl bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[var(--cf-text)] tracking-tight">Treino Concluído!</h2>
-            <p className="text-xs text-[var(--cf-muted)] font-medium">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[var(--cf-text)] tracking-tight">Treino Concluído!</h2>
+            <p className="text-xs text-[var(--cf-muted)] font-semibold">
               Excelente trabalho! Você completou sua rotina com sucesso.
             </p>
-            <div className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
+            <div className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
               {session.routineTitle}
             </div>
           </div>
 
           {session.newPRs && session.newPRs.length > 0 && (
             <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 space-y-2.5">
-              <div className="flex items-center gap-2 text-[var(--cf-accent)] font-black text-xs uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[var(--cf-accent)] font-bold text-xs uppercase tracking-wider">
                 <Flame className="w-4 h-4" aria-hidden="true" />
                 <span>Novos Recordes Pessoais (PRs) Batidos!</span>
               </div>
@@ -104,7 +105,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                 {session.newPRs.map(pr => (
                   <div key={pr.exerciseId} className="flex items-center justify-between p-2 rounded-xl bg-[var(--cf-bg)] border border-[var(--cf-border)] text-xs">
                     <span className="text-[var(--cf-text)] font-bold">{pr.exerciseName}</span>
-                    <span className="font-mono font-black text-[var(--cf-accent)] px-2.5 py-0.5 rounded-lg border border-[var(--cf-green-line)]">
+                    <span className="font-mono font-bold text-[var(--cf-accent)] px-2.5 py-0.5 rounded-lg border border-[var(--cf-green-line)]">
                       {pr.type === 'isometric_seconds' ? `${pr.value}s` : `${pr.value} reps`}
                     </span>
                   </div>
@@ -116,35 +117,35 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center">
               <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><Clock className="w-4 h-4 text-[var(--cf-accent)]" /></div>
-              <div className="text-base font-black font-mono text-[var(--cf-text)]">{formatTime(session.durationSeconds)}</div>
-              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Duração Total</div>
+              <div className="text-base font-bold font-mono text-[var(--cf-text)]">{formatTime(session.durationSeconds)}</div>
+              <div className="text-[0.75rem] text-[var(--cf-muted)] font-semibold">Duração Total</div>
             </div>
             <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center">
               <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><CheckCircle2 className="w-4 h-4 text-[var(--cf-accent)]" /></div>
-              <div className="text-base font-black font-mono text-[var(--cf-text)]">{session.totalSetsCompleted}</div>
-              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Séries Concluídas</div>
+              <div className="text-base font-bold font-mono text-[var(--cf-text)]">{session.totalSetsCompleted}</div>
+              <div className="text-[0.75rem] text-[var(--cf-muted)] font-semibold">Séries Concluídas</div>
             </div>
             <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center col-span-2 sm:col-span-1">
               <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><Flame className="w-4 h-4 text-[var(--cf-accent)]" /></div>
-              <div className="text-base font-black font-mono text-[var(--cf-text)]">
+              <div className="text-base font-bold font-mono text-[var(--cf-text)]">
                 {session.totalRepsCompleted > 0 ? `${session.totalRepsCompleted} reps` : `${session.totalIsometricSeconds}s`}
               </div>
-              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Volume Total</div>
+              <div className="text-[0.75rem] text-[var(--cf-muted)] font-semibold">Volume Total</div>
             </div>
           </div>
 
           {avgRest !== null && (
-            <p className="text-[12px] text-[var(--cf-muted)]">
+            <p className="text-[0.75rem] text-[var(--cf-muted)]">
               Descanso médio <span className="font-mono font-bold text-[var(--cf-text)]">{avgRest} s</span> · {restValues.length} série{restValues.length === 1 ? '' : 's'} com descanso medido
             </p>
           )}
 
           {session.musclesWorked && session.musclesWorked.length > 0 && (
             <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
-              <div className="text-[11px] font-black uppercase tracking-wider text-[var(--cf-muted)] mb-2">Músculos Estimulados</div>
+              <div className="text-[0.75rem] font-bold uppercase tracking-wider text-[var(--cf-muted)] mb-2">Músculos Estimulados</div>
               <div className="flex flex-wrap gap-1.5">
                 {session.musclesWorked.map((m: MuscleGroup) => (
-                  <span key={m} className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
+                  <span key={m} className="px-2.5 py-0.5 rounded-lg text-[0.75rem] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
                     {MUSCLE_LABELS[m] || m}
                   </span>
                 ))}
@@ -155,7 +156,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-[var(--cf-text)] mb-2 flex items-center justify-between">
               <span>Esforço percebido ao concluir (RPE):</span>
-              <span className="text-[var(--cf-accent)] font-black">{perceivedEffort > 0 ? `${perceivedEffort} / 10` : 'Não informado'}</span>
+              <span className="text-[var(--cf-accent)] font-bold">{perceivedEffort > 0 ? `${perceivedEffort} / 10` : 'Não informado'}</span>
             </label>
             <div className="grid grid-cols-5 gap-1.5">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(level => (
@@ -164,7 +165,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                   type="button"
                   aria-pressed={perceivedEffort === level}
                   onClick={() => setPerceivedEffort(level)}
-                  className={`min-h-11 rounded-xl text-xs font-black transition ${
+                  className={`min-h-11 rounded-xl text-xs font-bold transition ${
                     perceivedEffort === level
                       ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] shadow-md'
                       : 'bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]'
@@ -178,12 +179,12 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPerceivedEffort(0)}
-                className="mt-2 min-h-11 px-3 rounded-xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[11px] font-semibold text-[var(--cf-muted)]"
+                className="mt-2 min-h-11 px-3 rounded-xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[0.75rem] font-semibold text-[var(--cf-muted)]"
               >
                 Não informar
               </button>
             )}
-            <div className="flex justify-between text-[10px] text-[var(--cf-muted)] mt-1 font-semibold">
+            <div className="flex justify-between text-[0.75rem] text-[var(--cf-muted)] mt-1 font-semibold">
               <span>Leve / Fácil</span>
               <span>Moderado</span>
               <span>Exaustão Total</span>
@@ -213,8 +214,8 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     className={`min-h-11 px-3 rounded-xl text-xs font-bold transition active:scale-95 border ${
                       isSelected
                         ? item.id === 'nenhum'
-                          ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] border-[var(--cf-accent)] font-black'
-                          : 'bg-amber-500 text-slate-950 border-amber-500 font-black'
+                          ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] border-[var(--cf-accent)] font-bold'
+                          : 'bg-amber-500 text-slate-950 border-amber-500 font-bold'
                         : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]'
                     }`}
                   >
@@ -227,7 +228,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
             {jointDiscomfort.length > 0 && (
               <div className="p-3 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--cf-accent)] shrink-0 mt-0.5" />
-                <p className="text-[11px] text-[var(--cf-text)] leading-relaxed font-medium">
+                <p className="text-[0.75rem] text-[var(--cf-text)] leading-relaxed font-semibold">
                   <strong>Orientações de Proteção:</strong> Pare se houver dor aguda. Para a sua próxima sessão, sugerimos regredir exercícios que sobrecarreguem {jointDiscomfort.join(', ')} e intensificar o aquecimento de mobilidade.
                 </p>
               </div>
@@ -263,7 +264,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         <div className="pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] shrink-0">
           <button
             onClick={handleFinish}
-            className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-98 transition"
+            className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-98 transition"
           >
             Salvar no Histórico &amp; Continuar <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>

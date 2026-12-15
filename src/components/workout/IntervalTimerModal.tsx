@@ -102,7 +102,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-emerald-400" />
-            <h2 id="interval-timer-title" className="text-base font-black text-white">
+            <h2 id="interval-timer-title" className="text-base font-bold text-white">
               Cronômetro Configurável
             </h2>
           </div>
@@ -117,8 +117,8 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-white/10 text-center space-y-2">
-          <span className="text-xs font-black uppercase tracking-wider text-emerald-400">{phaseLabel}</span>
-          <div className="text-5xl font-mono font-black text-white">
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">{phaseLabel}</span>
+          <div className="text-5xl font-mono font-bold text-white">
             {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
             {String(secondsLeft % 60).padStart(2, '0')}
           </div>
@@ -132,7 +132,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
             { label: 'Séries / Ciclos', val: totalRounds, min: 1, max: 12, set: (v: number) => setTotalRounds(v) },
           ].map(cfg => (
             <label key={cfg.label} className="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 block">{cfg.label}</span>
+              <span className="text-[0.75rem] font-bold text-slate-400 block">{cfg.label}</span>
               <input
                 type="number"
                 min={cfg.min}
@@ -160,7 +160,7 @@ export const IntervalTimerModal: React.FC<IntervalTimerModalProps> = ({ isOpen, 
               if (phase === 'done') resetTimer();
               setRunning(r => !r);
             }}
-            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 min-h-[46px]"
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 min-h-[46px]"
           >
             {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
             {running ? 'Pausar Cronômetro' : 'Iniciar Cronômetro'}
