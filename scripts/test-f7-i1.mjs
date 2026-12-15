@@ -8,9 +8,18 @@ const migration = await import('../src/utils/personalMigration.ts');
 const seed = await import('../src/data/personalSeed.ts');
 const base = await import('../src/data/personalExercises.ts');
 
-// Base oficial: 19 exercícios + 3 blocos de aquecimento (6 itens).
-assert.equal(base.PERSONAL_EXERCISES.length, 28, 'base nova tem 19 exercícios e 9 itens de aquecimento');
-assert.ok(base.PERSONAL_EXERCISES.filter(item => !item.id.match(/^ex-02[1-2]$|^ex-02[4-5]$|^ex-02[7-8]$/)).every(item => Boolean(item.photo)), 'exercícios das rotinas e primeiros itens do aquecimento têm foto');
+// Base oficial: 19 exercícios + 9 itens de aquecimento + 8 exercícios do I5.
+assert.equal(base.PERSONAL_EXERCISES.length, 36, 'base nova tem 28 itens oficiais e 8 exercícios do I5');
+assert.ok(base.PERSONAL_EXERCISES.filter(item => !item.id.match(/^ex-02[1-2]$|^ex-02[4-5]$|^ex-02[7-8]$|^ex-036$/)).every(item => Boolean(item.photo)), 'exercícios com foto própria no padrão atual; polichinelo aguarda foto');
+assert.equal(base.getPersonalExercise('ex-036').photo, undefined, 'polichinelo cai no fallback honesto até a foto chegar');
+for (const id of ['ex-029', 'ex-030', 'ex-031', 'ex-032', 'ex-033', 'ex-034', 'ex-035', 'ex-036']) {
+  assert.ok(base.getPersonalExercise(id), `I5 inclui ${id}`);
+}
+assert.equal(base.getPersonalExercise('ex-031').perSide, true, 'agachamento búlgaro é cada lado');
+for (const id of ['ex-033', 'ex-034', 'ex-035']) {
+  assert.equal(base.getPersonalExercise(id).measurement, 'seconds', `${id} é alvo em segundos`);
+}
+assert.equal(base.getPersonalExercise('ex-036').muscleGroup, 'corpo inteiro', 'polichinelo é corpo inteiro');
 assert.equal(base.getPersonalExercise('ex-021').photo, undefined, 'item de aquecimento sem foto própria usa bloco compacto');
 assert.equal(base.getPersonalExercise('ex-009').measurement, 'seconds', 'prancha é alvo em segundos');
 assert.equal(base.getPersonalExercise('ex-006').perSide, true, 'afundo é cada lado');

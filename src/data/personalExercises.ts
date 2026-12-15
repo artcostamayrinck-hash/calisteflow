@@ -28,6 +28,13 @@ import ex019 from '../assets/exercises/ex-019.webp';
 import ex020 from '../assets/exercises/ex-020.webp';
 import ex023 from '../assets/exercises/ex-023.webp';
 import ex026 from '../assets/exercises/ex-026.webp';
+import ex029 from '../assets/exercises/ex-029.webp';
+import ex030 from '../assets/exercises/ex-030.webp';
+import ex031 from '../assets/exercises/ex-031.webp';
+import ex032 from '../assets/exercises/ex-032.webp';
+import ex033 from '../assets/exercises/ex-033.webp';
+import ex034 from '../assets/exercises/ex-034.webp';
+import ex035 from '../assets/exercises/ex-035.webp';
 
 export type PersonalMuscleGroup =
   | 'peito'
@@ -229,6 +236,53 @@ export const PERSONAL_EXERCISES: PersonalExercise[] = [
     id: 'ex-028', name: 'Prancha Curta de Ativação',
     description: 'Fique na prancha por 15 a 20 segundos, com o corpo alinhado e o abdômen ativo.',
     measurement: 'seconds', muscleGroup: 'core', equipment: 'chão',
+  },
+  {
+    id: 'ex-029', name: 'Flexão de Braços Tradicional',
+    photo: photo(ex029, 'Flexão de Braços Tradicional'),
+    description: 'No chão, apoie as mãos na largura dos ombros, mantenha o corpo reto e desça o peito até perto do chão antes de empurrar.',
+    measurement: 'reps', muscleGroup: 'peito', equipment: 'chão',
+  },
+  {
+    id: 'ex-030', name: 'Flexão Diamante',
+    photo: photo(ex030, 'Flexão Diamante'),
+    description: 'Junte as mãos formando um triângulo sob o peito, mantenha os cotovelos perto do tronco e desça com controle.',
+    measurement: 'reps', muscleGroup: 'braços', equipment: 'chão',
+  },
+  {
+    id: 'ex-031', name: 'Agachamento Búlgaro',
+    photo: photo(ex031, 'Agachamento Búlgaro'),
+    description: 'Apoie o peito do pé de trás numa cadeira baixa, desça o quadril com o tronco ereto e suba. Faça cada lado.',
+    measurement: 'reps', perSide: true, muscleGroup: 'pernas', equipment: 'cadeira baixa',
+  },
+  {
+    id: 'ex-032', name: 'Agachamento Sumô',
+    photo: photo(ex032, 'Agachamento Sumô'),
+    description: 'Afaste bem as pernas com os pés para fora, desça o quadril entre elas mantendo o tronco ereto e os joelhos alinhados.',
+    measurement: 'reps', muscleGroup: 'pernas', equipment: 'chão',
+  },
+  {
+    id: 'ex-033', name: 'Prancha Abre e Fecha',
+    photo: photo(ex033, 'Prancha Abre e Fecha'),
+    description: 'Na prancha alta com os pés juntos, abra e feche as pernas com um salto curto, mantendo o corpo reto e o abdômen firme.',
+    measurement: 'seconds', muscleGroup: 'core', equipment: 'chão',
+  },
+  {
+    id: 'ex-034', name: 'Prancha Sobe e Desce',
+    photo: photo(ex034, 'Prancha Sobe e Desce'),
+    description: 'Alterne entre a prancha nos antebraços e nas mãos estendidas, sem balançar o quadril e mantendo o corpo alinhado.',
+    measurement: 'seconds', muscleGroup: 'core', equipment: 'chão',
+  },
+  {
+    id: 'ex-035', name: 'Russian Twist (sem carga)',
+    photo: photo(ex035, 'Russian Twist (sem carga)'),
+    description: 'Sentado com os joelhos dobrados e o tronco levemente inclinado, gire o tronco de um lado para o outro com as mãos juntas.',
+    measurement: 'seconds', muscleGroup: 'core', equipment: 'chão',
+  },
+  {
+    id: 'ex-036', name: 'Polichinelo',
+    description: 'Em pé, salte abrindo as pernas e levantando os braços acima da cabeça, e volte à posição inicial num ritmo constante.',
+    measurement: 'reps', muscleGroup: 'corpo inteiro', equipment: 'chão',
   },
 ];
 
