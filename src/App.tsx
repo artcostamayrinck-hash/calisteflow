@@ -52,6 +52,9 @@ import logoImg from './assets/img/logo.png';
 const WorkoutPlayer = lazy(() =>
   import('./components/workout/WorkoutPlayer').then(m => ({ default: m.WorkoutPlayer }))
 );
+const CircuitPlayer = lazy(() =>
+  import('./components/workout/CircuitPlayer').then(m => ({ default: m.CircuitPlayer }))
+);
 const HistoryView = lazy(() =>
   import('./components/history/HistoryView').then(m => ({ default: m.HistoryView }))
 );
@@ -501,13 +504,23 @@ export function App() {
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (
         <Suspense fallback={<ViewFallback />}>
-          <WorkoutPlayer
-            routine={activeWorkoutRoutine}
-            sourceDay={activeSourceDay ?? undefined}
-            onFinishWorkout={handleWorkoutFinished}
-            onExitWorkout={handleExitWorkout}
-            initialBackup={activeBackup}
-          />
+          {activeWorkoutRoutine.circuit ? (
+            <CircuitPlayer
+              routine={activeWorkoutRoutine}
+              sourceDay={activeSourceDay ?? undefined}
+              onFinishWorkout={handleWorkoutFinished}
+              onExitWorkout={handleExitWorkout}
+              initialBackup={activeBackup}
+            />
+          ) : (
+            <WorkoutPlayer
+              routine={activeWorkoutRoutine}
+              sourceDay={activeSourceDay ?? undefined}
+              onFinishWorkout={handleWorkoutFinished}
+              onExitWorkout={handleExitWorkout}
+              initialBackup={activeBackup}
+            />
+          )}
         </Suspense>
       )}
 

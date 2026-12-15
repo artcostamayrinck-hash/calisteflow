@@ -1,0 +1,349 @@
+import { useState, useEffect, useRef } from 'react';
+import type { Routine, WorkoutSession, WorkoutExerciseRecord, ActiveWorkoutBackup } from '../../types';
+import { getPersonalExercise, personalExercisePhoto } from '../../data/personalExercises';
+import { PersonalExercisePhotoBlock } from '../exercises/PersonalExercisePhoto';
+import { soundManager } from '../../utils/audio';
+import { speechVoice } from '../../utils/speechVoice';
+import { saveActiveWorkoutBackup, clearActiveWorkoutBackup } from '../../utils/storage';
+import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
+import {
+  CIRCUIT_DEFAULTS, isValidCircuit, circuitAfterWork, circuitAfterRest,
+  createCircuitRecords, recordCircuitWork, buildCircuitSession, type CircuitStep,
+} from '../../utils/circuit';
+import { Play, Pause, SkipForward, LogOut, Timer, Repeat } from 'lucide-react';
+
+interface CircuitPlayerProps {
+  routine: Routine;
+  sourceDay?: number;
+  onFinishWorkout: (session: WorkoutSession) => void;
+  onExitWorkout: () => void;
+  initialBackup?: ActiveWorkoutBackup | null;
+}
+
+/** Fase 7 I6: player do modo circuito. Rotinas normais continuam no WorkoutPlayer. */
+export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay, onFinishWorkout, onExitWorkout, initialBackup }) => {
+  useBodyScrollLock(true);
+  const circuit = routine.circuit && isValidCircuit(routine.circuit) ? routine.circuit : CIRCUIT_DEFAULTS;
+  const exercises = routine.exercises;
+  const total = exercises.length;
+  const saved = initialBackup?.circuit;
+
+  const [round, setRound] = useState(saved?.round ?? 0);
+  const [exIndex, setExIndex] = useState(saved?.exerciseIndex ?? 0);
+  const [phase, setPhase] = useState<'work' | 'rest'>(saved?.phase ?? 'work');
+  const [secondsLeft, setSecondsLeft] = useState(saved?.secondsLeft ?? circuit.workSeconds);
+  const [deadline, setDeadline] = useState<number | null>(saved?.paused ? null : Date.now() + (saved?.secondsLeft ?? circuit.workSeconds) * 1000);
+  const [paused, setPaused] = useState(saved?.paused ?? false);
+  const [elapsed, setElapsed] = useState(saved?.elapsedSeconds ?? 0);
+  const [records, setRecords] = useState<WorkoutExerciseRecord[]>(() => saved?.records ?? createCircuitRecords(exercises, circuit.rounds));
+  const [sessionStartTime] = useState(saved?.sessionStartTime ?? new Date().toISOString());
+  const [showExit, setShowExit] = useState(false);
+  const [srAnnouncement, setSrAnnouncement] = useState(() => {
+    const startRound = saved?.round ?? 0;
+    const startIndex = saved?.exerciseIndex ?? 0;
+    const startPhase = saved?.phase ?? 'work';
+    if (startPhase === 'rest') return `Descanso de ${circuit.restSeconds} segundos.`;
+    const name = getPersonalExercise(exercises[startIndex]?.exerciseId)?.name ?? 'exercício';
+    return `Vai: ${name}. ${circuit.workSeconds} segundos. Volta ${startRound + 1} de ${circuit.rounds}.`;
+  });
+  const [flash, setFlash] = useState<string | null>(null);
+
+  const handledDeadlineRef = useRef<number | null>(null);
+  const lastBeepRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const currentItem = exercises[exIndex];
+  const currentPersonal = currentItem ? getPersonalExercise(currentItem.exerciseId) : undefined;
+  const currentName = currentPersonal?.name ?? currentItem?.exerciseId ?? 'Exercício';
+
+  const nextStep = (step: CircuitStep): CircuitStep | null => {
+    if (step.phase === 'work') {
+      const tr = circuitAfterWork(step, circuit, total);
+      return tr.done ? null : tr.step;
+    }
+    const tr = circuitAfterRest(step, circuit, total);
+    return tr.done ? null : tr.step;
+  };
+  const next = nextStep({ round, exerciseIndex: exIndex, phase });
+  const nextName = next ? (getPersonalExercise(exercises[next.exerciseIndex]?.exerciseId)?.name ?? exercises[next.exerciseIndex]?.exerciseId ?? '') : '';
+  const nextIsSameExercise = next ? next.round === round && next.exerciseIndex === exIndex : false;
+
+  const announceSwitch = (step: CircuitStep) => {
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    const label = step.phase === 'work'
+      ? `Esforço: ${getPersonalExercise(exercises[step.exerciseIndex]?.exerciseId)?.name ?? ''}`
+      : 'Descanso';
+    setFlash(label);
+    flashTimerRef.current = setTimeout(() => setFlash(null), 1600);
+  };
+
+  const finish = (finalRecords: WorkoutExerciseRecord[]) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    soundManager.playSuccessChime();
+    soundManager.triggerHaptic([200, 100, 200]);
+    clearActiveWorkoutBackup();
+    onFinishWorkout(buildCircuitSession({
+      routineId: routine.id,
+      routineTitle: routine.title,
+      sourceDay,
+      circuit,
+      startTime: sessionStartTime,
+      endTime: new Date().toISOString(),
+      durationSeconds: Math.max(elapsed, 1),
+      records: finalRecords,
+      exercises,
+    }));
+  };
+
+  const applyStep = (step: CircuitStep) => {
+    const secs = step.phase === 'work' ? circuit.workSeconds : circuit.restSeconds;
+    setPhase(step.phase);
+    setRound(step.round);
+    setExIndex(step.exerciseIndex);
+    setSecondsLeft(secs);
+    setDeadline(Date.now() + secs * 1000);
+    lastBeepRef.current = null;
+    announceSwitch(step);
+    setSrAnnouncement(step.phase === 'work'
+      ? `Vai: ${getPersonalExercise(exercises[step.exerciseIndex]?.exerciseId)?.name ?? 'exercício'}. ${secs} segundos. Volta ${step.round + 1} de ${circuit.rounds}.`
+      : `Descanso de ${secs} segundos.`);
+    speechVoice.speak(step.phase === 'work'
+      ? `Vai! ${getPersonalExercise(exercises[step.exerciseIndex]?.exerciseId)?.name ?? 'exercício'}`
+      : `Descanso de ${secs} segundos`);
+  };
+
+  const handleWorkEnd = () => {
+    const finalRecords = recordCircuitWork(records, exIndex, round, circuit.workSeconds);
+    setRecords(finalRecords);
+    const tr = circuitAfterWork({ round, exerciseIndex: exIndex, phase: 'work' }, circuit, total);
+    if (tr.done) {
+      finish(finalRecords);
+      return;
+    }
+    soundManager.playSuccessChime();
+    soundManager.triggerHaptic([200, 80, 200]);
+    applyStep(tr.step);
+  };
+
+  const handleRestEnd = () => {
+    const tr = circuitAfterRest({ round, exerciseIndex: exIndex, phase: 'rest' }, circuit, total);
+    if (tr.done) {
+      finish(records);
+      return;
+    }
+    soundManager.playStartBeep();
+    soundManager.triggerHaptic([120]);
+    applyStep(tr.step);
+  };
+
+  // Cronômetro das fases (baseado em horário real, resiste a aba em segundo plano).
+  useEffect(() => {
+    if (paused || deadline === null || showExit) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining <= 0) {
+        if (handledDeadlineRef.current === deadline) return;
+        handledDeadlineRef.current = deadline;
+        if (phase === 'work') handleWorkEnd();
+        else handleRestEnd();
+        return;
+      }
+      if (remaining <= 3 && lastBeepRef.current !== remaining) {
+        lastBeepRef.current = remaining;
+        soundManager.playCountdownBeep();
+        soundManager.triggerHaptic([60]);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [deadline, paused, showExit, phase, round, exIndex, records]);
+
+  // Tempo total da sessão.
+  useEffect(() => {
+    if (paused || showExit) return;
+    const timer = setInterval(() => setElapsed(prev => prev + 1), 1000);
+    return () => clearInterval(timer);
+  }, [paused, showExit]);
+
+  // Backup para retomar se o app fechar no meio do circuito.
+  useEffect(() => {
+    if (finishedRef.current) return;
+    saveActiveWorkoutBackup({
+      routine,
+      sourceDay,
+      exerciseIndex: exIndex,
+      setIndex: round,
+      phase: phase === 'work' ? 'exercise' : 'rest',
+      totalElapsedSeconds: elapsed,
+      completedRecords: records,
+      sessionStartTime,
+      timestamp: Date.now(),
+      restTargetTimestamp: null,
+      isWorkoutPaused: paused,
+      circuit: { round, exerciseIndex: exIndex, phase, secondsLeft, paused, elapsedSeconds: elapsed, records, sessionStartTime },
+    });
+  }, [round, exIndex, phase, secondsLeft, paused, elapsed, records, routine, sourceDay, sessionStartTime]);
+
+  useEffect(() => () => { if (flashTimerRef.current) clearTimeout(flashTimerRef.current); }, []);
+
+  const togglePause = () => {
+    soundManager.triggerHaptic([25]);
+    if (!paused) {
+      if (deadline !== null) {
+        setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+      }
+      setDeadline(null);
+      setPaused(true);
+      setSrAnnouncement('Circuito pausado.');
+    } else {
+      setPaused(false);
+      setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000);
+      lastBeepRef.current = null;
+      setSrAnnouncement('Circuito retomado.');
+    }
+  };
+
+  const skipRest = () => {
+    soundManager.triggerHaptic([25]);
+    if (phase !== 'rest') return;
+    handledDeadlineRef.current = deadline;
+    const tr = circuitAfterRest({ round, exerciseIndex: exIndex, phase: 'rest' }, circuit, total);
+    if (tr.done) finish(records);
+    else {
+      soundManager.playStartBeep();
+      applyStep(tr.step);
+    }
+  };
+
+  const completedBlocks = records.reduce((sum, record) => sum + record.sets.filter(set => set.completed).length, 0);
+  const totalBlocks = total * circuit.rounds;
+  const isWork = phase === 'work';
+  const phaseSeconds = isWork ? circuit.workSeconds : circuit.restSeconds;
+  const progressPercent = totalBlocks > 0 ? Math.min(100, Math.round((completedBlocks / totalBlocks) * 100)) : 0;
+  const ringCircumference = 2 * Math.PI * 64;
+  const ringOffset = ringCircumference - (Math.min(secondsLeft, phaseSeconds) / (phaseSeconds || 1)) * ringCircumference;
+
+  return (
+    <div className="light-scope player-surface fixed inset-0 z-50 flex flex-col bg-[#060913] text-slate-100 w-full h-[100dvh] max-h-[100dvh] overflow-hidden select-none box-border" data-circuit-phase={phase}>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{srAnnouncement}</div>
+
+      <header className="px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-emerald-300 flex items-center gap-1.5">
+            <Repeat className="w-3.5 h-3.5" aria-hidden="true" /> Circuito
+          </p>
+          <h1 className="text-[15px] font-bold truncate">{routine.title}</h1>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span data-circuit-round className="text-[12px] font-bold rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
+            Volta {round + 1} de {circuit.rounds}
+          </span>
+          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 min-w-11 flex items-center justify-center rounded-[10px] border border-white/15 text-slate-200">
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col items-center gap-3">
+        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-label="Progresso do circuito">
+          <div className="h-full bg-emerald-400 transition-all" style={{ width: `${progressPercent}%` }} />
+        </div>
+
+        <div
+          data-circuit-banner
+          role="status"
+          className={`w-full max-w-[440px] rounded-[14px] px-3 py-2 text-center border transition-colors ${isWork ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200' : 'bg-sky-500/15 border-sky-400/50 text-sky-200'} ${flash ? 'ring-2 ring-white/70' : ''}`}
+        >
+          <p className="text-[18px] leading-tight font-extrabold tracking-[0.08em] uppercase">{isWork ? 'Esforço' : 'Descanso'}</p>
+          <p className="text-[12px] mt-0.5" data-circuit-flash>{flash ?? (isWork ? `${phaseSeconds} s neste exercício` : 'Solte o corpo e respire')}</p>
+        </div>
+
+        <div className="relative w-[148px] h-[148px] shrink-0" role="timer" aria-label={`${secondsLeft} segundos de ${isWork ? 'esforço' : 'descanso'}`}>
+          <svg viewBox="0 0 148 148" className="w-full h-full -rotate-90" aria-hidden="true">
+            <circle cx="74" cy="74" r="64" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="10" />
+            <circle cx="74" cy="74" r="64" fill="none" stroke={isWork ? '#34d399' : '#38bdf8'} strokeWidth="10" strokeLinecap="round" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span data-circuit-seconds className="cf-mono text-[46px] leading-none font-bold">{secondsLeft}</span>
+            <span className="text-[11px] uppercase tracking-[0.08em] text-slate-400 mt-1">segundos</span>
+          </div>
+        </div>
+
+        <div className="text-center w-full max-w-[440px]">
+          <p className="text-[11px] uppercase tracking-[0.08em] text-slate-400 font-bold">Exercício {exIndex + 1} de {total}</p>
+          <h2 data-circuit-exercise className="text-[22px] leading-tight font-bold mt-0.5 break-words">
+            {currentPersonal ? currentName : (isWork ? currentName : 'Descanso')}
+          </h2>
+          {currentPersonal?.perSide && isWork && <p className="text-[12px] text-emerald-300 mt-0.5">cada lado</p>}
+        </div>
+
+        {currentItem && (
+          <div className="w-full max-w-[320px] shrink-0">
+            <PersonalExercisePhotoBlock exercise={currentPersonal ?? { id: currentItem.exerciseId, name: currentName, description: '' }} photo={personalExercisePhoto(currentPersonal ?? { id: currentItem.exerciseId, name: currentName, description: '' })} variant="large" />
+          </div>
+        )}
+
+        {next && (
+          <p className="text-[13px] text-slate-300 text-center">
+            {next.phase === 'rest'
+              ? `A seguir: descanso de ${circuit.restSeconds} s`
+              : `A seguir: ${nextName}${nextIsSameExercise ? '' : next.round !== round ? ` · volta ${next.round + 1}` : ''}`}
+          </p>
+        )}
+
+        <div className="flex items-center gap-2 text-[12px] text-slate-400">
+          <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{circuit.workSeconds} s de esforço · {circuit.restSeconds} s de descanso · {circuit.rounds} volta(s)</span>
+        </div>
+      </main>
+
+      <footer className="px-4 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] pt-2 border-t border-white/[0.08] flex gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={togglePause}
+          aria-label={paused ? 'Retomar circuito' : 'Pausar circuito'}
+          className="flex-1 min-h-[52px] rounded-[13px] bg-emerald-500 text-slate-950 font-bold text-[14px] flex items-center justify-center gap-2"
+        >
+          {paused ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
+          {paused ? 'Retomar' : 'Pausar'}
+        </button>
+        {phase === 'rest' && (
+          <button
+            type="button"
+            onClick={skipRest}
+            aria-label="Pular descanso"
+            className="flex-1 min-h-[52px] rounded-[13px] border border-white/20 text-slate-100 font-bold text-[14px] flex items-center justify-center gap-2"
+          >
+            <SkipForward className="w-4 h-4" aria-hidden="true" /> Pular descanso
+          </button>
+        )}
+      </footer>
+
+      {paused && !showExit && (
+        <div className="pointer-events-none absolute inset-0 bg-black/60 flex items-center justify-center p-4" role="status">
+          <div className="rounded-[16px] border border-white/15 bg-[#0b1120] px-5 py-4 text-center">
+            <p className="text-[18px] font-bold">Circuito pausado</p>
+            <p className="text-[13px] text-slate-300 mt-1">O cronômetro está parado.</p>
+          </div>
+        </div>
+      )}
+
+      {showExit && (
+        <div className="absolute inset-0 z-10 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Sair do circuito">
+          <div className="w-full max-w-[360px] rounded-[16px] border border-white/15 bg-[#0b1120] p-4">
+            <h2 className="text-[17px] font-bold">Sair do circuito?</h2>
+            <p className="text-[13px] text-slate-300 mt-1">O progresso desta sessão não será salvo no histórico.</p>
+            <div className="flex gap-2 mt-3">
+              <button type="button" onClick={() => { setShowExit(false); if (paused && deadline === null) { setPaused(false); setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000); } }} className="flex-1 min-h-11 rounded-[12px] bg-emerald-500 text-slate-950 font-bold text-[13px]">Continuar</button>
+              <button type="button" onClick={() => { finishedRef.current = true; clearActiveWorkoutBackup(); onExitWorkout(); }} aria-label="Sair e descartar" className="flex-1 min-h-11 rounded-[12px] border border-red-400/60 text-red-200 font-bold text-[13px]">Sair</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

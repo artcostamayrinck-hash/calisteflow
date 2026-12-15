@@ -1,4 +1,4 @@
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -528,6 +528,9 @@ async function main() {
     check(weekUi.targets === 0 && weekUi.overflow && !weekUi.emoji, '17 Semana 44 px, sem overflow e sem emoji', JSON.stringify(weekUi));
     const errors = await evalJs(ws, `window.__f7Errors || []`);
     check(errors.length === 0, '18 zero erro de console', JSON.stringify(errors.slice(0, 3)));
+    // I6: modo circuito em fluxo proprio (editor, player, voltas, pausa, histórico).
+    const i6 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f7-i6.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(i6.status === 0, 'I6 modo circuito completa o fluxo no build', `exit=${i6.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}

@@ -75,8 +75,13 @@ export const RoutineListView = ({
               <article key={routine.id} className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
                 <h2 className="text-[15px] font-bold text-[var(--cf-text)] break-words">{routine.title}</h2>
                 <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">
-                  {routineMinutes(routine)} min · {routine.exercises.length} exercícios · {routineTotalSets(routine)} séries
+                  {routineMinutes(routine)} min · {routine.exercises.length} exercícios · {routine.circuit ? 'circuito' : `${routineTotalSets(routine)} séries`}
                 </p>
+                {routine.circuit && (
+                  <p className="text-[12px] font-semibold text-[var(--cf-accent)] mt-0.5">
+                    Modo circuito · {routine.circuit.rounds} volta(s) · {routine.circuit.workSeconds} s esforço / {routine.circuit.restSeconds} s descanso
+                  </p>
+                )}
                 <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">
                   {days.length > 0 ? days.map(day => WEEKDAYS[day]).join(', ') : 'Sem dia atribuído'}
                 </p>

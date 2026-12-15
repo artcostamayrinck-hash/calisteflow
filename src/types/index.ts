@@ -131,6 +131,13 @@ export interface Exercise {
     | string;
 }
 
+/** Fase 7 I6: configuração do modo circuito (30 s esforço / 30 s descanso por padrão). */
+export interface CircuitConfig {
+  workSeconds: number;
+  restSeconds: number;
+  rounds: number;
+}
+
 export interface RoutineExercise {
   exerciseId: string;
   sets: number;
@@ -166,6 +173,8 @@ export interface Routine {
   difficulty: ExerciseDifficulty;
   estimatedMinutes: number;
   exercises: RoutineExercise[];
+  /** Fase 7 I6: modo circuito opcional (esforço e descanso cronometrados, por voltas). */
+  circuit?: CircuitConfig;
   targetAudience?: RoutineTargetAudience;
   safetyNotes?: string;
   isCustom?: boolean;
@@ -427,6 +436,17 @@ export interface ActiveWorkoutBackup {
   isometricSecondsLeft?: number;
   isWorkoutPaused?: boolean;
   currentWeightKg?: number;
+  /** Fase 7 I6: estado salvo do modo circuito para retomar de onde parou. */
+  circuit?: {
+    round: number;
+    exerciseIndex: number;
+    phase: 'work' | 'rest';
+    secondsLeft: number;
+    paused: boolean;
+    elapsedSeconds: number;
+    records: WorkoutExerciseRecord[];
+    sessionStartTime: string;
+  };
 }
 
 export interface UserJourneyProgress {

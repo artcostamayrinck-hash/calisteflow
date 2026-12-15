@@ -80,7 +80,7 @@ export const RoutineDetailModal = ({
               </div>
               <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-2xl border border-white/5">
                 <Shield className="w-4 h-4 text-amber-400" />
-                <span className="font-semibold">{totalSets} séries totais</span>
+                <span className="font-semibold">{routine.circuit ? `Modo circuito · ${routine.circuit.rounds} volta(s) · ${routine.circuit.workSeconds} s / ${routine.circuit.restSeconds} s` : `${totalSets} séries totais`}</span>
               </div>
             </div>
           </div>
@@ -130,7 +130,7 @@ export const RoutineDetailModal = ({
                         </div>
                         <div className="text-xs text-emerald-400 mt-0.5 flex items-center gap-2 font-mono">
                           <span>
-                            {re.sets} séries × {re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}
+                            {routine.circuit ? `${re.targetHoldSeconds ?? routine.circuit.workSeconds} s por volta` : `${re.sets} séries × ${re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}`}
                           </span>
                           <span className="text-slate-600">•</span>
                           <span className="text-slate-400">{re.restSeconds}s descanso</span>
