@@ -2,6 +2,7 @@
 
 import type { Routine, RoutineExercise, WeeklyDayPlan, WeeklyPlan, WorkoutSession } from '../types';
 import { getPersonalExercise, PERSONAL_MUSCLE_LABELS, type PersonalMuscleGroup } from '../data/personalExercises';
+import { circuitEstimatedSeconds, isValidCircuit } from './circuit';
 
 export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -134,6 +135,9 @@ export function routineTotalSets(routine: Routine): number {
 }
 
 export function routineMinutes(routine: Routine): number {
+  if (routine.circuit && isValidCircuit(routine.circuit)) {
+    return Math.max(1, Math.round(circuitEstimatedSeconds(routine.exercises.length, routine.circuit) / 60));
+  }
   const seconds = routine.exercises.reduce((sum, exercise) => {
     const work = exercise.targetHoldSeconds ?? (exercise.targetReps ?? 10) * 4;
     return sum + exercise.sets * (work + (exercise.restSeconds || 60));

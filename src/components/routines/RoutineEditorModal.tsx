@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import type { Routine, RoutineExercise } from '../../types';
 import { getVisiblePersonalExercises, hasRealPersonalExercises, PERSONAL_MUSCLE_LABELS } from '../../data/personalExercises';
 import { validatePersonalRoutine } from '../../utils/personalPlan';
+import { CIRCUIT_DEFAULTS, normalizeCircuitExercises, validateCircuit } from '../../utils/circuit';
+import type { CircuitConfig } from '../../types';
 import { soundManager } from '../../utils/audio';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search, Repeat } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface RoutineEditorModalProps {
@@ -24,6 +26,8 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
   const [group, setGroup] = useState('todos');
   const [errors, setErrors] = useState<string[]>([]);
   const [restErrors, setRestErrors] = useState<Record<number, string>>({});
+  const [circuitEnabled, setCircuitEnabled] = useState(false);
+  const [circuit, setCircuit] = useState<CircuitConfig>(CIRCUIT_DEFAULTS);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -31,6 +35,8 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
     setTitle(routineToEdit?.title || '');
     setDescription(routineToEdit?.description || '');
     setExercises(routineToEdit?.exercises || []);
+    setCircuitEnabled(Boolean(routineToEdit?.circuit));
+    setCircuit(routineToEdit?.circuit ?? CIRCUIT_DEFAULTS);
     setErrors([]);
     setSaved(false);
     setShowAdd(false);
@@ -73,10 +79,12 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     const validation = validatePersonalRoutine(title, exercises);
-    if (!validation.valid) {
-      setErrors(validation.errors);
+    const circuitErrors = circuitEnabled ? validateCircuit(circuit) : [];
+    if (!validation.valid || circuitErrors.length > 0) {
+      setErrors([...validation.errors, ...circuitErrors]);
       return;
     }
+    const finalExercises = circuitEnabled ? normalizeCircuitExercises(exercises, circuit.workSeconds) : exercises;
     const savedRoutine: Routine = {
       id: routineToEdit?.id || `custom-${Date.now()}`,
       title: title.trim(),
@@ -84,7 +92,8 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
       category: routineToEdit?.category || 'Full Body',
       difficulty: routineToEdit?.difficulty || 'Intermediário',
       estimatedMinutes: 30,
-      exercises,
+      exercises: finalExercises,
+      ...(circuitEnabled ? { circuit: { ...circuit } } : {}),
       isCustom: true,
       createdAt: routineToEdit?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -115,7 +124,7 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
           </button>
         </div>
 
-        <form onSubmit={save} className="flex-1 min-h-0 flex flex-col">
+        <form onSubmit={save} noValidate className="flex-1 min-h-0 flex flex-col">
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <div>
               <label htmlFor="routine-name" className="block text-[12px] font-bold uppercase tracking-wide text-[var(--cf-muted)] mb-1">Nome da rotina</label>
@@ -136,6 +145,38 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                 rows={2}
                 className="w-full rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-[14px] text-[var(--cf-text)]"
               />
+            </div>
+
+            <div data-block="circuito" className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+              <label className="flex items-center justify-between gap-2 min-h-11 text-[13px] font-semibold text-[var(--cf-text)]">
+                <span className="flex items-center gap-1.5"><Repeat className="w-4 h-4 text-[var(--cf-accent)]" aria-hidden="true" /> Modo circuito</span>
+                <input
+                  type="checkbox"
+                  checked={circuitEnabled}
+                  onChange={event => { setCircuitEnabled(event.target.checked); setCircuit(circuitEnabled ? circuit : (routineToEdit?.circuit ?? CIRCUIT_DEFAULTS)); }}
+                  aria-label="Ativar modo circuito"
+                  className="w-11 h-11 accent-[var(--cf-accent)]"
+                />
+              </label>
+              {circuitEnabled && (
+                <>
+                  <div className="grid grid-cols-3 gap-2 mt-1">
+                    <label className="text-[12px] text-[var(--cf-muted)]">
+                      Esforço (s)
+                      <input type="number" min={5} max={300} step={5} value={circuit.workSeconds} aria-label="Esforço do circuito em segundos" onChange={event => setCircuit(current => ({ ...current, workSeconds: parseInt(event.target.value) || 0 }))} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                    </label>
+                    <label className="text-[12px] text-[var(--cf-muted)]">
+                      Descanso (s)
+                      <input type="number" min={0} max={300} step={5} value={circuit.restSeconds} aria-label="Descanso do circuito em segundos" onChange={event => setCircuit(current => ({ ...current, restSeconds: parseInt(event.target.value) || 0 }))} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                    </label>
+                    <label className="text-[12px] text-[var(--cf-muted)]">
+                      Voltas
+                      <input type="number" min={1} max={20} value={circuit.rounds} aria-label="Voltas do circuito" onChange={event => setCircuit(current => ({ ...current, rounds: parseInt(event.target.value) || 0 }))} className="mt-1 block w-full min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[14px] text-[var(--cf-text)]" />
+                    </label>
+                  </div>
+                  <p className="text-[12px] text-[var(--cf-muted)] mt-2">Cada exercício vira um bloco cronometrado em segundos; a rotina inteira repete o número de voltas.</p>
+                </>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2">
