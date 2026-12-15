@@ -41,7 +41,7 @@ const ScaleButtons: React.FC<{
           aria-pressed={value === n}
           aria-label={`${label} ${n} de 5, ${scaleLabel(n, low, high)}`}
           onClick={() => onChange(n)}
-          className={`min-h-11 rounded-[10px] border text-[14px] font-bold cf-mono ${value === n
+          className={`min-h-11 rounded-[10px] border text-[0.875rem] font-bold cf-mono ${value === n
             ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
             : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
         >
@@ -49,7 +49,7 @@ const ScaleButtons: React.FC<{
         </button>
       ))}
     </div>
-    <div className="flex justify-between text-[11px] text-[var(--cf-muted)] mt-1 px-0.5" aria-hidden="true">
+    <div className="flex justify-between text-[0.75rem] text-[var(--cf-muted)] mt-1 px-0.5" aria-hidden="true">
       <span>1 = {low}</span>
       <span>5 = {high}</span>
     </div>
@@ -128,9 +128,9 @@ const WellnessSheet: React.FC<{
       onClose={onClose}
       footer={(
         <div className="space-y-2">
-          {status === 'saved' && <p className="text-[12px] text-[var(--cf-accent)]" aria-live="polite">Registro de hoje salvo</p>}
+          {status === 'saved' && <p className="text-[0.75rem] text-[var(--cf-accent)]" aria-live="polite">Registro de hoje salvo</p>}
           {status === 'error' && error && (
-            <p className="text-[12px] text-[var(--cf-text)]" role="alert">
+            <p className="text-[0.75rem] text-[var(--cf-text)]" role="alert">
               <b aria-hidden="true">! </b>{error}
             </p>
           )}
@@ -148,7 +148,7 @@ const WellnessSheet: React.FC<{
               className="w-11 h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-surface)] flex items-center justify-center">
               <Minus className="w-4 h-4" />
             </button>
-            <div className="flex-1 min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] flex items-center justify-center cf-mono text-[16px] font-bold" aria-live="polite">
+            <div className="flex-1 min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] flex items-center justify-center cf-mono text-[1rem] font-bold" aria-live="polite">
               {sleepHours === null ? 'não informado' : `${sleepHours.toFixed(1).replace('.', ',')} h`}
             </div>
             <button type="button" onClick={() => changeSleep(0.5)} aria-label="Aumentar sono em meia hora"
@@ -171,7 +171,7 @@ const WellnessSheet: React.FC<{
                 type="button"
                 aria-pressed={painAreas.includes(area.id)}
                 onClick={() => togglePain(area.id)}
-                className={`min-h-11 px-3 rounded-[10px] border text-[13px] font-semibold ${painAreas.includes(area.id)
+                className={`min-h-11 px-3 rounded-[10px] border text-[0.8125rem] font-semibold ${painAreas.includes(area.id)
                   ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
                   : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
               >
@@ -182,7 +182,7 @@ const WellnessSheet: React.FC<{
               type="button"
               aria-pressed={painAreas.length === 0}
               onClick={() => setPainAreas([])}
-              className={`min-h-11 px-3 rounded-[10px] border text-[13px] font-semibold ${painAreas.length === 0
+              className={`min-h-11 px-3 rounded-[10px] border text-[0.8125rem] font-semibold ${painAreas.length === 0
                 ? 'border-[var(--cf-accent)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
                 : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
             >
@@ -197,7 +197,7 @@ const WellnessSheet: React.FC<{
             value={note}
             maxLength={140}
             onChange={event => setNote(event.target.value)}
-            className="w-full min-h-11 rounded-[11px] bg-[var(--cf-surface)] border border-[var(--cf-border)] px-3 text-[14px] text-[var(--cf-text)]"
+            className="w-full min-h-11 rounded-[11px] bg-[var(--cf-surface)] border border-[var(--cf-border)] px-3 text-[0.875rem] text-[var(--cf-text)]"
             placeholder="Uma linha, se quiser"
           />
         </Field>
@@ -228,14 +228,14 @@ export const RecoveryBlock: React.FC<{
     <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-f5="recovery">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Recuperação</h2>
-          <p className="text-[12px] text-[var(--cf-muted)] mt-0.5">Sensação relatada por você. Não é avaliação médica.</p>
+          <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Recuperação</h2>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">Sensação relatada por você. Não é avaliação médica.</p>
         </div>
         <button
           type="button"
           data-action="wellness"
           onClick={() => setOpen(true)}
-          className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)] shrink-0"
+          className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)] shrink-0"
         >
           {todayLog ? 'Editar' : 'Registrar'}
         </button>
@@ -250,20 +250,20 @@ export const RecoveryBlock: React.FC<{
               style={day.log ? { background: 'var(--cf-bg)' } : { background: 'repeating-linear-gradient(45deg, var(--cf-track), var(--cf-track) 4px, var(--cf-surface-2) 4px, var(--cf-surface-2) 8px)' }}
               title={day.log ? `${day.key}: registro presente` : `${day.key}: sem registro`}
             >
-              <span className="text-[11px] text-[var(--cf-muted)]">{day.letter}</span>
+              <span className="text-[0.75rem] text-[var(--cf-muted)]">{day.letter}</span>
               {day.log ? (
-                <span className="text-[12px] leading-tight font-semibold text-[var(--cf-text)]">
+                <span className="text-[0.75rem] leading-tight font-semibold text-[var(--cf-text)]">
                   {day.log.sleepHours !== undefined ? `${String(day.log.sleepHours).replace('.', ',')}h` : day.log.fatigue !== undefined ? `F${day.log.fatigue}` : '•'}
                 </span>
               ) : (
-                <span className="text-[11px] text-[var(--cf-muted)]" aria-label="sem registro">—</span>
+                <span className="text-[0.75rem] text-[var(--cf-muted)]" aria-label="sem registro">—</span>
               )}
             </div>
           ))}
         </div>
       )}
 
-      <p className="text-[12px] text-[var(--cf-muted)] mt-2">
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2">
         {logs.length === 0 ? 'Sem registros ainda. Um registro por dia, leva 30 s.' : todayLog ? 'Registro de hoje salvo.' : 'Sem registro hoje.'}
       </p>
 

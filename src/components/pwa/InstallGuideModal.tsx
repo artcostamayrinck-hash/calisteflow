@@ -41,10 +41,10 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
               <Download className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <h2 id="install-guide-title" className="text-sm sm:text-base font-black text-slate-100">
+              <h2 id="install-guide-title" className="text-sm sm:text-base font-bold text-slate-100">
                 Instalar o CalisteFlow no Celular
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[0.75rem] text-slate-400">
                 Aplicativo PWA: funciona sem internet e sem App Store
               </p>
             </div>
@@ -68,7 +68,7 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
             }}
             className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
               platform === 'ios'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-md glow-emerald'
+                ? 'bg-emerald-500 text-slate-950 font-bold shadow-md glow-emerald'
                 : 'glass-card border border-white/5 text-slate-400 hover:text-white'
             }`}
           >
@@ -84,7 +84,7 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
             }}
             className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
               platform === 'android'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-md glow-emerald'
+                ? 'bg-emerald-500 text-slate-950 font-bold shadow-md glow-emerald'
                 : 'glass-card border border-white/5 text-slate-400 hover:text-white'
             }`}
           >
@@ -101,14 +101,14 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
               <WifiOff className="w-4 h-4 text-emerald-400 shrink-0" />
               <div className="text-left">
                 <p className="text-xs font-bold text-slate-200">100% Offline</p>
-                <p className="text-[10px] text-slate-400">Treine sem dados móveis</p>
+                <p className="text-[0.75rem] text-slate-400">Treine sem dados móveis</p>
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-2.5">
               <Zap className="w-4 h-4 text-amber-400 shrink-0" />
               <div className="text-left">
                 <p className="text-xs font-bold text-slate-200">Acesso Rápido</p>
-                <p className="text-[10px] text-slate-400">Ícone na tela de início</p>
+                <p className="text-[0.75rem] text-slate-400">Ícone na tela de início</p>
               </div>
             </div>
           </div>
@@ -135,7 +135,7 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
                 </div>
                 <div className="text-xs text-slate-300 leading-relaxed">
                   Toque no botão <strong>Compartilhar</strong>{' '}
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 text-slate-200 text-[10px] font-mono">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 text-slate-200 text-[0.75rem] font-mono">
                     <Share className="w-3 h-3 inline mr-1" /> Compartilhar
                   </span>{' '}
                   na barra inferior do Safari.
@@ -215,7 +215,7 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({ onClose })
           <button
             type="button"
             onClick={onClose}
-            className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 hover:brightness-110 active:scale-98 transition glow-emerald"
+            className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 hover:brightness-110 active:scale-98 transition glow-emerald"
           >
             Entendido, obrigado!
           </button>

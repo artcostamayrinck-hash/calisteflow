@@ -114,10 +114,10 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
       >
         <div className="p-4 sm:p-5 border-b border-[var(--cf-border)] flex items-center justify-between gap-3 bg-[var(--cf-surface)] shrink-0">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-[var(--cf-accent)] flex items-center gap-1.5">
+            <span className="text-[0.75rem] font-bold uppercase tracking-wider text-[var(--cf-accent)] flex items-center gap-1.5">
               <Activity className="w-3.5 h-3.5" /> Mobilidade, Preparação Articular & Postura
             </span>
-            <h2 id="mobility-modal-title" className="text-base sm:text-lg font-black text-[var(--cf-text)] mt-0.5">
+            <h2 id="mobility-modal-title" className="text-base sm:text-lg font-bold text-[var(--cf-text)] mt-0.5">
               {activeRoutine ? activeRoutine.title : 'Cuidado Articular & Amplitude (3–5 min)'}
             </h2>
           </div>
@@ -152,9 +152,9 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
             {/* Passo ilustrado apenas com o texto do roteiro pessoal. */}
 
             <div className="p-4 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] space-y-2 text-center">
-              <h3 className="text-base font-black text-[var(--cf-text)]">{activeStep.title}</h3>
+              <h3 className="text-base font-bold text-[var(--cf-text)]">{activeStep.title}</h3>
               <p className="text-xs text-[var(--cf-muted)] leading-relaxed">{activeStep.cue}</p>
-              <div className="text-4xl font-mono font-black text-[var(--cf-accent)] pt-2">
+              <div className="text-4xl font-mono font-bold text-[var(--cf-accent)] pt-2">
                 {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
                 {String(secondsLeft % 60).padStart(2, '0')}
               </div>
@@ -175,7 +175,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
               <button
                 type="button"
                 onClick={() => setRunning(v => !v)}
-                className="px-6 py-2.5 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black text-xs flex items-center gap-1.5 min-h-[44px]"
+                className="px-6 py-2.5 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center gap-1.5 min-h-[44px]"
               >
                 {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                 {running ? 'Pausar' : 'Continuar'}
@@ -210,7 +210,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   aria-pressed={tab === item.id}
                   className={`px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition min-h-11 inline-flex items-center ${
                     tab === item.id
-                      ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black shadow'
+                      ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold shadow'
                       : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] bg-[var(--cf-surface-2)]'
                   }`}
                 >
@@ -225,8 +225,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   type="button"
                   onClick={() => setRegionFilter('todas')}
                   aria-pressed={regionFilter === 'todas'}
-                  className={`px-3 rounded-xl text-[12px] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                    regionFilter === 'todas' ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                  className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
+                    regionFilter === 'todas' ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
                   }`}
                 >
                   Todas as Regiões
@@ -235,8 +235,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   type="button"
                   onClick={() => setRegionFilter('favoritos')}
                   aria-pressed={regionFilter === 'favoritos'}
-                  className={`px-3 rounded-xl text-[12px] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                    regionFilter === 'favoritos' ? 'bg-amber-400 text-slate-950 font-black' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                  className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
+                    regionFilter === 'favoritos' ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
                   }`}
                 >
                   ★ Favoritas ({favoriteIds.length})
@@ -247,8 +247,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                     type="button"
                     onClick={() => setRegionFilter(r)}
                     aria-pressed={regionFilter === r}
-                    className={`px-3 rounded-xl text-[12px] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                      regionFilter === r ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                    className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
+                      regionFilter === r ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
                     }`}
                   >
                     {MOBILITY_REGION_LABELS[r]}
@@ -270,7 +270,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                     {POSTURE_BIOMECHANICS_GUIDE.map(item => (
                       <div key={item.id} className="glass-card rounded-2xl p-4 border border-[var(--cf-border)] space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-black text-[var(--cf-accent)] flex items-center gap-1.5">
+                          <h3 className="text-sm font-bold text-[var(--cf-accent)] flex items-center gap-1.5">
                             <Compass className="w-4 h-4" /> {item.region}
                           </h3>
                           {onInspectExercise && (
@@ -280,7 +280,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                                 onClose();
                                 onInspectExercise(item.recommendedExerciseId);
                               }}
-                              className="text-[12px] font-bold text-[var(--cf-accent)] hover:underline min-h-11 px-1"
+                              className="text-[0.75rem] font-bold text-[var(--cf-accent)] hover:underline min-h-11 px-1"
                             >
                               Ver prática
                             </button>
@@ -294,7 +294,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                           <strong>Evitar: </strong>
                           {item.commonCompensation}
                         </p>
-                        <p className="text-[12px] text-[var(--cf-muted)] leading-relaxed pt-1 border-t border-[var(--cf-border)]">
+                        <p className="text-[0.75rem] text-[var(--cf-muted)] leading-relaxed pt-1 border-t border-[var(--cf-border)]">
                           <strong className="text-[var(--cf-text)]">Dica prática: </strong>
                           {item.practicalCue}
                         </p>
@@ -310,11 +310,11 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                       <div key={routine.id} className="glass-card rounded-2xl p-4 border border-[var(--cf-border)] flex flex-col justify-between space-y-3">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
+                            <span className="px-2 py-0.5 rounded-md text-[0.75rem] font-bold uppercase bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
                               {routine.regionLabel}
                             </span>
                             <div className="flex items-center gap-1">
-                              <span className="text-[12px] font-mono text-[var(--cf-muted)] flex items-center gap-1">
+                              <span className="text-[0.75rem] font-mono text-[var(--cf-muted)] flex items-center gap-1">
                                 <Clock className="w-3 h-3 text-[var(--cf-accent)]" /> {routine.durationMinutes} min
                               </span>
                               <button
@@ -328,16 +328,16 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                               </button>
                             </div>
                           </div>
-                          <h3 className="text-sm font-black text-[var(--cf-text)]">{routine.title}</h3>
+                          <h3 className="text-sm font-bold text-[var(--cf-text)]">{routine.title}</h3>
                           <p className="text-xs text-[var(--cf-muted)] leading-relaxed">{routine.subtitle}</p>
                           {routine.recommendedBefore && (
-                            <p className="text-[12px] text-[var(--cf-accent)] font-semibold">{routine.recommendedBefore}</p>
+                            <p className="text-[0.75rem] text-[var(--cf-accent)] font-semibold">{routine.recommendedBefore}</p>
                           )}
                         </div>
                         <button
                           type="button"
                           onClick={() => startRoutine(routine)}
-                          className="w-full py-2.5 px-3 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
+                          className="w-full py-2.5 px-3 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" /> Iniciar ({routine.steps.length} etapas)
                         </button>

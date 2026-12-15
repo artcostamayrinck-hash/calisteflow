@@ -533,7 +533,8 @@ export interface TrainingDiaryEntry {
   date: string; // ISO YYYY-MM-DD ou ISO timestamp
   workoutSessionId?: string;
   workoutTitle?: string;
-  feeling: DiaryFeeling;
+  /** Opcional: so existe quando o usuario escolheu uma sensacao. */
+  feeling?: DiaryFeeling;
   observations: string;
   difficulties?: string;
   improvements?: string;

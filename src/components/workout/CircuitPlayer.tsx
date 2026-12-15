@@ -236,13 +236,13 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
 
       <header className="px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-emerald-300 flex items-center gap-1.5">
+          <p className="text-[0.75rem] uppercase tracking-[0.08em] font-bold text-emerald-300 flex items-center gap-1.5">
             <Repeat className="w-3.5 h-3.5" aria-hidden="true" /> Circuito
           </p>
-          <h1 className="text-[15px] font-bold truncate">{routine.title}</h1>
+          <h1 className="text-[0.9375rem] font-bold truncate">{routine.title}</h1>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span data-circuit-round className="text-[12px] font-bold rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
+          <span data-circuit-round className="text-[0.75rem] font-bold rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
             Volta {round + 1} de {circuit.rounds}
           </span>
           <button
@@ -259,7 +259,7 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
           >
             {soundOn ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
           </button>
-          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 px-2.5 flex items-center justify-center gap-1.5 rounded-[10px] border border-white/15 text-slate-200 text-[12px] font-bold">
+          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 px-2.5 flex items-center justify-center gap-1.5 rounded-[10px] border border-white/15 text-slate-200 text-[0.75rem] font-bold">
             <LogOut className="w-4 h-4" aria-hidden="true" /> Sair
           </button>
         </div>
@@ -275,8 +275,8 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
           role="status"
           className={`w-full max-w-[440px] rounded-[14px] px-3 py-2 text-center border transition-colors ${isWork ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200' : 'bg-sky-500/15 border-sky-400/50 text-sky-200'} ${flash ? 'ring-2 ring-white/70' : ''}`}
         >
-          <p className="text-[18px] leading-tight font-extrabold tracking-[0.08em] uppercase">{isWork ? 'Esforço' : 'Descanso'}</p>
-          <p className="text-[12px] mt-0.5" data-circuit-flash>{flash ?? (isWork ? `${phaseSeconds} s neste exercício` : 'Solte o corpo e respire')}</p>
+          <p className="text-[1.125rem] leading-tight font-bold tracking-[0.08em] uppercase">{isWork ? 'Esforço' : 'Descanso'}</p>
+          <p className="text-[0.75rem] mt-0.5" data-circuit-flash>{flash ?? (isWork ? `${phaseSeconds} s neste exercício` : 'Solte o corpo e respire')}</p>
         </div>
 
         <div className="relative w-[148px] h-[148px] shrink-0" role="timer" aria-label={`${secondsLeft} segundos de ${isWork ? 'esforço' : 'descanso'}`}>
@@ -285,19 +285,19 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
             <circle cx="74" cy="74" r="64" fill="none" stroke={isWork ? '#34d399' : '#38bdf8'} strokeWidth="10" strokeLinecap="round" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span data-circuit-seconds className="cf-mono text-[46px] leading-none font-bold">{secondsLeft}</span>
-            <span className="text-[11px] uppercase tracking-[0.08em] text-slate-400 mt-1">segundos</span>
+            <span data-circuit-seconds className="cf-mono text-[2.875rem] leading-none font-bold">{secondsLeft}</span>
+            <span className="text-[0.75rem] uppercase tracking-[0.08em] text-slate-400 mt-1">segundos</span>
           </div>
         </div>
 
         <div className="text-center w-full max-w-[440px]">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-slate-400 font-bold">
+          <p className="text-[0.75rem] uppercase tracking-[0.08em] text-slate-400 font-bold">
             {showNext ? `A seguir · Exercício ${displayIndex + 1} de ${total}` : `Exercício ${displayIndex + 1} de ${total}`}
           </p>
-          <h2 data-circuit-exercise className="text-[22px] leading-tight font-bold mt-0.5 break-words">
+          <h2 data-circuit-exercise className="text-[1.375rem] leading-tight font-bold mt-0.5 break-words">
             {displayName}
           </h2>
-          {displayPersonal?.perSide && <p className="text-[12px] text-emerald-300 mt-0.5">cada lado</p>}
+          {displayPersonal?.perSide && <p className="text-[0.75rem] text-emerald-300 mt-0.5">cada lado</p>}
         </div>
 
         {displayItem && (
@@ -307,19 +307,19 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
         )}
 
         {showNext && next ? (
-          <p className="text-[13px] text-slate-300 text-center">
+          <p className="text-[0.8125rem] text-slate-300 text-center">
             Depois do descanso: {displayName}
             {next.round !== round ? ` · volta ${next.round + 1}` : ''}
           </p>
         ) : next ? (
-          <p className="text-[13px] text-slate-300 text-center">
+          <p className="text-[0.8125rem] text-slate-300 text-center">
             {next.phase === 'rest'
               ? `A seguir: descanso de ${circuit.restSeconds} s`
               : `A seguir: ${nextName}${nextIsSameExercise ? '' : next.round !== round ? ` · volta ${next.round + 1}` : ''}`}
           </p>
         ) : null}
 
-        <div className="flex items-center gap-2 text-[12px] text-slate-400">
+        <div className="flex items-center gap-2 text-[0.75rem] text-slate-400">
           <Timer className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{circuit.workSeconds} s de esforço · {circuit.restSeconds} s de descanso · {circuit.rounds} volta(s)</span>
         </div>
@@ -330,7 +330,7 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
           type="button"
           onClick={togglePause}
           aria-label={paused ? 'Retomar circuito' : 'Pausar circuito'}
-          className="flex-1 min-h-[52px] rounded-[13px] bg-emerald-500 text-slate-950 font-bold text-[14px] flex items-center justify-center gap-2"
+          className="flex-1 min-h-[52px] rounded-[13px] bg-emerald-500 text-slate-950 font-bold text-[0.875rem] flex items-center justify-center gap-2"
         >
           {paused ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
           {paused ? 'Retomar' : 'Pausar'}
@@ -340,7 +340,7 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
             type="button"
             onClick={skipRest}
             aria-label="Pular descanso"
-            className="flex-1 min-h-[52px] rounded-[13px] border border-white/20 text-slate-100 font-bold text-[14px] flex items-center justify-center gap-2"
+            className="flex-1 min-h-[52px] rounded-[13px] border border-white/20 text-slate-100 font-bold text-[0.875rem] flex items-center justify-center gap-2"
           >
             <SkipForward className="w-4 h-4" aria-hidden="true" /> Pular descanso
           </button>
@@ -350,8 +350,8 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
       {paused && !showExit && (
         <div className="pointer-events-none absolute inset-0 bg-black/60 flex items-center justify-center p-4" role="status">
           <div className="rounded-[16px] border border-white/15 bg-[#0b1120] px-5 py-4 text-center">
-            <p className="text-[18px] font-bold">Circuito pausado</p>
-            <p className="text-[13px] text-slate-300 mt-1">O cronômetro está parado.</p>
+            <p className="text-[1.125rem] font-bold">Circuito pausado</p>
+            <p className="text-[0.8125rem] text-slate-300 mt-1">O cronômetro está parado.</p>
           </div>
         </div>
       )}
@@ -359,11 +359,11 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
       {showExit && (
         <div className="absolute inset-0 z-10 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Sair do circuito">
           <div className="w-full max-w-[360px] rounded-[16px] border border-white/15 bg-[#0b1120] p-4">
-            <h2 className="text-[17px] font-bold">Sair do circuito?</h2>
-            <p className="text-[13px] text-slate-300 mt-1">O progresso desta sessão não será salvo no histórico.</p>
+            <h2 className="text-[1.0625rem] font-bold">Sair do circuito?</h2>
+            <p className="text-[0.8125rem] text-slate-300 mt-1">O progresso desta sessão não será salvo no histórico.</p>
             <div className="flex gap-2 mt-3">
-              <button type="button" onClick={() => { setShowExit(false); if (paused && deadline === null) { setPaused(false); setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000); } }} className="flex-1 min-h-11 rounded-[12px] bg-emerald-500 text-slate-950 font-bold text-[13px]">Continuar</button>
-              <button type="button" onClick={() => { finishedRef.current = true; clearActiveWorkoutBackup(); onExitWorkout(); }} aria-label="Sair e descartar" className="flex-1 min-h-11 rounded-[12px] border border-red-400/60 text-red-200 font-bold text-[13px]">Sair</button>
+              <button type="button" onClick={() => { setShowExit(false); if (paused && deadline === null) { setPaused(false); setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000); } }} className="flex-1 min-h-11 rounded-[12px] bg-emerald-500 text-slate-950 font-bold text-[0.8125rem]">Continuar</button>
+              <button type="button" onClick={() => { finishedRef.current = true; clearActiveWorkoutBackup(); onExitWorkout(); }} aria-label="Sair e descartar" className="flex-1 min-h-11 rounded-[12px] border border-red-400/60 text-red-200 font-bold text-[0.8125rem]">Sair</button>
             </div>
           </div>
         </div>

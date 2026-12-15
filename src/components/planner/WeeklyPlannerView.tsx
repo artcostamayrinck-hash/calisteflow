@@ -71,17 +71,17 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
   return (
     <section data-view="planner" className="cf-body safe-dock-pb">
       <header className="mb-3">
-        <h1 className="cf-display text-[24px] leading-tight font-bold text-[var(--cf-text)]">Semana</h1>
-        <p className="text-[13px] text-[var(--cf-muted)] mt-0.5">Uma rotina por dia. Descanso é uma escolha explícita.</p>
+        <h1 className="cf-display text-[1.5rem] leading-tight font-bold text-[var(--cf-text)]">Semana</h1>
+        <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-0.5">Uma rotina por dia. Descanso é uma escolha explícita.</p>
       </header>
 
       <div className="flex gap-1.5 mb-3" role="group" aria-label="Rotinas ou semana">
-        <button type="button" onClick={onOpenRoutines} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Rotinas</button>
-        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[13px] font-semibold text-[var(--cf-accent)]">Semana</button>
+        <button type="button" onClick={onOpenRoutines} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Rotinas</button>
+        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Semana</button>
       </div>
 
       {routines.length === 0 && (
-        <p className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[13px] mb-3">
+        <p className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[0.8125rem] mb-3">
           Nenhuma rotina ainda. Crie uma em Minhas rotinas para atribuir aos dias.
         </p>
       )}
@@ -109,15 +109,15 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
               aria-label={`Rotina de ${WEEKDAY_NAMES[day.dayOfWeek]}: ${label}`}
               className="w-full min-h-[60px] rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left flex items-center gap-3"
             >
-              <span className="cf-mono text-[12px] text-[var(--cf-muted)] w-9 shrink-0">{day.shortName}</span>
+              <span className="cf-mono text-[0.75rem] text-[var(--cf-muted)] w-9 shrink-0">{day.shortName}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[14px] font-semibold text-[var(--cf-text)] break-words">{label}</span>
+                  <span className="text-[0.875rem] font-semibold text-[var(--cf-text)] break-words">{label}</span>
                   {isToday && (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">Hoje</span>
+                    <span className="px-2 py-0.5 rounded-full text-[0.75rem] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">Hoje</span>
                   )}
                 </span>
-                <span className="block text-[12px] text-[var(--cf-muted)] mt-0.5">
+                <span className="block text-[0.75rem] text-[var(--cf-muted)] mt-0.5">
                   {routine ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios` : isRest ? 'Dia de descanso' : 'Sem treino atribuído'}
                 </span>
               </span>
@@ -138,8 +138,8 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
-                <h2 className="cf-display text-[18px] font-bold text-[var(--cf-text)]">Rotina do dia</h2>
-                <p className="text-[13px] text-[var(--cf-muted)]">{WEEKDAY_NAMES[editingDay.dayOfWeek]}</p>
+                <h2 className="cf-display text-[1.125rem] font-bold text-[var(--cf-text)]">Rotina do dia</h2>
+                <p className="text-[0.8125rem] text-[var(--cf-muted)]">{WEEKDAY_NAMES[editingDay.dayOfWeek]}</p>
               </div>
               <button type="button" onClick={() => setEditingDay(null)} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -159,8 +159,8 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
                       className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[14px] text-[var(--cf-text)] break-words">{routine.title}</span>
-                      <span className="block text-[12px] text-[var(--cf-muted)]">
+                      <span className="block text-[0.875rem] text-[var(--cf-text)] break-words">{routine.title}</span>
+                      <span className="block text-[0.75rem] text-[var(--cf-muted)]">
                         {routineMinutes(routine)} min
                         {others.length > 0 ? ` · Também em ${others.map(day => WEEKDAY_NAMES[day].replace('-feira', '').toLowerCase()).join(', ')}` : ''}
                       </span>
@@ -179,33 +179,33 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
                     className="h-4 w-4 accent-[var(--cf-accent)]"
                   />
                   <span className="min-w-0">
-                    <span className="block text-[14px] text-[var(--cf-text)] break-words">Rotina não encontrada</span>
-                    <span className="block text-[12px] text-[var(--cf-muted)]">A rotina deste dia foi apagada. Escolha outra opção.</span>
+                    <span className="block text-[0.875rem] text-[var(--cf-text)] break-words">Rotina não encontrada</span>
+                    <span className="block text-[0.75rem] text-[var(--cf-muted)]">A rotina deste dia foi apagada. Escolha outra opção.</span>
                   </span>
                 </label>
               )}
 
               <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
                 <input type="radio" name="day-routine" checked={choice?.kind === 'rest'} onChange={() => setChoice({ kind: 'rest' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
-                <span className="text-[14px] text-[var(--cf-text)]">Descanso</span>
+                <span className="text-[0.875rem] text-[var(--cf-text)]">Descanso</span>
               </label>
               <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
                 <input type="radio" name="day-routine" checked={choice?.kind === 'none'} onChange={() => setChoice({ kind: 'none' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
-                <span className="text-[14px] text-[var(--cf-text)]">Sem rotina</span>
+                <span className="text-[0.875rem] text-[var(--cf-text)]">Sem rotina</span>
               </label>
             </div>
 
-            {error && <p className="text-[13px] text-[var(--cf-accent)] mt-2" role="alert">{error}</p>}
-            {saved && <p className="text-[13px] text-[var(--cf-accent)] mt-2" role="status">Dia atualizado.</p>}
+            {error && <p className="text-[0.8125rem] text-[var(--cf-accent)] mt-2" role="alert">{error}</p>}
+            {saved && <p className="text-[0.8125rem] text-[var(--cf-accent)] mt-2" role="status">Dia atualizado.</p>}
 
-            <button type="button" onClick={save} className="w-full min-h-11 mt-3 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold">
+            <button type="button" onClick={save} className="w-full min-h-11 mt-3 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold">
               Salvar
             </button>
           </div>
         </div>
       )}
 
-      <p className="text-[12px] text-[var(--cf-muted)] mt-3 flex items-center gap-1.5">
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-3 flex items-center gap-1.5">
         <CalendarDays className="w-4 h-4" aria-hidden="true" /> Editar a rotina muda todos os dias que a usam.
       </p>
     </section>

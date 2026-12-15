@@ -31,7 +31,7 @@ export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large',
 
   if (variant === 'thumb') {
     return (
-      <span aria-hidden="true" className="w-12 h-12 rounded-[10px] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] flex items-center justify-center cf-display text-[16px] font-bold text-[var(--cf-muted)]">
+      <span aria-hidden="true" className="w-12 h-12 rounded-[10px] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] flex items-center justify-center cf-display text-[1rem] font-bold text-[var(--cf-muted)]">
         {initial}
       </span>
     );
@@ -39,9 +39,9 @@ export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large',
 
   return (
     <div data-photo-state="missing" className="w-full aspect-[4/3] rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface-2)] flex flex-col items-center justify-center p-3 text-center">
-      <p className="cf-display text-[16px] font-bold text-[var(--cf-text)] break-words">{exercise.name}</p>
-      <p className="text-[12px] text-[var(--cf-muted)] mt-1">Foto ainda não enviada</p>
-      <p className="text-[13px] text-[var(--cf-text)] mt-2 break-words">{exercise.description}</p>
+      <p className="cf-display text-[1rem] font-bold text-[var(--cf-text)] break-words">{exercise.name}</p>
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">Foto ainda não enviada</p>
+      <p className="text-[0.8125rem] text-[var(--cf-text)] mt-2 break-words">{exercise.description}</p>
     </div>
   );
 }

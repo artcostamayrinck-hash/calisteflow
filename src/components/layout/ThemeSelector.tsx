@@ -121,7 +121,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             <div className="flex-1 min-w-0">
               <div className="text-sm font-bold flex items-center gap-1.5">
                 {opt.label}
-                {isSelected && <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--cf-accent)]">Ativo</span>}
+                {isSelected && <span className="text-[0.75rem] uppercase font-bold tracking-wider text-[var(--cf-accent)]">Ativo</span>}
               </div>
               <p className="text-xs text-[var(--cf-muted)] mt-0.5 leading-snug">{opt.desc}</p>
             </div>

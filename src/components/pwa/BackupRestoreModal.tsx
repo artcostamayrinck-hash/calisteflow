@@ -190,7 +190,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-black tracking-tight">Backup & Restauração</h2>
+              <h2 className="text-base font-bold tracking-tight">Backup & Restauração</h2>
               <p className="text-xs text-slate-400">
                 Segurança offline e portabilidade total dos seus dados
               </p>
@@ -235,22 +235,22 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 Dados Salvos no Dispositivo
               </span>
-              <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+              <span className="text-[0.75rem] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
                 100% Offline
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
               <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-black text-slate-100 font-mono">{currentHistory.length}</span>
-                <span className="text-[10px] text-slate-400 block">Treinos</span>
+                <span className="text-lg font-bold text-slate-100 font-mono">{currentHistory.length}</span>
+                <span className="text-[0.75rem] text-slate-400 block">Treinos</span>
               </div>
               <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-black text-slate-100 font-mono">{currentRoutines.length}</span>
-                <span className="text-[10px] text-slate-400 block">Rotinas</span>
+                <span className="text-lg font-bold text-slate-100 font-mono">{currentRoutines.length}</span>
+                <span className="text-[0.75rem] text-slate-400 block">Rotinas</span>
               </div>
               <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-black text-slate-100 font-mono">{prsCount}</span>
-                <span className="text-[10px] text-slate-400 block">Recordes</span>
+                <span className="text-lg font-bold text-slate-100 font-mono">{prsCount}</span>
+                <span className="text-[0.75rem] text-slate-400 block">Recordes</span>
               </div>
             </div>
           </div>
@@ -259,7 +259,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/5 border border-emerald-500/20 space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-sm font-black text-emerald-300 flex items-center gap-1.5">
+                <h3 className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
                   <Download className="w-4 h-4" />
                   Exportar Backup Completo (JSON)
                 </h3>
@@ -271,7 +271,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             <button
               type="button"
               onClick={handleExport}
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-emerald-500/20"
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-emerald-500/20"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Baixar Arquivo de Backup (.json)</span>
@@ -281,7 +281,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           {/* Seção 2: Importar e Restaurar Backup */}
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
             <div>
-              <h3 className="text-sm font-black text-cyan-300 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-cyan-300 flex items-center gap-1.5">
                 <Upload className="w-4 h-4" />
                 Restaurar Backup de um Arquivo
               </h3>
@@ -315,7 +315,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-cyan-400" />
                     Arquivo Válido Encontrado
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[0.75rem] font-mono text-slate-400">
                     {validationResult.summary.exportedAt
                       ? new Date(validationResult.summary.exportedAt).toLocaleDateString('pt-BR')
                       : 'Data recente'}
@@ -324,34 +324,34 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-black text-cyan-300 text-sm">
+                    <div className="font-mono font-bold text-cyan-300 text-sm">
                       {validationResult.summary.historyCount}
                     </div>
-                    <div className="text-[10px] text-slate-400">Treinos</div>
+                    <div className="text-[0.75rem] text-slate-400">Treinos</div>
                   </div>
                   <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-black text-cyan-300 text-sm">
+                    <div className="font-mono font-bold text-cyan-300 text-sm">
                       {validationResult.summary.routinesCount}
                     </div>
-                    <div className="text-[10px] text-slate-400">Rotinas</div>
+                    <div className="text-[0.75rem] text-slate-400">Rotinas</div>
                   </div>
                   <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-black text-cyan-300 text-sm">
+                    <div className="font-mono font-bold text-cyan-300 text-sm">
                       {validationResult.summary.prsCount}
                     </div>
-                    <div className="text-[10px] text-slate-400">Recordes</div>
+                    <div className="text-[0.75rem] text-slate-400">Recordes</div>
                   </div>
                 </div>
 
                 {pendingImportConfirm ? (
                   <div className="mt-1 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2">
-                    <p className="text-[11px] text-amber-100">A restauração substitui os dados atuais. Um backup de segurança é criado antes.</p>
+                    <p className="text-[0.75rem] text-amber-100">A restauração substitui os dados atuais. Um backup de segurança é criado antes.</p>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={handleConfirmImport}
                         disabled={isProcessing}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-amber-400 text-slate-950 font-black text-xs"
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs"
                       >
                         Confirmar restauração
                       </button>
@@ -369,7 +369,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     type="button"
                     onClick={() => setPendingImportConfirm(true)}
                     disabled={isProcessing}
-                    className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
+                    className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
                   >
                     <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
                     <span>Restaurar Todos os Dados Agora</span>
@@ -387,7 +387,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                   <History className="w-3.5 h-3.5 text-amber-400" />
                   Pontos de Restauração de Segurança
                 </span>
-                <span className="text-[10px] text-slate-400">Automáticos</span>
+                <span className="text-[0.75rem] text-slate-400">Automáticos</span>
               </div>
               <div className="space-y-1.5">
                 {autoBackups.map(b => (
@@ -396,7 +396,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-slate-200 font-semibold text-[11px]">
+                      <div className="flex items-center gap-1.5 text-slate-200 font-semibold text-[0.75rem]">
                         <Clock className="w-3 h-3 text-slate-400" />
                         {new Date(b.timestamp).toLocaleString('pt-BR', {
                           day: '2-digit',
@@ -405,14 +405,14 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           minute: '2-digit',
                         })}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[0.75rem] text-slate-400">
                         {b.historyCount} treinos • {b.routinesCount} rotinas
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPendingAutoBackupId(pendingAutoBackupId === b.id ? null : b.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[10px] font-bold active:scale-95 transition"
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[0.75rem] font-bold active:scale-95 transition"
                     >
                       {pendingAutoBackupId === b.id ? 'Cancelar' : 'Restaurar'}
                     </button>
@@ -420,7 +420,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRestoreAutoBackup(b.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[0.75rem] font-bold active:scale-95 transition"
                       >
                         Confirmar
                       </button>

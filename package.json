@@ -28,6 +28,7 @@
     "test:f7i6": "node --experimental-strip-types scripts/test-f7-i6.mjs",
     "verify:f7i6": "node scripts/verify-f7-i6.cjs",
     "verify:f7i7": "node scripts/verify-f7-i7.cjs",
+    "verify:f8o1": "node scripts/verify-f8-o1.cjs",
     "verify:r1": "node scripts/verify-r1.cjs",
     "verify:f7": "node scripts/verify-f7.cjs",
     "test:player": "node scripts/test-player-critical-flow.cjs"

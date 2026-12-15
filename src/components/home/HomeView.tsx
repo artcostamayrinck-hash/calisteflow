@@ -134,10 +134,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <section data-view="home" className="cf-body">
       <div>
-        <p className="cf-display text-[12px] uppercase tracking-[0.1em] text-[var(--cf-muted)] font-semibold">
+        <p className="cf-display text-[0.75rem] uppercase tracking-[0.1em] text-[var(--cf-muted)] font-semibold">
           Hoje, {todayName}
         </p>
-        <h1 className="cf-display text-[27px] leading-[1.12] font-bold tracking-tight text-[var(--cf-text)] mt-0.5 mb-3">
+        <h1 className="cf-display text-[1.6875rem] leading-[1.12] font-bold tracking-tight text-[var(--cf-text)] mt-0.5 mb-3">
           {title[0]}{' '}
           {title[1] && <span className="text-[var(--cf-accent)]">{title[1]}</span>}
         </h1>
@@ -146,9 +146,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div data-block="treino" data-today-status={today.status} className="rounded-[22px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-3">
         {today.status === 'routine' && routine && (
           <>
-            <p className="cf-display text-[12px] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">{isMobilityRoutine ? 'Mobilidade/Alongamento' : 'Treino de hoje'}</p>
-            <h2 className="cf-display text-[21px] leading-[1.12] font-bold text-[var(--cf-text)] mb-1 break-words">{routine.title}</h2>
-            <p className="text-[13px] text-[var(--cf-muted)] mb-1">
+            <p className="cf-display text-[0.75rem] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">{isMobilityRoutine ? 'Mobilidade/Alongamento' : 'Treino de hoje'}</p>
+            <h2 className="cf-display text-[1.3125rem] leading-[1.12] font-bold text-[var(--cf-text)] mb-1 break-words">{routine.title}</h2>
+            <p className="text-[0.8125rem] text-[var(--cf-muted)] mb-1">
               {routine.circuit
                 ? `${minutes} min · Modo circuito · ${routine.circuit.rounds} volta(s) · ${routine.circuit.workSeconds} s esforço / ${routine.circuit.restSeconds} s descanso`
                 : `${minutes} min · ${sets} séries${groups.length > 0 ? ` · ${groups.slice(0, 3).join(' · ')}` : ''}`}
@@ -156,13 +156,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="button"
               onClick={startAction}
-              className="w-full min-h-[46px] rounded-[13px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[14px] font-bold flex items-center justify-center gap-2 mt-2"
+              className="w-full min-h-[46px] rounded-[13px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold flex items-center justify-center gap-2 mt-2"
             >
               <Play className="w-[18px] h-[18px] fill-current" aria-hidden="true" /> {routine.circuit ? 'Começar circuito' : isMobilityRoutine ? 'Começar alongamento' : 'Começar treino'}
             </button>
             {warmupItems.length > 0 && (
               <div data-warmup-block className="mt-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2.5">
-                <p className="cf-display text-[12px] font-bold uppercase tracking-wide text-[var(--cf-muted)]">Aquecimento</p>
+                <p className="cf-display text-[0.75rem] font-bold uppercase tracking-wide text-[var(--cf-muted)]">Aquecimento</p>
                 {warmupPhoto && (
                   <img src={warmupPhoto.src} alt={warmupPhoto.alt} width={warmupPhoto.width} height={warmupPhoto.height} loading="lazy" className="cf-photo-soft w-full max-w-[180px] rounded-[10px] mt-1.5 aspect-[4/3] object-cover" />
                 )}
@@ -172,13 +172,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     const note = item.notes && !(exercise?.perSide && /cada lado/i.test(item.notes)) ? item.notes : '';
                     return (
                       <li key={item.exerciseId}>
-                        <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                        <div className="flex items-baseline justify-between gap-2 text-[0.78125rem]">
                           <span className="text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</span>
-                          <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">
+                          <span className="cf-mono text-[0.75rem] text-[var(--cf-muted)] shrink-0">
                             {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
                           </span>
                         </div>
-                        {note && <p className="text-[11.5px] leading-snug text-[var(--cf-muted)] break-words mt-0.5">{note}</p>}
+                        {note && <p className="text-[0.75rem] leading-snug text-[var(--cf-muted)] break-words mt-0.5">{note}</p>}
                       </li>
                     );
                   })}
@@ -189,9 +189,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {visibleExercises.map(item => {
                 const exercise = getPersonalExercise(item.exerciseId);
                 return (
-                  <li key={item.exerciseId} className="flex items-baseline justify-between gap-2 text-[13px] border-t border-[var(--cf-border)] py-1.5">
+                  <li key={item.exerciseId} className="flex items-baseline justify-between gap-2 text-[0.8125rem] border-t border-[var(--cf-border)] py-1.5">
                     <span className="text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</span>
-                    <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">
+                    <span className="cf-mono text-[0.75rem] text-[var(--cf-muted)] shrink-0">
                       {routine.circuit ? `${item.targetHoldSeconds ?? routine.circuit.workSeconds} s` : `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
                     </span>
                   </li>
@@ -199,12 +199,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               })}
             </ul>
             {mainExercises.length > 5 && (
-              <button type="button" onClick={() => setExpanded(value => !value)} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
+              <button type="button" onClick={() => setExpanded(value => !value)} className="min-h-11 mt-1 text-[0.8125rem] font-semibold text-[var(--cf-accent)]">
                 {expanded ? 'Ver menos' : `Ver todos os ${mainExercises.length}`}
               </button>
             )}
             {today.otherSession && (
-              <p data-block="outro-treino" className="text-[12px] text-[var(--cf-muted)] mt-2 border-t border-[var(--cf-border)] pt-2">
+              <p data-block="outro-treino" className="text-[0.75rem] text-[var(--cf-muted)] mt-2 border-t border-[var(--cf-border)] pt-2">
                 Outro treino concluído hoje: {today.otherSession.routineTitle}
                 {today.otherSession.totalSetsCompleted ? ` · ${today.otherSession.totalSetsCompleted} séries` : ''}. O treino fixo de hoje continua disponível.
               </p>
@@ -214,36 +214,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {today.status === 'done' && (
           <>
-            <p className="cf-display text-[12px] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">Concluído hoje</p>
-            <h2 className="cf-display text-[21px] leading-[1.12] font-bold text-[var(--cf-text)] mb-1 break-words">
+            <p className="cf-display text-[0.75rem] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">Concluído hoje</p>
+            <h2 className="cf-display text-[1.3125rem] leading-[1.12] font-bold text-[var(--cf-text)] mb-1 break-words">
               {routine?.title || today.session?.routineTitle || 'Treino de hoje'}
             </h2>
-            <p className="text-[13px] text-[var(--cf-muted)]">
+            <p className="text-[0.8125rem] text-[var(--cf-muted)]">
               Registrado às {shortTime(today.session?.endTime || today.session?.startTime)}
               {today.session?.totalSetsCompleted ? ` · ${today.session.totalSetsCompleted} séries` : ''}
             </p>
             <div className="flex gap-2 mt-2">
-              <button type="button" onClick={startAction} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
+              <button type="button" onClick={startAction} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">
                 Treinar de novo
               </button>
-              <button type="button" onClick={() => onNavigateTo('history')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)]">
+              <button type="button" onClick={() => onNavigateTo('history')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">
                 Ver sessão
               </button>
             </div>
-            {showSecond && <p className="text-[12px] text-[var(--cf-muted)] mt-2">Treino aberto para uma nova sessão.</p>}
+            {showSecond && <p className="text-[0.75rem] text-[var(--cf-muted)] mt-2">Treino aberto para uma nova sessão.</p>}
           </>
         )}
 
         {today.status === 'rest' && (
           <>
-            <p className="cf-display text-[12px] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">Descanso</p>
-            <p className="text-[14px] text-[var(--cf-text)]">
+            <p className="cf-display text-[0.75rem] uppercase tracking-[0.09em] font-bold text-[var(--cf-accent)] mb-1">Descanso</p>
+            <p className="text-[0.875rem] text-[var(--cf-text)]">
               {today.next
                 ? `Próximo treino: ${WEEKDAYS[today.next.day.dayOfWeek]}, ${today.next.routine.title}.`
                 : 'Nenhum dia com rotina atribuída.'}
             </p>
             <div className="flex gap-2 mt-2">
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
+              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">
                 Atribuir rotina a hoje
               </button>
             </div>
@@ -252,9 +252,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {today.status === 'missing-routine' && (
           <>
-            <p className="text-[14px] text-[var(--cf-text)]">Ela foi apagada. Escolha outra para {todayName}.</p>
+            <p className="text-[0.875rem] text-[var(--cf-text)]">Ela foi apagada. Escolha outra para {todayName}.</p>
             <div className="flex gap-2 mt-3">
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
+              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
                 Escolher rotina
               </button>
             </div>
@@ -263,9 +263,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {today.status === 'no-routine' && (
           <>
-            <p className="text-[14px] text-[var(--cf-text)]">Escolha uma rotina para este dia.</p>
+            <p className="text-[0.875rem] text-[var(--cf-text)]">Escolha uma rotina para este dia.</p>
             <div className="flex gap-2 mt-3">
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
+              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
                 Escolher rotina
               </button>
             </div>
@@ -274,9 +274,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {today.status === 'no-routines' && (
           <>
-            <p className="text-[14px] text-[var(--cf-text)]">Crie a primeira rotina e atribua aos dias.</p>
+            <p className="text-[0.875rem] text-[var(--cf-text)]">Crie a primeira rotina e atribua aos dias.</p>
             <div className="flex gap-2 mt-3">
-              <button type="button" onClick={() => onNavigateTo('routines')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
+              <button type="button" onClick={() => onNavigateTo('routines')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
                 Criar rotina
               </button>
             </div>
@@ -288,13 +288,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         type="button"
         data-action="other-day"
         onClick={() => { soundManager.triggerHaptic([20]); setOtherDayOpen(true); }}
-        className="w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)] mb-3"
+        className="w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)] mb-3"
       >
         Treinar como outro dia
       </button>
 
       {poorSleepOrFatigue && (
-        <p className="text-[12px] text-[var(--cf-muted)] mb-3 px-1">
+        <p className="text-[0.75rem] text-[var(--cf-muted)] mb-3 px-1">
           Sono ou fadiga registrados como ruins. Mantenha as séries e pare se sentir dor.
         </p>
       )}
@@ -312,7 +312,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             className="min-h-[52px] rounded-[13px] bg-[var(--cf-surface)] text-[var(--cf-text)] flex flex-col items-center justify-center gap-1 px-1 py-1.5"
           >
             <Icon className="w-5 h-5 text-[var(--cf-muted)]" aria-hidden="true" />
-            <span className="cf-display text-[12px] font-semibold leading-none">{label}</span>
+            <span className="cf-display text-[0.75rem] font-semibold leading-none">{label}</span>
           </button>
         ))}
       </nav>
@@ -322,12 +322,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onClick={() => onNavigateTo('routines')}
         className="w-full min-h-[52px] flex items-center gap-2.5 px-3.5 rounded-[14px] bg-[var(--cf-surface)] border border-[var(--cf-border)] text-left"
       >
-        <span className="text-[12px] text-[var(--cf-muted)]">Minhas rotinas</span>
-        <span className="text-[12px] font-bold text-[var(--cf-accent)] ml-auto">Abrir</span>
+        <span className="text-[0.75rem] text-[var(--cf-muted)]">Minhas rotinas</span>
+        <span className="text-[0.75rem] font-bold text-[var(--cf-accent)] ml-auto">Abrir</span>
         <ChevronRight className="w-4 h-4 text-[var(--cf-muted)]" aria-hidden="true" />
       </button>
 
-      <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-3 px-1">
         Seus registros ficam neste aparelho. Nada é enviado para servidor.
       </p>
 
@@ -342,8 +342,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
-                <h2 className="cf-display text-[18px] font-bold text-[var(--cf-text)]">Treinar como outro dia</h2>
-                <p className="text-[13px] text-[var(--cf-muted)]">Só para esta sessão. A Semana não muda.</p>
+                <h2 className="cf-display text-[1.125rem] font-bold text-[var(--cf-text)]">Treinar como outro dia</h2>
+                <p className="text-[0.8125rem] text-[var(--cf-muted)]">Só para esta sessão. A Semana não muda.</p>
               </div>
               <button type="button" onClick={() => { setOtherDayOpen(false); setConfirmOtherDay(null); }} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]">
                 <span aria-hidden="true">×</span>
@@ -351,9 +351,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             {otherDaysWithRoutine.length <= 1 && (
-              <div className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-2 text-[13px] text-[var(--cf-text)]">
+              <div className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-2 text-[0.8125rem] text-[var(--cf-text)]">
                 <p>Nenhuma rotina atribuída nos outros dias.</p>
-                <button type="button" onClick={() => { setOtherDayOpen(false); onNavigateTo('planner'); }} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
+                <button type="button" onClick={() => { setOtherDayOpen(false); onNavigateTo('planner'); }} className="min-h-11 mt-1 text-[0.8125rem] font-semibold text-[var(--cf-accent)]">
                   Abrir Semana
                 </button>
               </div>
@@ -371,10 +371,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       aria-label={`Treinar ${WEEKDAYS[day.dayOfWeek]}${isToday ? ' (hoje)' : ''}: ${day.label}`}
                       className={`w-full min-h-[52px] rounded-[12px] border px-3 py-2 text-left flex items-center gap-2 ${day.disabled ? 'border-[var(--cf-border)] text-[var(--cf-muted)] opacity-70' : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
                     >
-                      <span className="cf-mono text-[12px] text-[var(--cf-muted)] w-10 shrink-0 uppercase">{WEEKDAYS[day.dayOfWeek].slice(0, 3)}</span>
+                      <span className="cf-mono text-[0.75rem] text-[var(--cf-muted)] w-10 shrink-0 uppercase">{WEEKDAYS[day.dayOfWeek].slice(0, 3)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold break-words">{day.label}</span>
-                        {isToday && <span className="block text-[12px] text-[var(--cf-accent)]">hoje</span>}
+                        <span className="block text-[0.875rem] font-semibold break-words">{day.label}</span>
+                        {isToday && <span className="block text-[0.75rem] text-[var(--cf-accent)]">hoje</span>}
                       </span>
                     </button>
                   </li>
@@ -383,7 +383,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </ul>
 
             {confirmOtherDay && (
-              <div className="mt-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[13px] text-[var(--cf-text)]" role="alert">
+              <div className="mt-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[0.8125rem] text-[var(--cf-text)]" role="alert">
                 <p>Já existe um treino em andamento. Descartar e abrir a rotina de outro dia?</p>
                 <div className="flex gap-2 mt-2">
                   <button
@@ -393,11 +393,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       setConfirmOtherDay(null);
                       onStartRoutine(confirmOtherDay.routine, confirmOtherDay.day);
                     }}
-                    className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[13px]"
+                    className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[0.8125rem]"
                   >
                     Descartar e abrir
                   </button>
-                  <button type="button" onClick={() => setConfirmOtherDay(null)} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] font-semibold text-[13px]">
+                  <button type="button" onClick={() => setConfirmOtherDay(null)} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] font-semibold text-[0.8125rem]">
                     Manter treino atual
                   </button>
                 </div>

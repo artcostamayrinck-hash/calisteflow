@@ -114,7 +114,7 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Activity className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400 animate-pulse' : 'text-slate-500'}`} />
           <span className="font-semibold text-slate-200 truncate">Cadência (TUT)</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono shrink-0 tabular-nums">
+          <span className="text-[0.75rem] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono shrink-0 tabular-nums">
             {tempo.down}-{tempo.holdBottom}-{tempo.up}-{tempo.holdTop}
           </span>
         </div>
@@ -153,7 +153,7 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
 
       {/* Cadence Settings Configuration */}
       {showConfig && (
-        <div className="mt-3 pt-3 border-t border-slate-800 grid grid-cols-4 gap-2 text-center text-[11px]">
+        <div className="mt-3 pt-3 border-t border-slate-800 grid grid-cols-4 gap-2 text-center text-[0.75rem]">
           <div>
             <label className="text-slate-400 block mb-0.5">Descida</label>
             <input

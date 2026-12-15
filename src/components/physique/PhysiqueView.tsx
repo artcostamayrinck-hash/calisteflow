@@ -93,25 +93,25 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
 
   return (
     <section data-view="fisico" className="cf-body">
-      <h1 className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">Meu físico</h1>
-      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-3">Recordes, recuperação, metas e composição corporal.</p>
+      <h1 className="cf-display text-[1.5625rem] leading-tight font-bold tracking-tight text-[var(--cf-text)]">Meu físico</h1>
+      <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] mb-3">Recordes, recuperação, metas e composição corporal.</p>
 
       {/* 1. Recordes */}
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-block="recordes">
-        <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)] mb-1">Recordes</h2>
+        <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1">Recordes</h2>
         {latestRecords.length === 0 ? (
-          <p className="text-[12.5px] leading-snug text-[var(--cf-muted)]">
+          <p className="text-[0.78125rem] leading-snug text-[var(--cf-muted)]">
             Nenhum recorde ainda. Recordes aparecem quando uma sessão supera a anterior.
           </p>
         ) : (
           <>
             <ul className="list-none p-0 m-0">
               {visibleRecords.map(record => (
-                <li key={`${record.exerciseId}-${record.type}`} className="flex items-baseline justify-between gap-2 text-[13px] py-1.5 border-t border-[var(--cf-border)] first:border-t-0 first:pt-0">
+                <li key={`${record.exerciseId}-${record.type}`} className="flex items-baseline justify-between gap-2 text-[0.8125rem] py-1.5 border-t border-[var(--cf-border)] first:border-t-0 first:pt-0">
                   <span className="text-[var(--cf-text)] break-words">{record.exerciseName}</span>
                   <span className="cf-mono font-bold text-[var(--cf-text)] shrink-0">
                     {record.value}
-                    <span className="cf-body font-normal text-[11px] text-[var(--cf-muted)] ml-1">
+                    <span className="cf-body font-normal text-[0.75rem] text-[var(--cf-muted)] ml-1">
                       {record.type === 'reps' ? 'reps' : 's'} · {shortDate(record.achievedAt)}
                     </span>
                   </span>
@@ -119,7 +119,7 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
               ))}
             </ul>
             {latestRecords.length > 3 && (
-              <button type="button" onClick={() => setShowAllRecords(value => !value)} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
+              <button type="button" onClick={() => setShowAllRecords(value => !value)} className="min-h-11 mt-1 text-[0.8125rem] font-semibold text-[var(--cf-accent)]">
                 {showAllRecords ? 'Ver menos' : `Ver todos (${latestRecords.length})`}
               </button>
             )}
@@ -135,16 +135,16 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
 
       {/* 4. Composição corporal */}
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
-        <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Composição corporal</h2>
+        <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)]">Composição corporal</h2>
         <div className="grid grid-cols-3 gap-2 my-2">
           {[['Peso', latest?.weightKg ? `${formatNumber(latest.weightKg)} kg` : '—'], ['Altura', lastKnownHeight ? `${formatNumber(lastKnownHeight)} cm` : '—'], ['IMC', imc ? formatNumber(imc) : '—']].map(([k, v]) => (
             <div key={k} className="rounded-[10px] bg-[var(--cf-bg)] border border-[var(--cf-border)] p-2 text-center">
-              <p className="text-[11px] text-[var(--cf-muted)]">{k}</p>
-              <p className="cf-mono text-[14px] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
+              <p className="text-[0.75rem] text-[var(--cf-muted)]">{k}</p>
+              <p className="cf-mono text-[0.875rem] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
             </div>
           ))}
         </div>
-        <p className="text-[12px] text-[var(--cf-muted)] mb-2">
+        <p className="text-[0.75rem] text-[var(--cf-muted)] mb-2">
           {waist ? `Cintura ${formatNumber(waist)} cm · ${waistDays <= 0 ? 'hoje' : `${waistDays} ${waistDays === 1 ? 'dia' : 'dias'}`}` : 'Cintura não informada'}
         </p>
         <button type="button" data-action="measurements" onClick={() => setMeasurementsOpen(true)} className={secondaryButtonClass}>Registrar medida</button>
@@ -152,7 +152,7 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
 
       <MeasurementsChart measurements={measurements} />
 
-      <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
+      <p className="text-[0.75rem] text-[var(--cf-muted)] mt-3 px-1">
         Dados do seu aparelho. Nada é enviado para servidor.
       </p>
 

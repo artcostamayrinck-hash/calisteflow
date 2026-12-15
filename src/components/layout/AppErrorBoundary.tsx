@@ -35,7 +35,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
         <div role="alert" className="w-full max-w-md glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4">
           <div className="flex items-center gap-2.5 text-amber-300">
             <AlertTriangle aria-hidden="true" className="w-5 h-5 shrink-0" />
-            <h1 className="text-base font-black tracking-tight">
+            <h1 className="text-base font-bold tracking-tight">
               {this.state.offlineLikely ? 'Sem conexão para abrir esta tela' : 'Algo falhou ao abrir o app'}
             </h1>
           </div>
@@ -47,7 +47,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-11 w-full px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 active:scale-95 transition"
+            className="min-h-11 w-full px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition"
           >
             <RotateCcw aria-hidden="true" className="w-4 h-4" />
             Tentar novamente

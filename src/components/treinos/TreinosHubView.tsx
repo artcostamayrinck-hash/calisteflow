@@ -48,10 +48,10 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenMo
 
   return (
     <section aria-labelledby="treinos-title" data-view="treinos-hub" className="cf-body">
-      <h1 id="treinos-title" className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
+      <h1 id="treinos-title" className="cf-display text-[1.5625rem] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
         Treinos
       </h1>
-      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-4">
+      <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] mb-4">
         Seu plano, rotinas e histórico.
       </p>
 
@@ -60,19 +60,19 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenMo
           <div className="flex items-start gap-2">
             <ShieldAlert className="w-[18px] h-[18px] shrink-0 text-[var(--cf-accent)] mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-[var(--cf-accent)] cf-display">
+              <p className="text-[0.75rem] uppercase tracking-[0.08em] font-bold text-[var(--cf-accent)] cf-display">
                 Recuperação &amp; supercompensação
               </p>
-              <p className="text-[13px] leading-snug font-bold text-[var(--cf-text)] mt-0.5">
+              <p className="text-[0.8125rem] leading-snug font-bold text-[var(--cf-text)] mt-0.5">
                 Sugestão de semana de deload
               </p>
-              <p className="text-[12px] leading-snug text-[var(--cf-text)] mt-1">
+              <p className="text-[0.75rem] leading-snug text-[var(--cf-text)] mt-1">
                 Quatro semanas seguidas de treino regular. Reduzir 30 a 40% do volume de séries, mantendo o plano, alivia tendões e acelera ganhos. Pare se houver dor aguda.
               </p>
               <button
                 type="button"
                 onClick={() => setDismissedDeload(true)}
-                className="min-h-11 mt-1 -ml-1 px-1 text-[12px] font-bold text-[var(--cf-accent)]"
+                className="min-h-11 mt-1 -ml-1 px-1 text-[0.75rem] font-bold text-[var(--cf-accent)]"
               >
                 Entendido
               </button>
@@ -102,8 +102,8 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenMo
               <Icon className="w-5 h-5" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] leading-tight font-bold cf-display">{title}</span>
-              <span className="block text-[12px] leading-snug text-[var(--cf-muted)] mt-0.5">{support}</span>
+              <span className="block text-[0.875rem] leading-tight font-bold cf-display">{title}</span>
+              <span className="block text-[0.75rem] leading-snug text-[var(--cf-muted)] mt-0.5">{support}</span>
             </span>
             <ChevronRight className="w-[18px] h-[18px] ml-auto shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />
           </button>

@@ -987,18 +987,18 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="tracking-wider tabular-nums inline-block min-w-[38px] sm:min-w-[42px]">{formatMmSs(totalElapsedSeconds)}</span>
               {getAppSettings().wakeLockEnabled && (
-                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0" title="Tela ativa (Wake Lock ligado)">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[0.75rem] uppercase font-sans px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0" title="Tela ativa (Wake Lock ligado)">
                   <Sun className="w-2.5 h-2.5 text-emerald-400" />
                   Tela Ativa
                 </span>
               )}
               {isWorkoutPaused && (
-                <span className="text-[9px] uppercase font-sans px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shrink-0">
+                <span className="text-[0.75rem] uppercase font-sans px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shrink-0">
                   Pausado
                 </span>
               )}
             </div>
-            <div className={`text-[11px] font-semibold truncate block w-full max-w-full ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
+            <div className={`text-[0.75rem] font-semibold truncate block w-full max-w-full ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
               {routine.title}
             </div>
           </div>
@@ -1057,7 +1057,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   setShowHudMenu(false);
                 }}
                 aria-label={isOutdoorMode ? 'Desativar Modo Outdoor' : 'Ativar Modo Outdoor'}
-                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+                className="min-h-11 px-3 rounded-xl text-left text-[0.8125rem] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
               >
                 <Sun className={`w-4 h-4 ${isOutdoorMode ? 'text-amber-400' : 'text-slate-400'}`} aria-hidden="true" />
                 {isOutdoorMode ? 'Desligar Modo Outdoor' : 'Modo Outdoor (sol)'}
@@ -1071,7 +1071,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   setShowHudMenu(false);
                 }}
                 aria-label={isFocusMode ? 'Sair do Modo Foco' : 'Ativar Modo Foco'}
-                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+                className="min-h-11 px-3 rounded-xl text-left text-[0.8125rem] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
               >
                 {isFocusMode ? <EyeOff className="w-4 h-4 text-purple-300" aria-hidden="true" /> : <Eye className="w-4 h-4 text-slate-400" aria-hidden="true" />}
                 {isFocusMode ? 'Sair do Modo Foco' : 'Modo Foco (tela limpa)'}
@@ -1081,7 +1081,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 role="menuitem"
                 onClick={() => { void toggleFullscreen(); setShowHudMenu(false); }}
                 aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+                className="min-h-11 px-3 rounded-xl text-left text-[0.8125rem] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
               >
                 {isFullscreen ? <Minimize2 className="w-4 h-4 text-slate-400" aria-hidden="true" /> : <Maximize2 className="w-4 h-4 text-slate-400" aria-hidden="true" />}
                 {isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
@@ -1115,7 +1115,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               const next = speechVoice.toggleVoice();
               setVoiceEnabled(next);
             }}
-            className={`flex items-center gap-1.5 min-h-11 px-3 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 min-h-11 px-3 py-1 rounded-xl text-[0.75rem] font-bold transition active:scale-95 ${
               voiceEnabled
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                 : 'bg-white/5 text-slate-400 border border-white/5 hover:text-slate-200'
@@ -1134,7 +1134,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 soundManager.triggerHaptic([20]);
                 speechVoice.repeatLastSpeech();
               }}
-              className="flex items-center gap-1 min-h-11 px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-semibold border border-white/5 active:scale-95"
+              className="flex items-center gap-1 min-h-11 px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-[0.75rem] font-semibold border border-white/5 active:scale-95"
               title="Repetir última instrução falada"
               aria-label="Repetir última instrução falada"
             >
@@ -1146,7 +1146,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
         {voiceEnabled && (
           <div className="flex items-center gap-1">
-            <span className="text-[10px] text-slate-400 mr-1 hidden sm:inline">Velocidade:</span>
+            <span className="text-[0.75rem] text-slate-400 mr-1 hidden sm:inline">Velocidade:</span>
             {[0.8, 1.0, 1.2].map(speed => (
               <button
                 key={speed}
@@ -1156,9 +1156,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   speechVoice.setSpeed(speed);
                   setSpeechSpeed(speed);
                 }}
-                className={`min-w-11 min-h-11 px-1.5 py-0.5 rounded-lg text-[10px] font-bold font-mono transition ${
+                className={`min-w-11 min-h-11 px-1.5 py-0.5 rounded-lg text-[0.75rem] font-bold font-mono transition ${
                   Math.abs(speechSpeed - speed) < 0.05
-                    ? 'bg-cyan-500 text-slate-950 font-black'
+                    ? 'bg-cyan-500 text-slate-950 font-bold'
                     : 'bg-white/5 text-slate-400 hover:text-white'
                 }`}
                 title={`Velocidade de narração ${speed}x`}
@@ -1177,11 +1177,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             Prepare a postura...
           </p>
           <div className="w-32 h-32 rounded-full border-4 border-amber-400/40 flex items-center justify-center bg-amber-500/15 shadow-2xl glow-amber animate-pulse mb-6">
-            <span className="font-mono text-6xl font-black text-amber-300">
+            <span className="font-mono text-6xl font-bold text-amber-300">
               {countdown5s}
             </span>
           </div>
-          <p className="text-xs text-slate-300 max-w-xs mb-6 font-medium">
+          <p className="text-xs text-slate-300 max-w-xs mb-6 font-semibold">
             Posicione-se em <strong>{currentExerciseData?.name}</strong>. A contagem da isometria iniciará automaticamente ao final dos 5s.
           </p>
           <button
@@ -1201,10 +1201,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           <div className="w-full flex-1 flex flex-col justify-between py-4 space-y-6 animate-in fade-in duration-200">
             {/* Header Foco */}
             <div className="text-center space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/15 border border-purple-500/30 px-3 py-1 rounded-full inline-block">
+              <span className="text-[0.75rem] font-bold uppercase tracking-widest text-purple-400 bg-purple-500/15 border border-purple-500/30 px-3 py-1 rounded-full inline-block">
                 Modo Foco • Série {setIndex + 1} de {currentRoutineExercise.sets}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-2">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-2">
                 {currentExerciseData?.name}
               </h2>
             </div>
@@ -1216,7 +1216,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span className="text-xs font-bold uppercase tracking-widest text-cyan-300">
                     Tempo de Descanso
                   </span>
-                  <div className="font-mono text-7xl sm:text-8xl font-black text-cyan-400 tracking-wider">
+                  <div className="font-mono text-7xl sm:text-8xl font-bold text-cyan-400 tracking-wider">
                     {restSecondsLeft}s
                   </div>
                   <div className="flex items-center gap-2 justify-center pt-2">
@@ -1230,7 +1230,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     <button
                       type="button"
                       onClick={handleSkipRest}
-                      className="min-h-11 px-5 py-2.5 rounded-2xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95"
+                      className="min-h-11 px-5 py-2.5 rounded-2xl bg-cyan-500 text-slate-950 font-bold text-xs active:scale-95"
                     >
                       Pular descanso
                     </button>
@@ -1241,14 +1241,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span className="text-xs font-bold uppercase tracking-widest text-emerald-300">
                     Isometria Contínua
                   </span>
-                  <div className="font-mono text-7xl sm:text-8xl font-black text-emerald-400 tracking-wider">
+                  <div className="font-mono text-7xl sm:text-8xl font-bold text-emerald-400 tracking-wider">
                     {isometricSecondsLeft}s
                   </div>
                   <div className="flex items-center gap-3 justify-center pt-2">
                     <button
                       type="button"
                       onClick={toggleIsometricTimer}
-                      className={`min-h-[56px] px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 active:scale-95 ${
+                      className={`min-h-[56px] px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 active:scale-95 ${
                         isometricTimerRunning
                           ? 'bg-amber-500 text-slate-950'
                           : 'bg-emerald-500 text-slate-950'
@@ -1260,7 +1260,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     <button
                       type="button"
                       onClick={handleCompleteIsometricSet}
-                      className="min-h-[56px] px-6 rounded-2xl bg-white/15 border border-white/20 text-white font-black text-sm active:scale-95"
+                      className="min-h-[56px] px-6 rounded-2xl bg-white/15 border border-white/20 text-white font-bold text-sm active:scale-95"
                     >
                       Concluir Série
                     </button>
@@ -1278,11 +1278,11 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([20]);
                         setCurrentReps(prev => Math.max(1, prev - 1));
                       }}
-                      className="w-16 h-16 rounded-3xl glass-card border border-white/10 text-white flex items-center justify-center active:scale-90 text-2xl font-black"
+                      className="w-16 h-16 rounded-3xl glass-card border border-white/10 text-white flex items-center justify-center active:scale-90 text-2xl font-bold"
                     >
                       <Minus className="w-8 h-8" />
                     </button>
-                    <span className="font-mono text-7xl sm:text-8xl font-black text-emerald-400 tracking-wider">
+                    <span className="font-mono text-7xl sm:text-8xl font-bold text-emerald-400 tracking-wider">
                       {currentReps}
                     </span>
                     <button
@@ -1291,7 +1291,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([20]);
                         setCurrentReps(prev => prev + 1);
                       }}
-                      className="w-16 h-16 rounded-3xl glass-card border border-white/10 text-white flex items-center justify-center active:scale-90 text-2xl font-black"
+                      className="w-16 h-16 rounded-3xl glass-card border border-white/10 text-white flex items-center justify-center active:scale-90 text-2xl font-bold"
                     >
                       <Plus className="w-8 h-8" />
                     </button>
@@ -1299,7 +1299,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <button
                     type="button"
                     onClick={handleCompleteRepsSet}
-                    className="w-full min-h-[64px] py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-base flex items-center justify-center gap-2 shadow-2xl active:scale-98 glow-emerald"
+                    className="w-full min-h-[64px] py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-base flex items-center justify-center gap-2 shadow-2xl active:scale-98 glow-emerald"
                   >
                     <CheckCircle2 className="w-6 h-6 stroke-[3]" />
                     <span>Concluir Série ({currentReps} reps)</span>
@@ -1326,7 +1326,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             <div className="w-full glass-card border border-white/10 rounded-2xl p-3.5 sm:p-4 shadow-xl flex items-center justify-between gap-2.5">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
+                  <span className="px-2 py-0.5 rounded-lg text-[0.75rem] font-bold uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
                     Exercício {exerciseIndex + 1} de {routine.exercises.length}
                   </span>
                   {(() => {
@@ -1334,19 +1334,19 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     const phaseLabel = isWarmupPhase ? 'Aquecimento' : 'Treino Principal';
                     const phaseClass = isWarmupPhase ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
                     return (
-                      <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider ${phaseClass}`}>
+                      <span className={`px-2 py-0.5 rounded-lg text-[0.75rem] font-bold uppercase tracking-wider ${phaseClass}`}>
                         {phaseLabel}
                       </span>
                     );
                   })()}
-                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/[0.06] text-slate-300 border border-white/[0.08]">
+                  <span className="px-2 py-0.5 rounded-lg text-[0.75rem] font-semibold bg-white/[0.06] text-slate-300 border border-white/[0.08]">
                     {currentExerciseData?.difficulty}
                   </span>
                 </div>
-                <h2 className="text-[17px] sm:text-xl leading-tight font-black text-slate-100 tracking-tight break-words">
+                <h2 className="text-[1.0625rem] sm:text-xl leading-tight font-bold text-slate-100 tracking-tight break-words">
                   {currentExerciseData ? currentExerciseData.name : currentRoutineExercise.exerciseId}
                 </h2>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-400 mt-0.5" aria-label="Série, repetições e descanso">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] font-bold text-slate-400 mt-0.5" aria-label="Série, repetições e descanso">
                   <span>Série {setIndex + 1}/{currentRoutineExercise.sets}</span>
                   <span aria-hidden="true">•</span>
                   <span>{isIsometric ? `${currentRoutineExercise.targetHoldSeconds || 30}s` : `${currentRoutineExercise.targetReps || currentExerciseData?.defaultReps || 10} reps`}</span>
@@ -1358,14 +1358,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 </div>
                 {currentRoutineExercise.isWarmup && warmupBlockItems.length > 0 && (
                   <details data-warmup-block className="mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 py-1">
-                    <summary className="min-h-11 flex items-center cursor-pointer text-[12px] font-bold text-[var(--cf-muted)]">
+                    <summary className="min-h-11 flex items-center cursor-pointer text-[0.75rem] font-bold text-[var(--cf-muted)]">
                       Aquecimento · {warmupBlockItems.length} itens · ver lista
                     </summary>
                     <div className="flex items-start gap-2 pb-2">
                       {warmupBlockPhoto && <img src={warmupBlockPhoto.src} alt="" width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="cf-photo-soft w-16 rounded-[8px] aspect-[4/3] object-cover shrink-0" />}
                       <ul className="space-y-0.5 list-none p-0 m-0 min-w-0">
                         {warmupBlockItems.map(item => (
-                          <li key={item.exerciseId} className="text-[12px] text-[var(--cf-text)] break-words">
+                          <li key={item.exerciseId} className="text-[0.75rem] text-[var(--cf-text)] break-words">
                             {getPersonalExercise(item.exerciseId)?.name ?? item.exerciseId} · {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
                             {item.notes ? ` · ${item.notes}` : ''}
                           </li>
@@ -1375,12 +1375,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   </details>
                 )}
                 {currentRoutineExercise.notes && (
-                  <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium whitespace-normal break-words">
+                  <p className="text-[0.75rem] text-amber-300/90 mt-1 italic font-semibold whitespace-normal break-words">
                      {currentRoutineExercise.notes}
                   </p>
                 )}
                 {currentExerciseData?.safetyCautions && currentExerciseData.safetyCautions.length > 0 && (
-                  <div className="flex items-start gap-1.5 text-[10px] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
+                  <div className="flex items-start gap-1.5 text-[0.75rem] text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 mt-1.5 max-w-full">
                     <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
                     <span className="whitespace-normal break-words">{currentExerciseData.safetyCautions[0]}</span>
                   </div>
@@ -1424,7 +1424,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all tabular-nums ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all tabular-nums ${
                       isCurrent
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 glow-emerald'
                         : isCompleted
@@ -1441,7 +1441,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
             {/* Seletor Rápido: Modo Repetições vs Isometria (Holds) */}
             <div className="flex items-center justify-between w-full max-w-sm px-1 text-xs">
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
+              <span className={`text-[0.75rem] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
                 Modo de Registro:
               </span>
               <button
@@ -1453,10 +1453,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 className={`px-3 min-h-11 rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 border ${
                   isOutdoorMode
                     ? isIsometric
-                      ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black'
-                      : 'border-2 border-white bg-black text-white font-black'
+                      ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-bold'
+                      : 'border-2 border-white bg-black text-white font-bold'
                     : isIsometric
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald font-black'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald font-bold'
                     : 'glass-card border-white/10 text-slate-300 hover:text-white font-bold'
                 }`}
                 title="Alternar entre contagem de repetições e sustentação isométrica em segundos"
@@ -1476,7 +1476,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     : 'glass-card border border-white/10'
                 }`}
               >
-                <div className="text-[11px] uppercase font-extrabold tracking-widest text-slate-400 flex items-center gap-1.5">
+                <div className="text-[0.75rem] uppercase font-bold tracking-widest text-slate-400 flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-amber-400 animate-bounce" /> Sustentação Isométrica (Hold)
                 </div>
 
@@ -1508,7 +1508,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
+                    <span className={`text-5xl sm:text-6xl font-bold font-mono tracking-tight tabular-nums ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
                       {isometricSecondsLeft}s
                     </span>
                     <span className="text-xs text-slate-400 font-semibold mt-1 tabular-nums">Meta: {isometricInitialSeconds}s</span>
@@ -1546,7 +1546,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         }}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold transition active:scale-95 ${
                           isometricInitialSeconds === sec
-                            ? 'bg-emerald-500 text-slate-950 font-black'
+                            ? 'bg-emerald-500 text-slate-950 font-bold'
                             : isOutdoorMode
                             ? 'border border-white/40 text-white'
                             : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1580,7 +1580,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <button
                     type="button"
                     onClick={toggleIsometricTimer}
-                    className={`min-h-[56px] px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 flex-1 ${
+                    className={`min-h-[56px] px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 flex-1 ${
                       isometricTimerRunning
                         ? 'bg-amber-500 text-slate-950 shadow-amber-500/25 glow-amber'
                         : isOutdoorMode
@@ -1614,9 +1614,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     soundManager.triggerHaptic([40]);
                     handleCompleteIsometricSet();
                   }}
-                  className={`w-full min-h-[56px] py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition active:scale-98 ${
+                  className={`w-full min-h-[56px] py-3.5 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition active:scale-98 ${
                     isOutdoorMode
-                      ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-black text-base shadow-xl'
+                      ? 'border-2 border-emerald-400 bg-emerald-400 text-black font-bold text-base shadow-xl'
                       : 'glass-card hover:bg-white/[0.08] text-emerald-300 border border-emerald-500/30'
                   }`}
                 >
@@ -1633,7 +1633,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     : 'glass-card border border-white/10'
                 }`}
               >
-                <div className={`text-[11px] uppercase font-extrabold tracking-widest text-center ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
+                <div className={`text-[0.75rem] uppercase font-bold tracking-widest text-center ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
                   Repetições Concluídas nesta Série
                 </div>
 
@@ -1647,7 +1647,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     }}
                     className={`w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center active:scale-90 transition shadow-lg shrink-0 ${
                       isOutdoorMode
-                        ? 'border-2 border-white bg-black text-white text-3xl font-black'
+                        ? 'border-2 border-white bg-black text-white text-3xl font-bold'
                         : 'glass-card hover:bg-white/[0.1] border border-white/10 text-slate-100'
                     }`}
                     aria-label="Diminuir repetição"
@@ -1656,10 +1656,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   </button>
 
                   <div className="flex flex-col items-center min-w-[90px]">
-                    <span className={`text-6xl sm:text-7xl font-black font-mono tracking-tight drop-shadow-md tabular-nums leading-none ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
+                    <span className={`text-6xl sm:text-7xl font-bold font-mono tracking-tight drop-shadow-md tabular-nums leading-none ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
                       {currentReps}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider mt-1">repetições</span>
+                    <span className="text-[0.75rem] text-slate-400 font-bold uppercase tracking-wider mt-1">repetições</span>
                   </div>
 
                   <button
@@ -1670,7 +1670,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     }}
                     className={`w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center active:scale-90 transition shadow-lg shrink-0 ${
                       isOutdoorMode
-                        ? 'border-2 border-white bg-black text-white text-3xl font-black'
+                        ? 'border-2 border-white bg-black text-white text-3xl font-bold'
                         : 'glass-card hover:bg-white/[0.1] border border-white/10 text-slate-100'
                     }`}
                     aria-label="Aumentar repetição"
@@ -1685,7 +1685,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     ? 'bg-black border-white/30 text-white'
                     : 'bg-white/[0.04] border-white/5 text-slate-400'
                 }`}>
-                  <span className="font-bold text-[11px]">Carga Extra:</span>
+                  <span className="font-bold text-[0.75rem]">Carga Extra:</span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -1693,12 +1693,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([15]);
                         setCurrentWeightKg(prev => Math.max(0, prev - 2));
                       }}
-                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
+                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[0.75rem]"
                       aria-label="Diminuir 2kg"
                     >
                       -2
                     </button>
-                    <span className="font-mono font-extrabold text-xs text-emerald-400 min-w-14 text-center tabular-nums">
+                    <span className="font-mono font-bold text-xs text-emerald-400 min-w-14 text-center tabular-nums">
                       {currentWeightKg > 0 ? `+${formatWeightValue(currentWeightKg, weightUnit)}` : `0 ${weightUnit} (Livre)`}
                     </span>
                     <button
@@ -1707,7 +1707,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         soundManager.triggerHaptic([15]);
                         setCurrentWeightKg(prev => prev + 2);
                       }}
-                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[11px]"
+                      className="w-11 h-11 rounded-lg glass-card text-slate-300 font-bold active:scale-90 flex items-center justify-center border border-white/5 text-[0.75rem]"
                       aria-label="Aumentar 2kg"
                     >
                       +2
@@ -1738,7 +1738,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {/* Alerta Visual de Descanso Concluído */}
             {showRestDoneAlert && (
               <div className="w-full p-4 rounded-3xl bg-emerald-500 text-slate-950 flex flex-col items-center justify-center space-y-2.5 animate-bounce shadow-2xl border-2 border-white">
-                <div className="flex items-center gap-2 font-black text-sm uppercase tracking-wider">
+                <div className="flex items-center gap-2 font-bold text-sm uppercase tracking-wider">
                   <BellRing className="w-6 h-6 fill-current animate-pulse" />
                   Descanso Finalizado!
                 </div>
@@ -1752,7 +1752,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     setShowRestDoneAlert(false);
                     advanceToNextSetOrExercise();
                   }}
-                  className="w-full min-h-[52px] py-3 px-6 rounded-2xl bg-slate-950 text-white font-black text-sm active:scale-98 shadow-xl mt-1 flex items-center justify-center gap-2"
+                  className="w-full min-h-[52px] py-3 px-6 rounded-2xl bg-slate-950 text-white font-bold text-sm active:scale-98 shadow-xl mt-1 flex items-center justify-center gap-2"
                 >
                   <span>Iniciar Próxima Série Agora</span>
                   <ChevronRight className="w-5 h-5 stroke-[3]" />
@@ -1761,10 +1761,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             )}
 
             <div className="text-center">
-              <span className="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 glow-emerald">
+              <span className="px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 glow-emerald">
                 Intervalo de Recuperação
               </span>
-              <h3 className={`text-xl sm:text-2xl font-black mt-2 tracking-tight ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
+              <h3 className={`text-xl sm:text-2xl font-bold mt-2 tracking-tight ${isOutdoorMode ? 'text-white' : 'text-slate-100'}`}>
                 Respire Fundo & Recupere
               </h3>
             </div>
@@ -1801,7 +1801,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 <span
                   role="timer"
                   aria-label={`Descanso: ${restSecondsLeft} segundos restantes`}
-                  className={`text-5xl sm:text-6xl font-black font-mono tracking-tight tabular-nums transition-transform ${
+                  className={`text-5xl sm:text-6xl font-bold font-mono tracking-tight tabular-nums transition-transform ${
                     restSecondsLeft <= 3
                       ? 'text-rose-500 scale-110 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]'
                       : restSecondsLeft <= 5
@@ -1821,7 +1821,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
             {/* Presets Configuráveis de Descanso */}
             <div className="flex flex-col items-center space-y-1.5 w-full max-w-xs">
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
+              <span className={`text-[0.75rem] font-bold uppercase tracking-wider ${isOutdoorMode ? 'text-white' : 'text-slate-400'}`}>
                 Ajustar Tempo de Descanso:
               </span>
               <div className="flex items-center justify-center gap-1.5 flex-wrap">
@@ -1830,9 +1830,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     key={sec}
                     type="button"
                     onClick={() => handleSetRestDuration(sec)}
-                    className={`min-h-11 px-3 rounded-xl text-xs font-black transition active:scale-95 ${
+                    className={`min-h-11 px-3 rounded-xl text-xs font-bold transition active:scale-95 ${
                       restInitialSeconds === sec
-                        ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
+                        ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
                         : isOutdoorMode
                         ? 'border-2 border-white bg-black text-white'
                         : 'glass-card border border-white/10 text-slate-300 hover:text-white'
@@ -1849,7 +1849,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => handleAdjustRest(-15)}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 ${
+                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-bold transition active:scale-95 flex items-center justify-center shrink-0 ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 hover:bg-white/[0.08]'
@@ -1862,9 +1862,9 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <button
                 type="button"
                 onClick={toggleRestTimer}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 border ${
+                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-bold transition active:scale-95 flex items-center justify-center shrink-0 border ${
                   !isRestTimerRunning
-                    ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-md'
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 font-bold shadow-md'
                     : isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 border-white/10 hover:text-white'
@@ -1881,7 +1881,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   soundManager.triggerHaptic([40]);
                   handleSkipRest();
                 }}
-                className={`h-12 min-h-[48px] px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 shadow-xl transition active:scale-95 flex-1 truncate ${
+                className={`h-12 min-h-[48px] px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xl transition active:scale-95 flex-1 truncate ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-emerald-400 text-black text-sm'
                     : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
@@ -1895,7 +1895,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => handleAdjustRest(30)}
-                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center shrink-0 ${
+                className={`h-12 min-h-[48px] px-3.5 rounded-2xl text-xs font-bold transition active:scale-95 flex items-center justify-center shrink-0 ${
                   isOutdoorMode
                     ? 'border-2 border-white bg-black text-white'
                     : 'glass-card text-slate-200 hover:bg-white/[0.08]'
@@ -1911,7 +1911,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-300">Como sentiu a última série?</span>
                 {lastSetFeedback && (
-                  <span className="text-[10px] text-emerald-400 font-semibold">Registrado</span>
+                  <span className="text-[0.75rem] text-emerald-400 font-semibold">Registrado</span>
                 )}
               </div>
               <div className="rpe-grid grid gap-1.5">
@@ -1961,7 +1961,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
               {lastSetFeedback === 'dificil' && (
                 <div className="pt-2 border-t border-white/5">
-                  <span className="text-[11px] text-amber-300 flex items-center gap-1">
+                  <span className="text-[0.75rem] text-amber-300 flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Série difícil registrada. Ajuste as próximas séries conforme a sensação.
                   </span>
                 </div>
@@ -1986,13 +1986,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     </span>
                   ))}
                   <div className="min-w-0">
-                    <span className="text-emerald-400 font-extrabold block text-[10px] uppercase tracking-widest">
+                    <span className="text-emerald-400 font-bold block text-[0.75rem] uppercase tracking-widest">
                       A Seguir:
                     </span>
-                    <span className="font-black text-slate-100 text-xs sm:text-sm truncate block">
+                    <span className="font-bold text-slate-100 text-xs sm:text-sm truncate block">
                       {nextExerciseData.name}
                     </span>
-                    <span className="text-slate-400 block text-[10px] sm:text-[11px] mt-0.5 font-medium truncate">
+                    <span className="text-slate-400 block text-[0.75rem] sm:text-[0.75rem] mt-0.5 font-semibold truncate">
                       {nextIsSameExercise ? `Série ${setIndex + 2} de ${currentRoutineExercise.sets}` : 'Primeira série do próximo'}
                     </span>
                   </div>
@@ -2009,6 +2009,23 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       {/* Bottom Workout Navigation Bar: CTA principal fixo (Concluir série) + ações secundárias */}
       <footer className="w-full shrink-0 glass-panel border-t border-white/10 backdrop-blur-2xl px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] box-border">
         <div className="w-full max-w-md mx-auto flex flex-col gap-2">
+          {phase === 'exercise' && isIsometric && !isFocusMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.triggerHaptic([40]);
+                handleCompleteIsometricSet();
+              }}
+              className={`w-full min-h-[56px] py-3.5 px-5 rounded-2xl font-bold text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
+                isOutdoorMode
+                  ? 'border-2 border-white bg-emerald-400 text-black'
+                  : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
+              }`}
+            >
+              <CheckCircle2 className="w-6 h-6 stroke-[3]" />
+              <span>CONCLUIR SÉRIE ISOMÉTRICA ({isometricInitialSeconds - Math.max(0, isometricSecondsLeft) || isometricInitialSeconds}S)</span>
+            </button>
+          )}
           {phase === 'exercise' && !isIsometric && !isFocusMode && (
             <button
               type="button"
@@ -2016,7 +2033,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 soundManager.triggerHaptic([50]);
                 handleCompleteRepsSet();
               }}
-              className={`w-full min-h-[56px] py-3.5 px-5 rounded-2xl font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
+              className={`w-full min-h-[56px] py-3.5 px-5 rounded-2xl font-bold text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
                 isOutdoorMode
                   ? 'border-2 border-white bg-emerald-400 text-black'
                   : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
@@ -2075,7 +2092,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             onClick={e => e.stopPropagation()}
           >
             <div className="p-4 border-b border-white/10 flex items-center justify-between shrink-0">
-              <h3 className="font-black text-sm text-slate-100 flex items-center gap-2 tracking-tight">
+              <h3 className="font-bold text-sm text-slate-100 flex items-center gap-2 tracking-tight">
                 <HelpCircle className="w-4 h-4 text-emerald-400" />
                 Guia de Postura: {currentExerciseData.name}
               </h3>
@@ -2092,7 +2109,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
               {currentRoutineExercise.isWarmup && warmupBlockPhoto ? (
                 <>
                   <img src={warmupBlockPhoto.src} alt={warmupBlockPhoto.alt} width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="w-full rounded-[12px] object-cover aspect-[4/3]" />
-                  <p className="text-[13px] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
+                  <p className="text-[0.8125rem] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
                 </>
               ) : getPersonalExercise(currentRoutineExercise.exerciseId) ? (
                 <>
@@ -2100,14 +2117,14 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     exercise={getPersonalExercise(currentRoutineExercise.exerciseId)!}
                     photo={personalExercisePhoto(getPersonalExercise(currentRoutineExercise.exerciseId)!)}
                   />
-                  <p className="text-[13px] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
+                  <p className="text-[0.8125rem] text-[var(--cf-text)]">{getPersonalExercise(currentRoutineExercise.exerciseId)?.description}</p>
                 </>
               ) : null}
             </div>
             <div className="p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] border-t border-white/10 flex justify-end shrink-0">
               <button
                 onClick={() => setShowPostureDrawer(false)}
-                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 glow-emerald"
+                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/25 glow-emerald"
               >
                 Continuar Treino
               </button>
@@ -2121,16 +2138,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       {showExitConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowExitConfirm(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="exit-title" className="w-full max-w-sm rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4" onClick={e => e.stopPropagation()}>
-            <h2 id="exit-title" className="cf-display text-[16px] font-bold text-[var(--cf-text)]">Finalizar treino?</h2>
-            <p className="text-[13px] text-[var(--cf-muted)] mt-1">O que já foi feito fica no resumo antes de salvar.</p>
+            <h2 id="exit-title" className="cf-display text-[1rem] font-bold text-[var(--cf-text)]">Finalizar treino?</h2>
+            <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">O que já foi feito fica no resumo antes de salvar.</p>
             <div className="mt-4 flex flex-col gap-2">
-              <button type="button" onClick={() => { setShowExitConfirm(false); handleTriggerFinish(); }} className="min-h-11 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-bg)] font-bold text-[13px]">
+              <button type="button" onClick={() => { setShowExitConfirm(false); handleTriggerFinish(); }} className="min-h-11 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-bg)] font-bold text-[0.8125rem]">
                 Concluir e Salvar
               </button>
-              <button type="button" onClick={() => setShowExitConfirm(false)} className="min-h-11 rounded-xl border border-[var(--cf-border)] text-[var(--cf-text)] font-semibold text-[13px]">
+              <button type="button" onClick={() => setShowExitConfirm(false)} className="min-h-11 rounded-xl border border-[var(--cf-border)] text-[var(--cf-text)] font-semibold text-[0.8125rem]">
                 Continuar treino
               </button>
-              <button type="button" onClick={() => { setShowExitConfirm(false); onExitWorkout(); }} className="min-h-11 rounded-xl text-[var(--cf-muted)] text-[13px]">
+              <button type="button" onClick={() => { setShowExitConfirm(false); onExitWorkout(); }} className="min-h-11 rounded-xl text-[var(--cf-muted)] text-[0.8125rem]">
                 Sair sem salvar
               </button>
             </div>

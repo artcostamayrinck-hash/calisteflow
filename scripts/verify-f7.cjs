@@ -536,6 +536,9 @@ async function main() {
     // I7: acabamento da vistoria UX (20 achados + ressalvas R1/R2/R3 do I6).
     const i7 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f7-i7.cjs')], { stdio: 'inherit', cwd: process.cwd() });
     check(i7.status === 0, 'I7 acabamento UX completo no build', `exit=${i7.status}`);
+    // I8 Onda 1: tokens, primitivos ui/*, R1/R2/R3 do I7 e texto grande em rem.
+    const o1 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o1.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(o1.status === 0, 'I8 Onda 1 fundacao visual completa no build', `exit=${o1.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}

@@ -4,7 +4,7 @@ export interface CircularProgressProps {
   value: number; // 0 to 100
   size?: number; // px, default 120
   strokeWidth?: number; // px, default 8
-  variant?: 'emerald' | 'cyan' | 'amber' | 'red';
+  variant?: 'accent' | 'warn' | 'danger' | 'rest';
   children?: React.ReactNode;
   className?: string;
 }
@@ -13,7 +13,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
   value,
   size = 120,
   strokeWidth = 8,
-  variant = 'emerald',
+  variant = 'accent',
   children,
   className = '',
 }) => {
@@ -23,10 +23,10 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
   const strokeColors = {
-    emerald: '#10b981',
-    cyan: '#06b6d4',
-    amber: '#f59e0b',
-    red: '#ef4444',
+    accent: 'var(--cf-accent)',
+    warn: 'var(--cf-warn)',
+    danger: 'var(--cf-danger)',
+    rest: 'var(--cf-rest)',
   };
 
   return (
@@ -34,13 +34,13 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
       className={`relative inline-flex items-center justify-center ${className}`}
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} className="transform -rotate-90">
+      <svg width={size} height={size} className="transform -rotate-90" aria-hidden="true">
         {/* Background track */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="rgba(51, 65, 85, 0.4)"
+          stroke="var(--cf-track)"
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -66,4 +66,3 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
     </div>
   );
 };
-

@@ -48,7 +48,7 @@ export const TabList: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     role="tablist"
-    className={`inline-flex p-1 bg-slate-900/90 border border-slate-800 rounded-2xl gap-1 overflow-x-auto max-w-full scrollbar-none ${className}`}
+    className={`inline-flex p-1 bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[var(--cf-radius-lg)] gap-1 overflow-x-auto max-w-full scrollbar-none ${className}`}
     {...props}
   >
     {children}
@@ -78,10 +78,10 @@ export const TabTrigger: React.FC<TabTriggerProps> = ({
       type="button"
       aria-selected={isSelected}
       onClick={() => ctx.setActiveTab(value)}
-      className={`h-9 sm:h-10 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+      className={`min-h-[44px] px-3 sm:px-4 rounded-[var(--cf-radius-md)] text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-accent)] ${
         isSelected
-          ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold'
-          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+          ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-card)] font-bold'
+          : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)]'
       } ${className}`}
       {...props}
     >
@@ -116,4 +116,3 @@ export const TabContent: React.FC<TabContentProps> = ({
     </div>
   );
 };
-

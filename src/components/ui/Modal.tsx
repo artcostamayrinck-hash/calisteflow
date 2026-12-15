@@ -48,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--cf-overlay)] backdrop-blur-md animate-in fade-in duration-200"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -57,19 +57,19 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         ref={modalRef}
-        className={`w-full ${maxWidthClasses[maxWidth]} bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-in zoom-in-95 duration-200`}
+        className={`w-full ${maxWidthClasses[maxWidth]} bg-[var(--cf-surface)] text-[var(--cf-text)] border border-[var(--cf-border)] rounded-[var(--cf-radius-xl)] shadow-[var(--cf-shadow-overlay)] overflow-hidden flex flex-col max-h-[90dvh] animate-in zoom-in-95 duration-200`}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-slate-800/80 shrink-0">
+          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-[var(--cf-border)] shrink-0">
             <div>
               {title && (
-                <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-[var(--cf-text)] flex items-center gap-2">
                   {title}
                 </h2>
               )}
               {description && (
-                <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                <p className="text-xs sm:text-sm text-[var(--cf-muted)] mt-1">
                   {description}
                 </p>
               )}
@@ -79,10 +79,10 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 w-10 min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+                className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-[var(--cf-radius-md)] flex items-center justify-center text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-accent)] cursor-pointer"
                 aria-label="Fechar modal"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -96,4 +96,3 @@ export const Modal: React.FC<ModalProps> = ({
     </div>
   );
 };
-
