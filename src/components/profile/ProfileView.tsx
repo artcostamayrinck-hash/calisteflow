@@ -11,7 +11,7 @@ import { TrainingProfileModal } from './TrainingProfileModal';
 import { BackupRestoreModal } from '../pwa/BackupRestoreModal';
 import { InstallGuideModal } from '../pwa/InstallGuideModal';
 import { ThemeSelector } from '../layout/ThemeSelector';
-import { ChevronRight, ShieldCheck, Timer, Download, Database, Trash2 } from 'lucide-react';
+import { ChevronRight, ShieldCheck, Timer, Download, Database, Trash2, AlertCircle } from 'lucide-react';
 
 interface ProfileViewProps {
   workoutCount: number;
@@ -237,7 +237,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                 ariaLabel="Ativar lembrete"
               />
             </label>
-            {reminderMessage && <p className="text-[0.75rem] text-[var(--cf-accent)] mt-1" role="alert">{reminderMessage}</p>}
+            {reminderMessage && (
+              <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-warn-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-warn)] mt-2" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{reminderMessage}</span>
+              </p>
+            )}
             {reminder.enabled && (
               <>
                 <label className="block text-[0.75rem] text-[var(--cf-muted)] mt-2">
@@ -310,7 +314,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
       <button
         type="button"
         onClick={handleDelete}
-        className="w-full min-h-11 flex items-center justify-center gap-2 rounded-xl border border-[#7f1d1d] text-[#f87171] text-[0.8125rem] font-bold"
+        className="w-full min-h-11 flex items-center justify-center gap-2 rounded-[var(--cf-radius-md)] border border-[var(--cf-danger)] text-[var(--cf-danger)] text-[0.8125rem] font-bold"
       >
         <Trash2 className="w-4 h-4" aria-hidden="true" />
         {confirmDelete ? 'Confirmar exclusão de todos os dados locais' : 'Apagar dados locais'}
@@ -324,7 +328,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
           Cancelar
         </button>
       )}
-      {deleteError && <p className="text-[0.75rem] text-[#f87171] mt-2">{deleteError}</p>}
+      {deleteError && (
+        <p className="flex items-start gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] px-3 py-2 text-[0.75rem] text-[var(--cf-danger)] mt-2" role="alert">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{deleteError}</span>
+        </p>
+      )}
 
       <p className="text-[0.75rem] text-[var(--cf-muted)] mt-4 px-1">
         Os dados ficam neste dispositivo. Nada é enviado para servidor.

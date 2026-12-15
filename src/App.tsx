@@ -322,7 +322,7 @@ export function App() {
 
       {/* Barra superior: marca, busca e perfil */}
       <header className="sticky top-0 z-30 bg-[var(--cf-bg)]/95 border-b border-[var(--cf-border)] px-3 sm:px-6 backdrop-blur-2xl">
-        <div className="max-w-[720px] mx-auto flex items-center justify-between gap-2 min-h-[53px]">
+        <div className="max-w-[840px] mx-auto flex items-center justify-between gap-2 min-h-[53px]">
           <a
             href="/"
             onClick={(e) => {
@@ -425,7 +425,7 @@ export function App() {
 
       {/* Main Tab Content View */}
       <div className="flex-1 w-full md:pl-[132px]">
-      <main className="max-w-[720px] mx-auto w-full p-4 sm:p-6 pb-[calc(var(--dock-top-offset,5.5rem)+1rem)] md:pb-6">
+      <main className="max-w-[840px] mx-auto w-full p-4 sm:p-6 pb-[calc(var(--dock-top-offset,5.5rem)+1rem)] md:pb-6">
         <Suspense fallback={<ViewFallback />}>
         {activeTab === 'home' && (
           <HomeView

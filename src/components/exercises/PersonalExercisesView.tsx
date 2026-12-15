@@ -53,7 +53,7 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
       {groups.length > 0 && (
         <div className="flex gap-1.5 overflow-x-auto cf-chip-row py-1 mb-1" role="group" aria-label="Filtrar por grupo">
           {['todos', ...groups].map(item => (
-            <button key={item} type="button" onClick={() => setGroup(item)} aria-pressed={group === item} className={`min-h-11 px-3 rounded-[10px] border text-[0.75rem] font-semibold whitespace-nowrap ${group === item ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>
+            <button key={item} type="button" onClick={() => setGroup(item)} aria-pressed={group === item} className={`min-h-11 px-3 rounded-[var(--cf-radius-md)] border text-[0.75rem] font-semibold whitespace-nowrap ${group === item ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>
               {item === 'todos' ? 'Todos' : PERSONAL_MUSCLE_LABELS[item as keyof typeof PERSONAL_MUSCLE_LABELS] ?? item}
             </button>
           ))}
@@ -61,12 +61,19 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-[0.8125rem] text-[var(--cf-muted)] py-4">Nenhum exercício encontrado.</p>
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-6 text-center">
+          <Search className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[0.875rem] font-semibold text-[var(--cf-text)] mt-2">Nenhum exercício encontrado</p>
+          <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">Tente outro nome ou grupo muscular.</p>
+          <button type="button" onClick={() => { setQuery(''); setGroup('todos'); }} className="min-h-11 mt-3 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
+            Limpar filtros
+          </button>
+        </div>
       ) : (
-        <ul className="list-none p-0 m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <ul className="list-none p-0 m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {filtered.map(exercise => (
             <li key={exercise.id} className="min-w-0">
-              <button type="button" onClick={() => setSelected(exercise)} className="w-full h-full min-h-14 flex items-center gap-3 rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left">
+              <button type="button" onClick={() => setSelected(exercise)} className="w-full h-full min-h-14 flex items-center gap-3 rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left active:scale-[0.99] transition">
                 <PersonalExercisePhotoBlock exercise={exercise} photo={personalExercisePhoto(exercise)} variant="thumb" decorative />
                 <span className="min-w-0">
                   <span className="block text-[0.875rem] font-semibold text-[var(--cf-text)] break-words">{exercise.name}</span>
@@ -81,8 +88,8 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
       )}
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4" onClick={() => setSelected(null)}>
-          <div role="dialog" aria-modal="true" aria-label={selected.name} className="w-full max-w-[560px] max-h-[92dvh] overflow-y-auto rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4" onClick={event => event.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cf-overlay)] p-0 sm:p-4" onClick={() => setSelected(null)}>
+          <div role="dialog" aria-modal="true" aria-label={selected.name} className="w-full max-w-[560px] max-h-[92dvh] overflow-y-auto rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-bg)] text-[var(--cf-text)] shadow-[var(--cf-shadow-overlay)] p-4" onClick={event => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-2 mb-2">
               <h2 className="cf-display text-[1.25rem] font-bold text-[var(--cf-text)] break-words">{selected.name}</h2>
               <button type="button" onClick={() => setSelected(null)} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]"><X className="w-5 h-5" aria-hidden="true" /></button>

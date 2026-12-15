@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Routine, WeeklyPlan, WorkoutSession } from '../../types';
 import { routineDays, routineMinutes, routineTotalSets } from '../../utils/personalPlan';
 import { soundManager } from '../../utils/audio';
-import { Plus, Search, X, Dumbbell } from 'lucide-react';
+import { Plus, Search, X, Dumbbell, AlertCircle } from 'lucide-react';
 
 interface RoutineListViewProps {
   routines: Routine[];
@@ -41,11 +41,11 @@ export const RoutineListView = ({
       </header>
 
       <div className="flex gap-1.5 mb-3" role="group" aria-label="Rotinas ou semana">
-        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Rotinas</button>
-        <button type="button" onClick={onOpenWeek} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Semana</button>
+        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Rotinas</button>
+        <button type="button" onClick={onOpenWeek} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Semana</button>
       </div>
 
-      <button type="button" onClick={onCreateNewRoutine} className="w-full min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold flex items-center justify-center gap-2 mb-3">
+      <button type="button" onClick={onCreateNewRoutine} className="w-full min-h-12 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] cf-display text-[0.875rem] font-bold flex items-center justify-center gap-2 mb-3 active:scale-[0.98] transition">
         <Plus className="w-4 h-4" aria-hidden="true" /> Nova rotina
       </button>
 
@@ -60,19 +60,25 @@ export const RoutineListView = ({
       </label>
 
       {routines.length === 0 ? (
-        <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 text-center">
-          <Dumbbell className="w-8 h-8 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
-          <p className="text-[0.875rem] font-semibold text-[var(--cf-text)] mt-2">Nenhuma rotina ainda</p>
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-6 text-center">
+          <Dumbbell className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[1rem] font-semibold text-[var(--cf-text)] mt-2">Nenhuma rotina ainda</p>
           <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">Crie a primeira rotina e atribua aos dias da semana.</p>
+          <button type="button" onClick={onCreateNewRoutine} className="min-h-11 mt-3 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">
+            Criar rotina
+          </button>
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-[0.8125rem] text-[var(--cf-muted)]">Nenhuma rotina com esse nome.</p>
+        <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-6 text-center">
+          <Search className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
+          <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-2">Nenhuma rotina com esse nome.</p>
+        </div>
       ) : (
         <div className="flex flex-col gap-2">
           {filtered.map(routine => {
             const days = routineDays(weeklyPlan, routine.id);
             return (
-              <article key={routine.id} className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
+              <article key={routine.id} className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                 <h2 className="text-[0.9375rem] font-bold text-[var(--cf-text)] break-words">{routine.title}</h2>
                 <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">
                   {routineMinutes(routine)} min · {routine.exercises.length} exercícios · {routine.circuit ? 'circuito' : `${routineTotalSets(routine)} séries`}
@@ -86,18 +92,21 @@ export const RoutineListView = ({
                   {days.length > 0 ? days.map(day => WEEKDAYS[day]).join(', ') : 'Sem dia atribuído'}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  <button type="button" onClick={() => onStartRoutine(routine)} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Treinar</button>
-                  <button type="button" onClick={() => onEditRoutine(routine)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Editar</button>
-                  <button type="button" onClick={() => onDuplicateRoutine(routine)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Duplicar</button>
-                  <button type="button" onClick={() => { soundManager.triggerHaptic([20]); setPendingDelete(routine.id); }} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Excluir</button>
+                  <button type="button" onClick={() => onStartRoutine(routine)} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold active:scale-[0.98] transition">Treinar</button>
+                  <button type="button" onClick={() => onEditRoutine(routine)} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Editar</button>
+                  <button type="button" onClick={() => onDuplicateRoutine(routine)} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-muted)]">Duplicar</button>
+                  <button type="button" onClick={() => { soundManager.triggerHaptic([20]); setPendingDelete(routine.id); }} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Excluir</button>
                 </div>
 
                 {pendingDelete === routine.id && (
-                  <div className="mt-2 rounded-[12px] border border-[var(--cf-border)] p-2" role="alertdialog" aria-label="Confirmar exclusão">
-                    <p className="text-[0.8125rem] text-[var(--cf-text)]">Excluir "{routine.title}"? Os dias que usam esta rotina ficam sem rotina. Sessões salvas não são apagadas.</p>
+                  <div className="mt-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger-bg)] p-3 text-[var(--cf-danger)]" role="alertdialog" aria-label="Confirmar exclusão">
+                    <p className="text-[0.8125rem] flex items-start gap-1.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span className="text-[var(--cf-text)]">Excluir "{routine.title}"? Os dias que usam esta rotina ficam sem rotina. Sessões salvas não são apagadas.</span>
+                    </p>
                     <div className="flex gap-2 mt-2">
-                      <button type="button" onClick={() => { onDeleteRoutine(routine.id); setPendingDelete(null); }} className="min-h-11 px-3 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Excluir rotina</button>
-                      <button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 px-3 rounded-[10px] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Cancelar</button>
+                      <button type="button" onClick={() => { onDeleteRoutine(routine.id); setPendingDelete(null); }} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold">Excluir rotina</button>
+                      <button type="button" onClick={() => setPendingDelete(null)} className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[0.8125rem] font-semibold text-[var(--cf-text)]">Cancelar</button>
                     </div>
                   </div>
                 )}
