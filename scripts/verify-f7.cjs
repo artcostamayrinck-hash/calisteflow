@@ -303,8 +303,9 @@ async function main() {
     await waitFor(ws, `Boolean(document.querySelector('[data-view="treinos-hub"]'))`);
     const hub = await evalJs(ws, `document.querySelector('[data-view="treinos-hub"]').innerText.replace(/\\s+/g,' ')`);
     check(!/Programas/.test(hub), '8 hub sem linha Programas');
-    const hubRows = await evalJs(ws, `document.querySelectorAll('[data-view="treinos-hub"] button[aria-label^="Abrir "]').length`);
-    check(hubRows === 3, 'I2 hub Treinos tem exatamente 3 linhas', String(hubRows));
+    const hubRows = await evalJs(ws, `[...document.querySelectorAll('[data-view="treinos-hub"] button[aria-label^="Abrir "]')].map(b=>b.getAttribute('aria-label'))`);
+    check(hubRows.length === 5, 'I7 hub Treinos tem 5 linhas (rotinas, semana, exercícios, mobilidade, histórico)', JSON.stringify(hubRows));
+    check(hubRows.some(label => /Mobilidade/.test(label)) && hubRows.some(label => /Semana/.test(label)), 'I7 hub inclui Mobilidade e Semana');
     const hubFirst = await evalJs(ws, `(() => { const b=document.querySelector('[data-view="treinos-hub"] button[aria-label^="Abrir "]'); return b?.getAttribute('aria-label') || ''; })()`);
     check(/Minhas rotinas/.test(hubFirst), 'I2 Minhas rotinas é a primeira linha', hubFirst);
 
@@ -356,17 +357,18 @@ async function main() {
     const historyText = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); return root ? root.innerText.replace(/\\s+/g,' ') : ''; })()`);
     check(/treinos? nesta semana/i.test(historyText), 'I2 Histórico mostra treinos da semana sem streak', historyText.slice(0, 120));
     check(!/Streak|Evolução|Progressão|PRs|Relatórios|Jornada/.test(historyText), 'I2 Histórico sem abas removidas', historyText.slice(0, 120));
-    const opened = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    const opened = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e anotações/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
     check(opened, 'I2 Histórico abre detalhe da sessão');
     await wait(300);
     const sourceDayText = await evalJs(ws, `document.querySelector('[data-view="history"]').innerText.replace(/\\s+/g,' ')`);
     check(/Rotina: Push & Core \(quinta\)/.test(sourceDayText), 'I4 sessão de outro dia cita a rotina e o dia de origem', sourceDayText.slice(0, 160));
-    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Diário da sessão')`, 5000);
-    const openedDiary = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Registrar no diário/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
-    check(openedDiary, 'I2 diário abre formulário dentro da sessão');
-    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Salvar diário')`, 5000);
-    const diary = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); const text=root ? root.innerText.replace(/\\s+/g,' ') : ''; const placeholders=[...root.querySelectorAll('input,textarea')].map(el=>el.getAttribute('placeholder')||''); return { text, placeholders }; })()`);
-    check(/Diário da sessão/.test(diary.text) && diary.placeholders.includes('Dificuldades') && diary.placeholders.includes('Melhorias') && diary.placeholders.includes('Objetivos pessoais'), 'I2 diário dentro da sessão com campos', JSON.stringify(diary.placeholders));
+    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Anotações da sessão')`, 5000);
+    const openedDiary = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Registrar anotações/.test(x.textContent||'')); if(!b) return false; b.click(); return true; })()`);
+    check(openedDiary, 'I7 anotações abrem formulário dentro da sessão');
+    await waitFor(ws, `document.querySelector('[data-view="history"]')?.innerText.includes('Salvar anotações')`, 5000);
+    const diary = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="history"]'); const text=root ? root.innerText.replace(/\\s+/g,' ') : ''; const placeholders=[...root.querySelectorAll('input,textarea')].map(el=>el.getAttribute('placeholder')||''); const pressed=[...root.querySelectorAll('button[aria-pressed]')].filter(b=>/^(Ótimo|Bom|Moderado|Cansado|Desconforto)$/.test(b.textContent.trim()) && b.getAttribute('aria-pressed')==='true').map(b=>b.textContent.trim()); return { text, placeholders, pressed }; })()`);
+    check(/Anotações da sessão/.test(diary.text) && diary.placeholders.includes('Dificuldades') && diary.placeholders.includes('Melhorias') && diary.placeholders.includes('Objetivos pessoais'), 'I2 diário dentro da sessão com campos', JSON.stringify(diary.placeholders));
+    check(diary.pressed.length === 0, 'I7 sensação não vem pré-selecionada como bom', JSON.stringify(diary.pressed));
 
     // I4/14.4: progressão sugerida após 2 sessões no topo, com Aplicar/Deixar.
     await evalJs(ws, `(() => {
@@ -381,7 +383,7 @@ async function main() {
     await waitFor(ws, `Boolean(document.querySelector('[data-view="home"]'))`);
     await send(ws, 'Page.navigate', { url: `${origin}/?shortcut=history` });
     await waitFor(ws, `Boolean(document.querySelector('[data-view="history"]'))`, 15000);
-    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e diário/.test(x.textContent||'')); b.click(); return true; })()`);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('[data-view="history"] button')].find(x=>/Ver séries e anotações/.test(x.textContent||'')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-block="progressao-sugerida"]'))`, 10000);
     const suggestion = await evalJs(ws, `(() => { const b=document.querySelector('[data-block="progressao-sugerida"]'); return { text: b.innerText.replace(/\\s+/g,' '), buttons: [...b.querySelectorAll('button')].map(x=>x.textContent.trim()) }; })()`);
     check(/15|14/.test(suggestion.text) && /Aplicar/.test(suggestion.text) && /Deixar como está/.test(suggestion.text), 'I4 progressão aparece com Aplicar e Deixar como está', suggestion.text.slice(0, 140));
@@ -531,6 +533,9 @@ async function main() {
     // I6: modo circuito em fluxo proprio (editor, player, voltas, pausa, histórico).
     const i6 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f7-i6.cjs')], { stdio: 'inherit', cwd: process.cwd() });
     check(i6.status === 0, 'I6 modo circuito completa o fluxo no build', `exit=${i6.status}`);
+    // I7: acabamento da vistoria UX (20 achados + ressalvas R1/R2/R3 do I6).
+    const i7 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f7-i7.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(i7.status === 0, 'I7 acabamento UX completo no build', `exit=${i7.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}

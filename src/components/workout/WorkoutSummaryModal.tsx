@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { WorkoutSession, MuscleGroup } from '../../types';
 import { MUSCLE_LABELS } from '../../utils/muscleLabels';
-import { Trophy, Clock, CheckCircle2, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Clock, Flame, ArrowRight, ShieldAlert } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { saveDiaryEntry } from '../../utils/storage';
 
@@ -79,38 +79,32 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="w-full max-w-lg glass-panel border border-white/10 rounded-3xl shadow-2xl p-6 sm:p-8 flex flex-col space-y-5 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden">
-        {/* Scrollable Body */}
+      <div className="w-full max-w-lg bg-[var(--cf-bg)] text-[var(--cf-text)] border border-[var(--cf-border)] rounded-3xl shadow-2xl p-5 sm:p-8 flex flex-col space-y-5 max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1">
-          {/* Celebration Header */}
           <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-500/25 to-teal-400/25 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto shadow-xl glow-emerald animate-bounce">
-              <Trophy className="w-8 h-8" />
+            <div className="w-16 h-16 rounded-3xl bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">Treino Concluído!</h2>
-            <p className="text-xs text-slate-400 font-medium">
+            <h2 className="text-2xl sm:text-3xl font-black text-[var(--cf-text)] tracking-tight">Treino Concluído!</h2>
+            <p className="text-xs text-[var(--cf-muted)] font-medium">
               Excelente trabalho! Você completou sua rotina com sucesso.
             </p>
-            <div className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 glow-emerald">
+            <div className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
               {session.routineTitle}
             </div>
           </div>
 
-          {/* D11: Cartão Comemorativo de Novos Recordes Pessoais (PRs) */}
           {session.newPRs && session.newPRs.length > 0 && (
-            <div className="glass-card p-4 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 space-y-2.5 shadow-xl glow-amber animate-in fade-in">
-              <div className="flex items-center gap-2 text-amber-300 font-black text-xs uppercase tracking-wider">
-                <Trophy className="w-4 h-4 text-amber-400 stroke-[2.5]" />
+            <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 space-y-2.5">
+              <div className="flex items-center gap-2 text-[var(--cf-accent)] font-black text-xs uppercase tracking-wider">
+                <Flame className="w-4 h-4" aria-hidden="true" />
                 <span>Novos Recordes Pessoais (PRs) Batidos!</span>
               </div>
               <div className="space-y-1.5">
                 {session.newPRs.map(pr => (
-                  <div
-                    key={pr.exerciseId}
-                    className="flex items-center justify-between p-2 rounded-xl bg-slate-950/40 border border-white/5 text-xs"
-                  >
-                    <span className="text-slate-200 font-bold">{pr.exerciseName}</span>
-                    <span className="font-mono font-black text-amber-300 bg-amber-500/20 px-2.5 py-0.5 rounded-lg border border-amber-500/30">
+                  <div key={pr.exerciseId} className="flex items-center justify-between p-2 rounded-xl bg-[var(--cf-bg)] border border-[var(--cf-border)] text-xs">
+                    <span className="text-[var(--cf-text)] font-bold">{pr.exerciseName}</span>
+                    <span className="font-mono font-black text-[var(--cf-accent)] px-2.5 py-0.5 rounded-lg border border-[var(--cf-green-line)]">
                       {pr.type === 'isometric_seconds' ? `${pr.value}s` : `${pr.value} reps`}
                     </span>
                   </div>
@@ -119,185 +113,159 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
             </div>
           )}
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div className="glass-card p-3.5 rounded-2xl border border-white/5 text-center">
-            <div className="flex items-center justify-center text-slate-400 mb-1">
-              <Clock className="w-4 h-4 text-emerald-400" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center">
+              <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><Clock className="w-4 h-4 text-[var(--cf-accent)]" /></div>
+              <div className="text-base font-black font-mono text-[var(--cf-text)]">{formatTime(session.durationSeconds)}</div>
+              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Duração Total</div>
             </div>
-            <div className="text-base font-black font-mono text-slate-100">
-              {formatTime(session.durationSeconds)}
+            <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center">
+              <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><CheckCircle2 className="w-4 h-4 text-[var(--cf-accent)]" /></div>
+              <div className="text-base font-black font-mono text-[var(--cf-text)]">{session.totalSetsCompleted}</div>
+              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Séries Concluídas</div>
             </div>
-            <div className="text-[11px] text-slate-400 font-medium">Duração Total</div>
-          </div>
-
-          <div className="glass-card p-3.5 rounded-2xl border border-white/5 text-center">
-            <div className="flex items-center justify-center text-slate-400 mb-1">
-              <CheckCircle2 className="w-4 h-4 text-cyan-400" />
-            </div>
-            <div className="text-base font-black font-mono text-slate-100">
-              {session.totalSetsCompleted}
-            </div>
-            <div className="text-[11px] text-slate-400 font-medium">Séries Concluídas</div>
-          </div>
-
-          <div className="glass-card p-3.5 rounded-2xl border border-white/5 text-center col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-center text-slate-400 mb-1">
-              <Flame className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="text-base font-black font-mono text-slate-100">
-              {session.totalRepsCompleted > 0
-                ? `${session.totalRepsCompleted} reps`
-                : `${session.totalIsometricSeconds}s`}
-            </div>
-            <div className="text-[11px] text-slate-400 font-medium">Volume Total</div>
-          </div>
-        </div>
-
-        {avgRest !== null && (
-          <p className="text-[11.5px] text-slate-400">
-            Descanso médio <span className="font-mono font-bold text-slate-200">{avgRest} s</span> · {restValues.length} série{restValues.length === 1 ? '' : 's'} com descanso medido
-          </p>
-        )}
-
-        {/* Muscles Worked summary */}
-        {session.musclesWorked && session.musclesWorked.length > 0 && (
-          <div className="glass-card p-4 rounded-2xl border border-white/5">
-            <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
-              Músculos Estimulados
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {session.musclesWorked.map((m: MuscleGroup) => (
-                <span
-                  key={m}
-                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
-                >
-                  {MUSCLE_LABELS[m] || m}
-                </span>
-              ))}
+            <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3.5 text-center col-span-2 sm:col-span-1">
+              <div className="flex items-center justify-center text-[var(--cf-muted)] mb-1"><Flame className="w-4 h-4 text-[var(--cf-accent)]" /></div>
+              <div className="text-base font-black font-mono text-[var(--cf-text)]">
+                {session.totalRepsCompleted > 0 ? `${session.totalRepsCompleted} reps` : `${session.totalIsometricSeconds}s`}
+              </div>
+              <div className="text-[11px] text-[var(--cf-muted)] font-medium">Volume Total</div>
             </div>
           </div>
-        )}
 
-        {/* Perceived Effort Rating (RPE 1-10) */}
-        <div>
-          <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center justify-between">
-            <span>Esforço percebido ao concluir (RPE):</span>
-            <span className="text-emerald-400 font-black">{perceivedEffort > 0 ? `${perceivedEffort} / 10` : 'Não informado'}</span>
-          </label>
-          <div className="grid grid-cols-5 gap-1.5">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(level => (
-              <button
-                key={level}
-                type="button"
-                aria-pressed={perceivedEffort === level}
-                onClick={() => setPerceivedEffort(level)}
-                className={`min-h-11 rounded-xl text-xs font-black transition ${
-                  perceivedEffort === level
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/30 glow-emerald'
-                    : 'glass-card border border-white/5 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-          {perceivedEffort > 0 && (
-            <button
-              type="button"
-              onClick={() => setPerceivedEffort(0)}
-              className="mt-2 min-h-11 px-3 rounded-xl glass-card border border-white/5 text-[11px] font-semibold text-slate-400"
-            >
-              Não informar
-            </button>
+          {avgRest !== null && (
+            <p className="text-[12px] text-[var(--cf-muted)]">
+              Descanso médio <span className="font-mono font-bold text-[var(--cf-text)]">{avgRest} s</span> · {restValues.length} série{restValues.length === 1 ? '' : 's'} com descanso medido
+            </p>
           )}
-          <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-semibold">
-            <span>Leve / Fácil</span>
-            <span>Moderado</span>
-            <span>Exaustão Total</span>
-          </div>
-        </div>
 
-        {/* D12: Feedback de Desconforto Articular */}
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-300">
-            Sentiu algum desconforto articular hoje?
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'nenhum', label: '✓ Nenhum (tudo bem)' },
-              { id: 'punho', label: 'Punho' },
-              { id: 'ombro', label: 'Ombro' },
-              { id: 'cotovelo', label: 'Cotovelo' },
-              { id: 'joelho', label: 'Joelho' },
-              { id: 'lombar', label: 'Lombar' },
-            ].map(item => {
-              const isSelected = item.id === 'nenhum' ? jointDiscomfort.length === 0 : jointDiscomfort.includes(item.id);
-              return (
+          {session.musclesWorked && session.musclesWorked.length > 0 && (
+            <div className="rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
+              <div className="text-[11px] font-black uppercase tracking-wider text-[var(--cf-muted)] mb-2">Músculos Estimulados</div>
+              <div className="flex flex-wrap gap-1.5">
+                {session.musclesWorked.map((m: MuscleGroup) => (
+                  <span key={m} className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
+                    {MUSCLE_LABELS[m] || m}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-[var(--cf-text)] mb-2 flex items-center justify-between">
+              <span>Esforço percebido ao concluir (RPE):</span>
+              <span className="text-[var(--cf-accent)] font-black">{perceivedEffort > 0 ? `${perceivedEffort} / 10` : 'Não informado'}</span>
+            </label>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(level => (
                 <button
-                  key={item.id}
+                  key={level}
                   type="button"
-                  onClick={() => toggleJoint(item.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${
-                    isSelected
-                      ? item.id === 'nenhum'
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : 'bg-amber-500 text-slate-950 font-black glow-amber'
-                      : 'glass-card border border-white/5 text-slate-400 hover:text-white'
+                  aria-pressed={perceivedEffort === level}
+                  onClick={() => setPerceivedEffort(level)}
+                  className={`min-h-11 rounded-xl text-xs font-black transition ${
+                    perceivedEffort === level
+                      ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] shadow-md'
+                      : 'bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]'
                   }`}
                 >
-                  {item.label}
+                  {level}
                 </button>
-              );
-            })}
-          </div>
-
-          {jointDiscomfort.length > 0 && (
-            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2.5 animate-in fade-in">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-amber-200/90 leading-relaxed font-medium">
-                <strong>Orientações de Proteção:</strong> Pare se houver dor aguda. Para a sua próxima sessão, sugerimos regredir exercícios que sobrecarreguem {jointDiscomfort.join(', ')} e intensificar o aquecimento de mobilidade.
-              </p>
+              ))}
             </div>
-          )}
+            {perceivedEffort > 0 && (
+              <button
+                type="button"
+                onClick={() => setPerceivedEffort(0)}
+                className="mt-2 min-h-11 px-3 rounded-xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[11px] font-semibold text-[var(--cf-muted)]"
+              >
+                Não informar
+              </button>
+            )}
+            <div className="flex justify-between text-[10px] text-[var(--cf-muted)] mt-1 font-semibold">
+              <span>Leve / Fácil</span>
+              <span>Moderado</span>
+              <span>Exaustão Total</span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-[var(--cf-text)]">
+              Sentiu algum desconforto articular hoje?
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'nenhum', label: 'Nenhum (tudo bem)' },
+                { id: 'punho', label: 'Punho' },
+                { id: 'ombro', label: 'Ombro' },
+                { id: 'cotovelo', label: 'Cotovelo' },
+                { id: 'joelho', label: 'Joelho' },
+                { id: 'lombar', label: 'Lombar' },
+              ].map(item => {
+                const isSelected = item.id === 'nenhum' ? jointDiscomfort.length === 0 : jointDiscomfort.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => toggleJoint(item.id)}
+                    className={`min-h-11 px-3 rounded-xl text-xs font-bold transition active:scale-95 border ${
+                      isSelected
+                        ? item.id === 'nenhum'
+                          ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] border-[var(--cf-accent)] font-black'
+                          : 'bg-amber-500 text-slate-950 border-amber-500 font-black'
+                        : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {jointDiscomfort.length > 0 && (
+              <div className="p-3 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-[var(--cf-accent)] shrink-0 mt-0.5" />
+                <p className="text-[11px] text-[var(--cf-text)] leading-relaxed font-medium">
+                  <strong>Orientações de Proteção:</strong> Pare se houver dor aguda. Para a sua próxima sessão, sugerimos regredir exercícios que sobrecarreguem {jointDiscomfort.join(', ')} e intensificar o aquecimento de mobilidade.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            <div>
+              <label className="block text-xs font-bold text-[var(--cf-text)] mb-1">Anotações do Treino (opcional)</label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                placeholder="Como foi a sensação? Algum ponto técnico observado?"
+                className="w-full min-h-11 px-3.5 py-2 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] text-xs focus:outline-none focus:border-[var(--cf-accent)]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[var(--cf-text)] mb-1">
+                Melhoria percebida ou foco futuro (salvo nas anotações da sessão)
+              </label>
+              <input
+                type="text"
+                value={improvements}
+                onChange={e => setImprovements(e.target.value)}
+                placeholder="Ex: Cotovelos mais estáveis na última série"
+                className="w-full min-h-11 px-3.5 py-2 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] text-xs focus:outline-none focus:border-[var(--cf-accent)]"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Workout Notes */}
-        <div className="space-y-2.5">
-          <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
-              Anotações do Treino (opcional)
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              placeholder="Como foi a sensação? Algum ponto técnico observado?"
-              className="w-full px-3.5 py-2 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
-              Melhoria percebida ou foco futuro (salvo no Diário)
-            </label>
-            <input
-              type="text"
-              value={improvements}
-              onChange={e => setImprovements(e.target.value)}
-              placeholder="Ex: Cotovelos mais estáveis na última série"
-              className="w-full px-3.5 py-2 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-        </div>
-        </div>
-
-        {/* Save & Finish CTA com Safe Area */}
         <div className="pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] shrink-0">
           <button
             onClick={handleFinish}
-            className="w-full min-h-[48px] py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/30 hover:brightness-110 active:scale-98 transition glow-emerald"
+            className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-98 transition"
           >
-            Salvar no Histórico & Continuar <ArrowRight className="w-4 h-4 stroke-[3]" />
+            Salvar no Histórico &amp; Continuar <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>
       </div>

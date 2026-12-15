@@ -62,6 +62,8 @@ import {
   BellRing,
   Eye,
   EyeOff,
+  MoreVertical,
+  Dumbbell,
 } from 'lucide-react';
 
 interface WorkoutPlayerProps {
@@ -191,6 +193,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Confirmação de encerramento
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
+  // Menu compacto do topo (Outdoor, Foco, Tela cheia)
+  const [showHudMenu, setShowHudMenu] = useState<boolean>(false);
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
@@ -907,6 +911,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const nextExerciseData = nextIsSameExercise
     ? currentExerciseData
     : resolveExercise(routine.exercises[exerciseIndex + 1]?.exerciseId ?? '');
+  const nextPersonal = nextExerciseData ? getPersonalExercise(nextExerciseData.id) : undefined;
+  const nextPersonalPhoto = nextPersonal ? personalExercisePhoto(nextPersonal) : undefined;
 
   const isFirstSetOfFirstExercise = exerciseIndex === 0 && setIndex === 0;
   const isLastSetOfLastExercise =
@@ -998,31 +1004,8 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           </div>
         </div>
 
-        {/* Right HUD Controls: Outdoor, Focus, Sound & Exit */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Outdoor Mode Button (Alto Contraste para Luz Solar) */}
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([30]);
-              setIsOutdoorMode(prev => {
-                const next = !prev;
-                const set = getAppSettings();
-                saveAppSettings({ ...set, outdoorMode: next });
-                return next;
-              });
-            }}
-            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
-              isOutdoorMode
-                ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-lg shadow-amber-400/25 glow-amber'
-                : 'glass-card text-slate-400 hover:text-white border-white/10'
-            }`}
-            title={isOutdoorMode ? 'Desativar Modo Outdoor' : 'Ativar Modo Outdoor (Alto Contraste para Luz Solar)'}
-            aria-label={isOutdoorMode ? 'Desativar Modo Outdoor' : 'Ativar Modo Outdoor'}
-          >
-            <Sun className={`w-4 h-4 ${isOutdoorMode ? 'fill-current stroke-[2.5]' : ''}`} />
-          </button>
-
+        {/* Right HUD Controls: Sound, Exit e menu compacto (Outdoor, Foco, Tela cheia) */}
+        <div className="flex items-center gap-1.5 shrink-0 relative">
           <button
             type="button"
             onClick={toggleSound}
@@ -1037,35 +1020,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
-          {/* Fullscreen Toggle */}
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="w-11 h-11 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
-            title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-            aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          {/* D5: Botão Toggle Modo Foco */}
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([25]);
-              setIsFocusMode(prev => !prev);
-            }}
-            className={`w-11 h-11 rounded-2xl border transition active:scale-95 flex items-center justify-center shrink-0 ${
-              isFocusMode
-                ? 'bg-purple-500/20 text-purple-300 border-purple-500/40 glow-purple'
-                : 'glass-card text-slate-400 hover:text-white border-white/10'
-            }`}
-            title={isFocusMode ? 'Sair do Modo Foco' : 'Ativar Modo Foco (Tela Limpa)'}
-            aria-label={isFocusMode ? 'Sair do Modo Foco' : 'Ativar Modo Foco'}
-          >
-            {isFocusMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}
@@ -1075,6 +1029,65 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowHudMenu(prev => !prev)}
+            aria-label="Mais opções do treino"
+            aria-expanded={showHudMenu}
+            className="w-11 h-11 rounded-2xl glass-card text-slate-400 hover:text-white border border-white/10 transition active:scale-95 flex items-center justify-center shrink-0"
+            title="Mais opções"
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
+
+          {showHudMenu && (
+            <div role="menu" aria-label="Mais opções do treino" className="absolute right-0 top-12 z-50 w-60 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-1.5 flex flex-col gap-1 shadow-2xl">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  soundManager.triggerHaptic([30]);
+                  setIsOutdoorMode(prev => {
+                    const next = !prev;
+                    const set = getAppSettings();
+                    saveAppSettings({ ...set, outdoorMode: next });
+                    return next;
+                  });
+                  setShowHudMenu(false);
+                }}
+                aria-label={isOutdoorMode ? 'Desativar Modo Outdoor' : 'Ativar Modo Outdoor'}
+                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+              >
+                <Sun className={`w-4 h-4 ${isOutdoorMode ? 'text-amber-400' : 'text-slate-400'}`} aria-hidden="true" />
+                {isOutdoorMode ? 'Desligar Modo Outdoor' : 'Modo Outdoor (sol)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  soundManager.triggerHaptic([25]);
+                  setIsFocusMode(prev => !prev);
+                  setShowHudMenu(false);
+                }}
+                aria-label={isFocusMode ? 'Sair do Modo Foco' : 'Ativar Modo Foco'}
+                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+              >
+                {isFocusMode ? <EyeOff className="w-4 h-4 text-purple-300" aria-hidden="true" /> : <Eye className="w-4 h-4 text-slate-400" aria-hidden="true" />}
+                {isFocusMode ? 'Sair do Modo Foco' : 'Modo Foco (tela limpa)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { void toggleFullscreen(); setShowHudMenu(false); }}
+                aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+                className="min-h-11 px-3 rounded-xl text-left text-[13px] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] flex items-center gap-2"
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4 text-slate-400" aria-hidden="true" /> : <Maximize2 className="w-4 h-4 text-slate-400" aria-hidden="true" />}
+                {isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -1330,7 +1343,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                     {currentExerciseData?.difficulty}
                   </span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight truncate">
+                <h2 className="text-[17px] sm:text-xl leading-tight font-black text-slate-100 tracking-tight break-words">
                   {currentExerciseData ? currentExerciseData.name : currentRoutineExercise.exerciseId}
                 </h2>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-400 mt-0.5" aria-label="Série, repetições e descanso">
@@ -1344,10 +1357,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   <span>Descanso {currentRoutineExercise.restSeconds ?? 60}s</span>
                 </div>
                 {currentRoutineExercise.isWarmup && warmupBlockItems.length > 0 && (
-                  <div data-warmup-block className="mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2">
-                    <p className="cf-display text-[11px] font-bold uppercase tracking-wide text-[var(--cf-muted)]">Aquecimento</p>
-                    <div className="flex items-start gap-2 mt-1">
-                      {warmupBlockPhoto && <img src={warmupBlockPhoto.src} alt={warmupBlockPhoto.alt} width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="w-20 rounded-[8px] aspect-[4/3] object-cover shrink-0" />}
+                  <details data-warmup-block className="mt-2 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 py-1">
+                    <summary className="min-h-11 flex items-center cursor-pointer text-[12px] font-bold text-[var(--cf-muted)]">
+                      Aquecimento · {warmupBlockItems.length} itens · ver lista
+                    </summary>
+                    <div className="flex items-start gap-2 pb-2">
+                      {warmupBlockPhoto && <img src={warmupBlockPhoto.src} alt="" width={warmupBlockPhoto.width} height={warmupBlockPhoto.height} className="cf-photo-soft w-16 rounded-[8px] aspect-[4/3] object-cover shrink-0" />}
                       <ul className="space-y-0.5 list-none p-0 m-0 min-w-0">
                         {warmupBlockItems.map(item => (
                           <li key={item.exerciseId} className="text-[12px] text-[var(--cf-text)] break-words">
@@ -1357,7 +1372,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                         ))}
                       </ul>
                     </div>
-                  </div>
+                  </details>
                 )}
                 {currentRoutineExercise.notes && (
                   <p className="text-[11px] text-amber-300/90 mt-1 italic font-medium whitespace-normal break-words">
@@ -1700,23 +1715,6 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                   </div>
                 </div>
 
-                {/* Big Finish Set CTA (Jumbo Touch Target: min 60px to 64px height) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.triggerHaptic([50]);
-                    handleCompleteRepsSet();
-                  }}
-                  className={`w-full min-h-[60px] sm:min-h-[64px] py-4 px-6 rounded-2xl font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
-                    isOutdoorMode
-                      ? 'border-2 border-white bg-emerald-400 text-black shadow-2xl text-lg'
-                      : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
-                  }`}
-                >
-                  <CheckCircle2 className="w-6 h-6 stroke-[3]" />
-                  <span>CONCLUIR SÉRIE ({currentReps} REPS)</span>
-                </button>
-
                 {/* Cadence TUT Metronome */}
                 <CadenceMetronome />
               </div>
@@ -1974,13 +1972,19 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {nextExerciseData && (
               <div className="w-full glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs border border-white/10 shadow-lg">
                 <div className="flex items-center gap-3 min-w-0">
-                  {getPersonalExercise(nextExerciseData.id) ? (
-                    <PersonalExercisePhotoBlock
-                      exercise={getPersonalExercise(nextExerciseData.id)!}
-                      photo={personalExercisePhoto(getPersonalExercise(nextExerciseData.id)!)}
-                      variant="thumb"
+                  {nextPersonal && (nextPersonalPhoto ? (
+                    <img
+                      src={nextPersonalPhoto.src}
+                      alt=""
+                      width={nextPersonalPhoto.width}
+                      height={nextPersonalPhoto.height}
+                      className="w-12 h-12 rounded-[10px] object-cover border border-[var(--cf-border)] shrink-0"
                     />
-                  ) : null}
+                  ) : (
+                    <span aria-hidden="true" className="w-12 h-12 rounded-[10px] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] flex items-center justify-center text-[var(--cf-muted)] shrink-0">
+                      <Dumbbell className="w-5 h-5" />
+                    </span>
+                  ))}
                   <div className="min-w-0">
                     <span className="text-emerald-400 font-extrabold block text-[10px] uppercase tracking-widest">
                       A Seguir:
@@ -2002,45 +2006,61 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
         )}
       </main>
 
-      {/* Bottom Workout Navigation Bar (Equal 48px height, 3-column grid) */}
+      {/* Bottom Workout Navigation Bar: CTA principal fixo (Concluir série) + ações secundárias */}
       <footer className="w-full shrink-0 glass-panel border-t border-white/10 backdrop-blur-2xl px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] box-border">
-        <div className="grid grid-cols-3 gap-2 w-full max-w-md mx-auto">
-          {/* Button 1: Anterior */}
-          <button
-            type="button"
-            disabled={isFirstSetOfFirstExercise}
-            onClick={handlePreviousStep}
-            className="h-12 rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition"
-            aria-label="Série anterior"
-          >
-            <ChevronLeft className="w-4 h-4 shrink-0" />
-            <span>Anterior</span>
-          </button>
+        <div className="w-full max-w-md mx-auto flex flex-col gap-2">
+          {phase === 'exercise' && !isIsometric && !isFocusMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.triggerHaptic([50]);
+                handleCompleteRepsSet();
+              }}
+              className={`w-full min-h-[56px] py-3.5 px-5 rounded-2xl font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl transition active:scale-98 shrink-0 ${
+                isOutdoorMode
+                  ? 'border-2 border-white bg-emerald-400 text-black'
+                  : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110 glow-emerald'
+              }`}
+            >
+              <CheckCircle2 className="w-6 h-6 stroke-[3]" />
+              <span>CONCLUIR SÉRIE ({currentReps} REPS)</span>
+            </button>
+          )}
+          <div className="grid grid-cols-3 gap-2 w-full">
+            <button
+              type="button"
+              disabled={isFirstSetOfFirstExercise}
+              onClick={handlePreviousStep}
+              className="h-12 rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition"
+              aria-label="Série anterior"
+            >
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <span>Anterior</span>
+            </button>
 
-          {/* Button 2: Finalizar Treino (Destaque Principal) */}
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.triggerHaptic([30]);
-              setShowExitConfirm(true);
-            }}
-            className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition glow-emerald"
-            aria-label="Finalizar Treino"
-          >
-            <span>Finalizar</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.triggerHaptic([30]);
+                setShowExitConfirm(true);
+              }}
+              className="h-12 rounded-2xl glass-card border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-white/[0.08] active:scale-95 transition"
+              aria-label="Finalizar Treino"
+            >
+              <span>Finalizar</span>
+            </button>
 
-          {/* Button 3: Próximo */}
-          <button
-            type="button"
-            disabled={isLastSetOfLastExercise}
-            onClick={handleNextStep}
-            className="h-12 rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition"
-            aria-label="Próxima série"
-          >
-            <span>Próximo</span>
-            <ChevronRight className="w-4 h-4 shrink-0" />
-          </button>
+            <button
+              type="button"
+              disabled={isLastSetOfLastExercise}
+              onClick={handleNextStep}
+              className="h-12 rounded-2xl glass-card text-slate-200 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/[0.08] active:scale-95 transition"
+              aria-label="Próxima série"
+            >
+              <span>Próximo</span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -2060,10 +2080,12 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
                 Guia de Postura: {currentExerciseData.name}
               </h3>
               <button
+                type="button"
                 onClick={() => setShowPostureDrawer(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white"
+                aria-label="Fechar"
+                className="min-w-11 min-h-11 rounded-full text-slate-400 hover:text-white flex items-center justify-center shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">

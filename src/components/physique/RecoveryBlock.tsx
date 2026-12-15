@@ -49,6 +49,10 @@ const ScaleButtons: React.FC<{
         </button>
       ))}
     </div>
+    <div className="flex justify-between text-[11px] text-[var(--cf-muted)] mt-1 px-0.5" aria-hidden="true">
+      <span>1 = {low}</span>
+      <span>5 = {high}</span>
+    </div>
   </Field>
 );
 

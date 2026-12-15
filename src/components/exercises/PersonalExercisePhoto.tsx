@@ -6,10 +6,12 @@ interface Props {
   photo?: PersonalExercisePhoto;
   /** Lista usa miniatura; ficha/player usam proporção grande. */
   variant?: 'thumb' | 'large';
+  /** Miniatura ao lado do nome: o texto já nomeia o item, então alt fica vazio. */
+  decorative?: boolean;
 }
 
 /** Foto real do diretor; ausência ou erro cai num bloco neutro rotulado. */
-export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large' }: Props) {
+export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large', decorative = false }: Props) {
   const [failed, setFailed] = useState(false);
   const initial = exercise.name.trim().charAt(0).toUpperCase() || '?';
 
@@ -17,7 +19,7 @@ export function PersonalExercisePhotoBlock({ exercise, photo, variant = 'large' 
     return (
       <img
         src={photo.src}
-        alt={photo.alt || exercise.name}
+        alt={decorative ? '' : (photo.alt || exercise.name)}
         width={photo.width}
         height={photo.height}
         loading={variant === 'thumb' ? 'lazy' : 'eager'}

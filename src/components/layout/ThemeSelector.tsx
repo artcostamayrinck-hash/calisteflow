@@ -42,7 +42,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
       label: 'Escuro',
       short: 'Escuro',
       icon: <Moon className="w-4 h-4" />,
-      desc: 'Azul-marinho escuro padrão do protótipo',
+      desc: 'Preto com detalhes em verde, para treinar à noite',
     },
     {
       id: 'light',
@@ -63,13 +63,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
       label: 'Alto Contraste',
       short: 'Contraste',
       icon: <Eye className="w-4 h-4" />,
-      desc: 'Preto puro com bordas nítidas (WCAG AAA)',
+      desc: 'Preto com bordas nítidas para leitura máxima',
     },
   ];
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1 p-1 bg-slate-900/90 border border-slate-800 rounded-xl">
+      <div className="flex items-center gap-1 p-1 bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-xl">
         {options.map(opt => {
           const isSelected = theme === opt.id;
           return (
@@ -79,8 +79,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               onClick={() => handleSelect(opt.id)}
               className={`h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold shadow-sm'
+                  : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)]'
               }`}
               title={opt.label}
               aria-label={`Mudar tema para ${opt.label}`}
@@ -106,14 +106,14 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             onClick={() => handleSelect(opt.id)}
             className={`p-3 rounded-2xl border text-left transition-all duration-200 flex items-start gap-3 cursor-pointer min-h-[52px] ${
               isSelected
-                ? 'bg-emerald-500/15 border-emerald-500/60 shadow-md shadow-emerald-950/20 text-emerald-300'
-                : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60'
+                ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-text)] hover:border-[var(--cf-green-line)]'
             }`}
             aria-pressed={isSelected}
           >
             <div
               className={`p-2 rounded-xl mt-0.5 ${
-                isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'
+                isSelected ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
               }`}
             >
               {opt.icon}
@@ -121,9 +121,9 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             <div className="flex-1 min-w-0">
               <div className="text-sm font-bold flex items-center gap-1.5">
                 {opt.label}
-                {isSelected && <span className="text-[11px] uppercase font-bold tracking-wider text-emerald-400">Ativo</span>}
+                {isSelected && <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--cf-accent)]">Ativo</span>}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5 leading-snug">{opt.desc}</p>
+              <p className="text-xs text-[var(--cf-muted)] mt-0.5 leading-snug">{opt.desc}</p>
             </div>
           </button>
         );

@@ -53,12 +53,10 @@
     box-sizing: border-box;
   }
 
-  /* Texto grande: amplia a interface inteira em 8%, texto incluído.
-     ponytail: as medidas do app são px fixos, então um multiplicador real de fonte por elemento
-     quebraria a hierarquia (em resolve pelo pai). Migrar as medidas para rem troca isto por
-     font-size na raiz. */
-  html.cf-large-text body {
-    zoom: 1.08;
+  /* Texto grande: sobe a raiz para 18px (escalas em rem acompanham) e os
+     tamanhos arbitrários em px são ampliados no fim deste arquivo. */
+  html.cf-large-text {
+    font-size: 18px;
   }
 
   /* Remoção de atraso de toque de 300ms e manipulação suave em todos os controles interativos */
@@ -104,12 +102,12 @@
   }
 }
 
-/* Glassmorphism & Modern Fitness UI tokens */
+/* Superfícies neutras (R=G=B) para acompanhar a paleta da reforma. */
 .glass-card {
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(20, 20, 20, 0.82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.035);
 }
 
@@ -118,10 +116,10 @@
 }
 
 .glass-panel {
-  background: rgba(10, 15, 29, 0.92);
+  background: rgba(10, 10, 10, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.55);
 }
 
@@ -791,3 +789,40 @@ html.cf-large-text .cf-compare-table.cf-compare-show-older td:nth-child(4) { dis
 html.cf-large-text .cf-older-toggle { display: inline-flex; align-items: center; }
 .attr-card { border-radius: 15px; overflow: hidden; }
 .attr-card > summary::-webkit-details-marker { display: none; }
+
+/* Faixa de chips horizontal: sem barra visível e com fade nas pontas. */
+.cf-chip-row {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.cf-chip-row::-webkit-scrollbar { display: none; }
+
+/* Miniatura de aquecimento: suaviza o fundo branco no tema escuro. */
+html:not(.theme-light) .cf-photo-soft { filter: brightness(0.86) contrast(1.04); }
+.cf-photo-soft { border: 1px solid var(--cf-border); background: var(--cf-surface); padding: 2px; }
+
+/* Texto grande: tamanhos arbitrários em px usados no app (fator 1.125). */
+html.cf-large-text .text-\[9px\] { font-size: 10.5px; }
+html.cf-large-text .text-\[10px\] { font-size: 11.5px; }
+html.cf-large-text .text-\[11px\] { font-size: 12.5px; }
+html.cf-large-text .text-\[11\.5px\] { font-size: 13px; }
+html.cf-large-text .text-\[12px\] { font-size: 13.5px; }
+html.cf-large-text .text-\[12\.5px\] { font-size: 14px; }
+html.cf-large-text .text-\[13px\] { font-size: 14.5px; }
+html.cf-large-text .text-\[13\.5px\] { font-size: 15px; }
+html.cf-large-text .text-\[14px\] { font-size: 15.5px; }
+html.cf-large-text .text-\[15px\] { font-size: 17px; }
+html.cf-large-text .text-\[16px\] { font-size: 18px; }
+html.cf-large-text .text-\[17px\] { font-size: 19px; }
+html.cf-large-text .text-\[18px\] { font-size: 20.5px; }
+html.cf-large-text .text-\[20px\] { font-size: 22.5px; }
+html.cf-large-text .text-\[21px\] { font-size: 23.5px; }
+html.cf-large-text .text-\[22px\] { font-size: 25px; }
+html.cf-large-text .text-\[24px\] { font-size: 27px; }
+html.cf-large-text .text-\[25px\] { font-size: 28px; }
+html.cf-large-text .text-\[27px\] { font-size: 30.5px; }
+html.cf-large-text .text-\[46px\] { font-size: 52px; }

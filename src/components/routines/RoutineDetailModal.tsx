@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { Routine } from '../../types';
 import { getPersonalExercise, personalExercisePhoto } from '../../data/personalExercises';
+import { routineMinutes } from '../../utils/personalPlan';
 import { PersonalExercisePhotoBlock } from '../exercises/PersonalExercisePhoto';
 import { X, Play, Clock, Dumbbell, Shield, Info } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
@@ -72,7 +73,7 @@ export const RoutineDetailModal = ({
             <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-white/10 text-xs text-slate-300">
               <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-2xl border border-white/5">
                 <Clock className="w-4 h-4 text-emerald-400" />
-                <span className="font-semibold">{routine.estimatedMinutes} minutos</span>
+                <span className="font-semibold">{routineMinutes(routine)} minutos</span>
               </div>
               <div className="flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-2xl border border-white/5">
                 <Dumbbell className="w-4 h-4 text-cyan-400" />
@@ -130,10 +131,12 @@ export const RoutineDetailModal = ({
                         </div>
                         <div className="text-xs text-emerald-400 mt-0.5 flex items-center gap-2 font-mono">
                           <span>
-                            {routine.circuit ? `${re.targetHoldSeconds ?? routine.circuit.workSeconds} s por volta` : `${re.sets} séries × ${re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}`}
+                            {routine.circuit ? `${re.targetHoldSeconds ?? routine.circuit.workSeconds} s por exercício` : `${re.sets} séries × ${re.targetReps ? `${re.targetReps} reps` : `${re.targetHoldSeconds}s`}`}
                           </span>
                           <span className="text-slate-600">•</span>
-                          <span className="text-slate-400">{re.restSeconds}s descanso</span>
+                          <span className="text-slate-400">
+                            {routine.circuit ? `${routine.circuit.restSeconds} s de descanso entre exercícios` : `${re.restSeconds}s descanso`}
+                          </span>
                         </div>
                         {re.notes && (
                           <p className="text-[11px] text-amber-300/80 mt-1 italic font-medium">

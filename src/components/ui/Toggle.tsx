@@ -9,6 +9,37 @@ export interface ToggleProps {
   className?: string;
 }
 
+/** Checkbox nativo invisível sobre um switch estilizado, com alvo de 44 px. */
+export const SwitchControl: React.FC<{
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+}> = ({ checked, onChange, ariaLabel, disabled }) => (
+  <span className="relative inline-flex h-11 w-12 items-center justify-center shrink-0">
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={e => onChange(e.target.checked)}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+    />
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none relative inline-flex h-7 w-12 items-center rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--cf-accent)] ${
+        checked ? 'bg-[var(--cf-accent)]' : 'bg-[var(--cf-muted)]'
+      }`}
+    >
+      <span
+        className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </span>
+  </span>
+);
+
 export const Toggle: React.FC<ToggleProps> = ({
   checked,
   onChange,
