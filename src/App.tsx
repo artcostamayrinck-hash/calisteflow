@@ -198,6 +198,11 @@ export function App() {
     syncSeoMetadata(activeTab, inspectExerciseId);
   }, [activeTab, inspectExerciseId]);
 
+  // Trocar de vista começa do topo (evita herdar a rolagem da tela anterior).
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
   // Escuta histórico de navegação do navegador (popstate)
   useEffect(() => {
     const handlePopState = () => {
@@ -394,7 +399,10 @@ export function App() {
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <span className="text-xs text-amber-200 font-bold">
                 Treino interrompido detectado ({Math.max(1, Math.round((Date.now() - activeBackup.timestamp) / 60000))} min atrás):{' '}
-                <strong className="text-white">{activeBackup.routine.title}</strong> (Ex. {activeBackup.exerciseIndex + 1}, Série {activeBackup.setIndex + 1})
+                <strong className="text-white">{activeBackup.routine.title}</strong>{' '}
+                {activeBackup.routine.circuit
+                  ? `(Exercício ${activeBackup.exerciseIndex + 1}, Volta ${activeBackup.setIndex + 1})`
+                  : `(Ex. ${activeBackup.exerciseIndex + 1}, Série ${activeBackup.setIndex + 1})`}
               </span>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -416,7 +424,8 @@ export function App() {
       )}
 
       {/* Main Tab Content View */}
-      <main className="flex-1 max-w-[720px] mx-auto w-full p-4 sm:p-6">
+      <div className="flex-1 w-full md:pl-[132px]">
+      <main className="max-w-[720px] mx-auto w-full p-4 sm:p-6 pb-[calc(var(--dock-top-offset,5.5rem)+1rem)] md:pb-6">
         <Suspense fallback={<ViewFallback />}>
         {activeTab === 'home' && (
           <HomeView
@@ -439,6 +448,11 @@ export function App() {
           <TreinosHubView
             history={history}
             onOpen={tab => setActiveTab(tab)}
+            onOpenMobility={() => {
+              setMobilityRegion('todas');
+              setMobilityTab('mobilidade');
+              setShowMobilityModal(true);
+            }}
           />
         )}
 
@@ -478,6 +492,7 @@ export function App() {
             plan={weeklyPlan}
             routines={routines}
             onUpdatePlan={handleUpdateWeeklyPlan}
+            onOpenRoutines={() => setActiveTab('routines')}
           />
         )}
 
@@ -500,6 +515,7 @@ export function App() {
         )}
         </Suspense>
       </main>
+      </div>
 
       {/* Active Workout Fullscreen Mode */}
       {activeWorkoutRoutine && isPlayerFullscreen && (

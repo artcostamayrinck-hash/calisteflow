@@ -5,6 +5,8 @@ type Series = 'weight' | 'waist';
 type Period = '90d' | '1y' | 'all';
 
 const DAY_MS = 86400000;
+/** Lacuna a partir de 14 dias sem registro vira trecho tracejado/hachurado. */
+const GAP_MS = 14 * DAY_MS;
 
 interface Point {
   t: number;
@@ -24,8 +26,7 @@ function shortDate(t: number): string {
 
 export const MeasurementsChart: React.FC<{
   measurements: BodyMeasurement[];
-  onRegister: () => void;
-}> = ({ measurements, onRegister }) => {
+}> = ({ measurements }) => {
   const [series, setSeries] = useState<Series>('weight');
   const [period, setPeriod] = useState<Period>('90d');
   const patternId = useRef(`hatch-${Math.random().toString(36).slice(2, 8)}`).current;
@@ -50,9 +51,11 @@ export const MeasurementsChart: React.FC<{
   }, [allPoints, period]);
 
   const W = 320;
-  const H = 150;
-  const PAD_X = 10;
-  const PAD_Y = 14;
+  const H = 168;
+  const LEFT = 50;
+  const RIGHT = W - 10;
+  const TOP = 14;
+  const BOTTOM = H - 26;
 
   const summary = useMemo(() => {
     const name = series === 'weight' ? 'Peso' : 'Cintura';
@@ -68,13 +71,12 @@ export const MeasurementsChart: React.FC<{
     const values = points.map(point => point.value);
     let min = Math.min(...values);
     let max = Math.max(...values);
-    if (points.length === 1) { min -= 1; max += 1; }
     if (max - min < 0.0001) { min -= 1; max += 1; }
     const first = points[0].t;
     const last = points[points.length - 1].t;
     const span = points.length === 1 ? 1 : Math.max(1, last - first);
-    const x = (t: number) => PAD_X + (points.length === 1 ? (W - PAD_X * 2) / 2 : ((t - first) / span) * (W - PAD_X * 2));
-    const y = (value: number) => H - PAD_Y - ((value - min) / (max - min)) * (H - PAD_Y * 2);
+    const x = (t: number) => LEFT + (points.length === 1 ? (RIGHT - LEFT) / 2 : ((t - first) / span) * (RIGHT - LEFT));
+    const y = (value: number) => BOTTOM - ((value - min) / (max - min)) * (BOTTOM - TOP);
     return { min, max, x, y };
   }, [points]);
 
@@ -82,7 +84,7 @@ export const MeasurementsChart: React.FC<{
     `min-h-11 px-3 rounded-[10px] text-[12px] font-semibold border ${active ? 'border-[var(--cf-accent)] text-[var(--cf-accent)] bg-[var(--cf-green-bg)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`;
 
   return (
-    <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4" data-block="grafico-medidas">
+    <div data-block="grafico-medidas" className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
       <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Peso e cintura</h2>
       <div className="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="Série do gráfico">
         <button type="button" onClick={() => setSeries('weight')} aria-pressed={series === 'weight'} className={toggleClass(series === 'weight')}>Peso</button>
@@ -99,10 +101,9 @@ export const MeasurementsChart: React.FC<{
           <div aria-hidden="true" className="w-full h-[110px] rounded-[10px] border border-[var(--cf-border)]" style={{ backgroundImage: `repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,127,0.18) 6px 7px)` }} />
           <p className="text-[12.5px] text-[var(--cf-muted)] mt-2">
             {allPoints.length === 0
-              ? 'Sem medidas registradas. Registrar leva menos de um minuto.'
+              ? 'Sem medidas registradas. Use Registrar medida acima; leva menos de um minuto.'
               : 'Nenhum registro neste período.'}
           </p>
-          <button type="button" onClick={onRegister} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">Registrar medida</button>
         </div>
       ) : (
         <>
@@ -115,29 +116,46 @@ export const MeasurementsChart: React.FC<{
           >
             <defs>
               <pattern id={patternId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
-                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(127,127,127,0.28)" strokeWidth="2" />
+                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(127,127,127,0.3)" strokeWidth="2" />
               </pattern>
             </defs>
-            <rect x="0" y="0" width={W} height={H} fill="none" />
             {[0.25, 0.5, 0.75].map(fraction => (
-              <line key={fraction} x1={PAD_X} x2={W - PAD_X} y1={PAD_Y + fraction * (H - PAD_Y * 2)} y2={PAD_Y + fraction * (H - PAD_Y * 2)} stroke="rgba(127,127,127,0.16)" strokeWidth="1" />
+              <line key={fraction} x1={LEFT} x2={RIGHT} y1={TOP + fraction * (BOTTOM - TOP)} y2={TOP + fraction * (BOTTOM - TOP)} stroke="rgba(127,127,127,0.16)" strokeWidth="1" />
             ))}
-            {geometry && points.length > 1 && (
-              <polyline
-                fill="none"
-                stroke="var(--cf-accent)"
-                strokeWidth="2"
-                points={points.map(point => `${geometry.x(point.t)},${geometry.y(point.value)}`).join(' ')}
-              />
-            )}
+            <line x1={LEFT} x2={LEFT} y1={TOP} y2={BOTTOM} stroke="rgba(127,127,127,0.2)" strokeWidth="1" />
+            {geometry && points.slice(1).map((point, index) => {
+              const prev = points[index];
+              const x1 = geometry.x(prev.t);
+              const y1 = geometry.y(prev.value);
+              const x2 = geometry.x(point.t);
+              const y2 = geometry.y(point.value);
+              const isGap = point.t - prev.t > GAP_MS;
+              return (
+                <g key={`seg-${prev.t}-${point.t}`}>
+                  {isGap && (
+                    <rect x={x1} y={TOP} width={Math.max(0, x2 - x1)} height={BOTTOM - TOP} fill={`url(#${patternId})`} />
+                  )}
+                  <line
+                    x1={x1} y1={y1} x2={x2} y2={y2}
+                    stroke="var(--cf-accent)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray={isGap ? '4 4' : undefined}
+                  />
+                </g>
+              );
+            })}
             {geometry && points.map(point => (
-              <circle key={`${point.t}-${point.value}`} cx={geometry.x(point.t)} cy={geometry.y(point.value)} r="3.2" fill="var(--cf-accent)" />
+              <circle key={`${point.t}-${point.value}`} cx={geometry.x(point.t)} cy={geometry.y(point.value)} r="3.4" fill="var(--cf-accent)" stroke="var(--cf-surface)" strokeWidth="1.5" />
             ))}
             {geometry && (
               <>
-                <text x={PAD_X} y={12} fontSize="10" fill="var(--cf-muted)">{formatValue(geometry.max, series)}</text>
-                <text x={PAD_X} y={H - 3} fontSize="10" fill="var(--cf-muted)">{formatValue(geometry.min, series)}</text>
-                <text x={W - PAD_X} y={H - 3} fontSize="10" textAnchor="end" fill="var(--cf-muted)">{points[points.length - 1].label}</text>
+                <text x={LEFT - 6} y={TOP + 4} fontSize="10" textAnchor="end" fill="var(--cf-muted)">{formatValue(geometry.max, series)}</text>
+                <text x={LEFT - 6} y={BOTTOM + 4} fontSize="10" textAnchor="end" fill="var(--cf-muted)">{formatValue(geometry.min, series)}</text>
+                <text x={geometry.x(points[0].t)} y={H - 6} fontSize="10" textAnchor={points.length === 1 ? 'middle' : 'start'} fill="var(--cf-muted)">{points[0].label}</text>
+                {points.length > 1 && (
+                  <text x={geometry.x(points[points.length - 1].t)} y={H - 6} fontSize="10" textAnchor="end" fill="var(--cf-muted)">{points[points.length - 1].label}</text>
+                )}
               </>
             )}
           </svg>

@@ -3,6 +3,7 @@ import type { Routine } from '../../types';
 import { getVisiblePersonalExercises } from '../../data/personalExercises';
 import { MOBILITY_ROUTINES } from '../../data/mobilityRoutinesData';
 import { isFuzzyMatch } from '../../utils/fuzzySearch';
+import { routineMinutes, routineTotalSets } from '../../utils/personalPlan';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useFocusTrap } from '../../utils/useFocusTrap';
 import { Search, X, Dumbbell, Activity, BookOpen } from 'lucide-react';
@@ -80,11 +81,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-2xl max-h-[82dvh] bg-slate-950 border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
+        className="w-full max-w-2xl max-h-[82dvh] bg-[var(--cf-bg)] text-[var(--cf-text)] border border-[var(--cf-border)] rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
         onClick={e => e.stopPropagation()}
       >
-        <div className="p-3.5 sm:p-4 border-b border-white/10 flex items-center gap-2.5 bg-slate-900/70">
-          <Search className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="p-3.5 sm:p-4 border-b border-[var(--cf-border)] flex items-center gap-2.5 bg-[var(--cf-surface)]">
+          <Search className="w-4 h-4 text-[var(--cf-accent)] shrink-0" />
           <input
             ref={inputRef}
             id="global-search-title"
@@ -93,13 +94,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             onChange={e => setQuery(e.target.value)}
             placeholder="Buscar exercícios, rotinas ou mobilidade..."
             aria-label="Pesquisa global no CalisteFlow"
-            className="flex-1 min-h-11 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 min-h-11 bg-transparent text-sm text-[var(--cf-text)] placeholder:text-[var(--cf-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar pesquisa global"
-            className="tap-icon p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300"
+            className="tap-icon p-1.5 rounded-full bg-[var(--cf-surface-2)] hover:bg-[var(--cf-track)] text-[var(--cf-muted)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -107,14 +108,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
           {totalCount === 0 && (
-            <p className="text-center text-xs text-slate-400 py-8">
+            <p className="text-center text-xs text-[var(--cf-muted)] py-8">
               Nenhum resultado encontrado para &ldquo;{query}&rdquo;.
             </p>
           )}
 
           {results.exercises.length > 0 && (
             <section className="space-y-1.5">
-              <h3 className="text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <h3 className="text-[10px] font-black uppercase tracking-wider text-[var(--cf-accent)] flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5" /> Exercícios
               </h3>
               {results.exercises.map(ex => (
@@ -125,10 +126,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     onClose();
                     onSelectExercise(ex.id);
                   }}
-                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-emerald-500/10 border border-white/5 flex items-center justify-between text-left"
+                  className="tap-target w-full p-2.5 rounded-xl bg-[var(--cf-surface)] hover:border-[var(--cf-green-line)] border border-[var(--cf-border)] flex items-center justify-between gap-2 text-left"
                 >
-                  <span className="text-xs font-bold text-slate-100">{ex.name}</span>
-                  <span className="text-[10px] text-slate-400">{ex.muscleGroup ?? 'Exercício'}</span>
+                  <span className="text-xs font-bold text-[var(--cf-text)]">{ex.name}</span>
+                  <span className="text-[10px] text-[var(--cf-muted)] shrink-0">{ex.muscleGroup ?? 'Exercício'}</span>
                 </button>
               ))}
             </section>
@@ -136,7 +137,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
           {results.routines.length > 0 && (
             <section className="space-y-1.5">
-              <h3 className="text-[10px] font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <h3 className="text-[10px] font-black uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-1.5">
                 <Dumbbell className="w-3.5 h-3.5" /> Rotinas
               </h3>
               {results.routines.map(r => (
@@ -147,10 +148,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     onClose();
                     onSelectRoutine(r);
                   }}
-                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/5 flex items-center justify-between text-left"
+                  className="tap-target w-full p-2.5 rounded-xl bg-[var(--cf-surface)] hover:border-[var(--cf-green-line)] border border-[var(--cf-border)] flex items-center justify-between gap-2 text-left"
                 >
-                  <span className="text-xs font-bold text-slate-100">{r.title}</span>
-                  <span className="text-[10px] text-slate-400">{r.estimatedMinutes} min • {r.category}</span>
+                  <span className="text-xs font-bold text-[var(--cf-text)]">{r.title}</span>
+                  <span className="text-[10px] text-[var(--cf-muted)] text-right">
+                    {routineMinutes(r)} min · {r.exercises.length} exercícios · {r.circuit ? 'circuito' : `${routineTotalSets(r)} séries`}
+                  </span>
                 </button>
               ))}
             </section>
@@ -158,7 +161,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
           {results.mobility.length > 0 && (
             <section className="space-y-1.5">
-              <h3 className="text-[10px] font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+              <h3 className="text-[10px] font-black uppercase tracking-wider text-[var(--cf-accent)] flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5" /> Mobilidade & Preparação Articular
               </h3>
               {results.mobility.map(m => (
@@ -169,10 +172,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     onClose();
                     onSelectMobility();
                   }}
-                  className="tap-target w-full p-2.5 rounded-xl bg-white/[0.03] hover:bg-teal-500/10 border border-white/5 flex items-center justify-between text-left"
+                  className="tap-target w-full p-2.5 rounded-xl bg-[var(--cf-surface)] hover:border-[var(--cf-green-line)] border border-[var(--cf-border)] flex items-center justify-between gap-2 text-left"
                 >
-                  <span className="text-xs font-bold text-slate-100">{m.title}</span>
-                  <span className="text-[10px] text-slate-400">{m.durationMinutes} min • {m.regionLabel}</span>
+                  <span className="text-xs font-bold text-[var(--cf-text)]">{m.title}</span>
+                  <span className="text-[10px] text-[var(--cf-muted)] shrink-0">{m.durationMinutes} min · {m.regionLabel}</span>
                 </button>
               ))}
             </section>

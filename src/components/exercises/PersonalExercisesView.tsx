@@ -30,7 +30,7 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
     <section data-view="exercises" className="cf-body safe-dock-pb">
       <header className="mb-3">
         <h1 className="cf-display text-[24px] leading-tight font-bold text-[var(--cf-text)]">Exercícios</h1>
-        <p className="text-[13px] text-[var(--cf-muted)] mt-0.5">A base do diretor. Nada da biblioteca antiga aparece aqui.</p>
+        <p className="text-[13px] text-[var(--cf-muted)] mt-0.5">Seus exercícios cadastrados, com foto e descrição.</p>
       </header>
 
       {!hasRealPersonalExercises() && (
@@ -51,7 +51,7 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
       </label>
 
       {groups.length > 0 && (
-        <div className="flex gap-1.5 overflow-x-auto pb-2 mb-1" role="group" aria-label="Filtrar por grupo">
+        <div className="flex gap-1.5 overflow-x-auto cf-chip-row py-1 mb-1" role="group" aria-label="Filtrar por grupo">
           {['todos', ...groups].map(item => (
             <button key={item} type="button" onClick={() => setGroup(item)} aria-pressed={group === item} className={`min-h-11 px-3 rounded-[10px] border text-[12px] font-semibold whitespace-nowrap ${group === item ? 'border-[var(--cf-accent)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] text-[var(--cf-muted)]'}`}>
               {item === 'todos' ? 'Todos' : PERSONAL_MUSCLE_LABELS[item as keyof typeof PERSONAL_MUSCLE_LABELS] ?? item}
@@ -63,11 +63,11 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
       {filtered.length === 0 ? (
         <p className="text-[13px] text-[var(--cf-muted)] py-4">Nenhum exercício encontrado.</p>
       ) : (
-        <ul className="list-none p-0 m-0 flex flex-col gap-2">
+        <ul className="list-none p-0 m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {filtered.map(exercise => (
-            <li key={exercise.id}>
-              <button type="button" onClick={() => setSelected(exercise)} className="w-full min-h-14 flex items-center gap-3 rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left">
-                <PersonalExercisePhotoBlock exercise={exercise} photo={personalExercisePhoto(exercise)} variant="thumb" />
+            <li key={exercise.id} className="min-w-0">
+              <button type="button" onClick={() => setSelected(exercise)} className="w-full h-full min-h-14 flex items-center gap-3 rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2 text-left">
+                <PersonalExercisePhotoBlock exercise={exercise} photo={personalExercisePhoto(exercise)} variant="thumb" decorative />
                 <span className="min-w-0">
                   <span className="block text-[14px] font-semibold text-[var(--cf-text)] break-words">{exercise.name}</span>
                   <span className="block text-[12px] text-[var(--cf-muted)] mt-0.5">

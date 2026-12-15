@@ -139,7 +139,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </p>
         <h1 className="cf-display text-[27px] leading-[1.12] font-bold tracking-tight text-[var(--cf-text)] mt-0.5 mb-3">
           {title[0]}{' '}
-          {title[1] && <span className="text-[var(--cf-accent)] underline decoration-[var(--cf-accent)]/45 decoration-2 underline-offset-4">{title[1]}</span>}
+          {title[1] && <span className="text-[var(--cf-accent)]">{title[1]}</span>}
         </h1>
       </div>
 
@@ -164,28 +164,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div data-warmup-block className="mt-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-2.5">
                 <p className="cf-display text-[12px] font-bold uppercase tracking-wide text-[var(--cf-muted)]">Aquecimento</p>
                 {warmupPhoto && (
-                  <img src={warmupPhoto.src} alt={warmupPhoto.alt} width={warmupPhoto.width} height={warmupPhoto.height} loading="lazy" className="w-full max-w-[180px] rounded-[10px] mt-1.5 aspect-[4/3] object-cover" />
+                  <img src={warmupPhoto.src} alt={warmupPhoto.alt} width={warmupPhoto.width} height={warmupPhoto.height} loading="lazy" className="cf-photo-soft w-full max-w-[180px] rounded-[10px] mt-1.5 aspect-[4/3] object-cover" />
                 )}
-                <ul className="mt-1.5 space-y-1 list-none p-0">
+                <ul className="mt-1.5 space-y-1.5 list-none p-0">
                   {warmupItems.map(item => {
                     const exercise = getPersonalExercise(item.exerciseId);
+                    const note = item.notes && !(exercise?.perSide && /cada lado/i.test(item.notes)) ? item.notes : '';
                     return (
-                      <li key={item.exerciseId} className="flex items-baseline justify-between gap-2 text-[12.5px]">
-                        <span className="text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</span>
-                        <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">
-                          {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
-                        </span>
+                      <li key={item.exerciseId}>
+                        <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                          <span className="text-[var(--cf-text)] break-words">{exercise?.name ?? item.exerciseId}{exercise?.perSide ? ' · cada lado' : ''}</span>
+                          <span className="cf-mono text-[12px] text-[var(--cf-muted)] shrink-0">
+                            {item.targetText ?? `${item.sets} x ${item.targetHoldSeconds ? `${item.targetHoldSeconds} s` : `${item.targetReps ?? 10}`}`}
+                          </span>
+                        </div>
+                        {note && <p className="text-[11.5px] leading-snug text-[var(--cf-muted)] break-words mt-0.5">{note}</p>}
                       </li>
                     );
                   })}
                 </ul>
-                {warmupItems.some(item => item.notes) && (
-                  <ul className="mt-1 list-none p-0 space-y-0.5">
-                    {warmupItems.filter(item => item.notes).map(item => (
-                      <li key={`note-${item.exerciseId}`} className="text-[11.5px] leading-snug text-[var(--cf-muted)] break-words">{item.notes}</li>
-                    ))}
-                  </ul>
-                )}
               </div>
             )}
             <ul className="mt-3 space-y-1 list-none p-0">
@@ -205,6 +202,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button type="button" onClick={() => setExpanded(value => !value)} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
                 {expanded ? 'Ver menos' : `Ver todos os ${mainExercises.length}`}
               </button>
+            )}
+            {today.otherSession && (
+              <p data-block="outro-treino" className="text-[12px] text-[var(--cf-muted)] mt-2 border-t border-[var(--cf-border)] pt-2">
+                Outro treino concluído hoje: {today.otherSession.routineTitle}
+                {today.otherSession.totalSetsCompleted ? ` · ${today.otherSession.totalSetsCompleted} séries` : ''}. O treino fixo de hoje continua disponível.
+              </p>
             )}
           </>
         )}
@@ -243,9 +246,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
                 Atribuir rotina a hoje
               </button>
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-accent)]">
-                Abrir semana
-              </button>
             </div>
           </>
         )}
@@ -256,9 +256,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex gap-2 mt-3">
               <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
                 Escolher rotina
-              </button>
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
-                Abrir semana
               </button>
             </div>
           </>
@@ -271,9 +268,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
                 Escolher rotina
               </button>
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
-                Abrir semana
-              </button>
             </div>
           </>
         )}
@@ -284,9 +278,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex gap-2 mt-3">
               <button type="button" onClick={() => onNavigateTo('routines')} className="flex-1 min-h-11 rounded-[12px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">
                 Criar rotina
-              </button>
-              <button type="button" onClick={() => onNavigateTo('planner')} className="flex-1 min-h-11 rounded-[12px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-text)]">
-                Abrir semana
               </button>
             </div>
           </>

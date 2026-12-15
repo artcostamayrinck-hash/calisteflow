@@ -4,12 +4,13 @@ import { assignDay, routineMinutes, routineDays } from '../../utils/personalPlan
 import { getAppSettings } from '../../utils/appSettings';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { soundManager } from '../../utils/audio';
-import { CalendarDays, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, X } from 'lucide-react';
 
 interface WeeklyPlannerViewProps {
   plan: WeeklyPlan;
   routines: Routine[];
   onUpdatePlan: (updatedPlan: WeeklyPlan) => void;
+  onOpenRoutines?: () => void;
   onStartScheduledWorkout?: (routine: Routine) => void;
   onOpenOnboarding?: () => void;
 }
@@ -18,7 +19,7 @@ const WEEKDAY_NAMES = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira
 
 type Choice = { kind: 'routine'; routineId: string } | { kind: 'rest' } | { kind: 'none' } | { kind: 'missing'; routineId: string };
 
-export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlannerViewProps) => {
+export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines }: WeeklyPlannerViewProps) => {
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [saved, setSaved] = useState(false);
@@ -74,6 +75,11 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
         <p className="text-[13px] text-[var(--cf-muted)] mt-0.5">Uma rotina por dia. Descanso é uma escolha explícita.</p>
       </header>
 
+      <div className="flex gap-1.5 mb-3" role="group" aria-label="Rotinas ou semana">
+        <button type="button" onClick={onOpenRoutines} className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-border)] text-[13px] font-semibold text-[var(--cf-muted)]">Rotinas</button>
+        <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[11px] border border-[var(--cf-accent)] text-[13px] font-semibold text-[var(--cf-accent)]">Semana</button>
+      </div>
+
       {routines.length === 0 && (
         <p className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 text-[13px] mb-3">
           Nenhuma rotina ainda. Crie uma em Minhas rotinas para atribuir aos dias.
@@ -85,6 +91,7 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
           const routine = day.routineId ? routines.find(item => item.id === day.routineId) : undefined;
           const isRest = day.state === 'rest' || (day.state === undefined && !day.isActive && !day.routineId);
           const isNone = day.state === 'none';
+          const isToday = day.dayOfWeek === new Date().getDay();
           const label = isRest
             ? 'Descanso'
             : isNone
@@ -104,11 +111,17 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
             >
               <span className="cf-mono text-[12px] text-[var(--cf-muted)] w-9 shrink-0">{day.shortName}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold text-[var(--cf-text)] break-words">{label}</span>
+                <span className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[14px] font-semibold text-[var(--cf-text)] break-words">{label}</span>
+                  {isToday && (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">Hoje</span>
+                  )}
+                </span>
                 <span className="block text-[12px] text-[var(--cf-muted)] mt-0.5">
                   {routine ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios` : isRest ? 'Dia de descanso' : 'Sem treino atribuído'}
                 </span>
               </span>
+              <ChevronRight className="w-[18px] h-[18px] shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />
             </button>
           );
         })}
@@ -143,7 +156,7 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
                       name="day-routine"
                       checked={choice?.kind === 'routine' && choice.routineId === routine.id}
                       onChange={() => setChoice({ kind: 'routine', routineId: routine.id })}
-                      className="h-4 w-4 accent-[var(--cf-accent)]"
+                      className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]"
                     />
                     <span className="min-w-0">
                       <span className="block text-[14px] text-[var(--cf-text)] break-words">{routine.title}</span>
@@ -173,11 +186,11 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan }: WeeklyPlanne
               )}
 
               <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
-                <input type="radio" name="day-routine" checked={choice?.kind === 'rest'} onChange={() => setChoice({ kind: 'rest' })} className="h-4 w-4 accent-[var(--cf-accent)]" />
+                <input type="radio" name="day-routine" checked={choice?.kind === 'rest'} onChange={() => setChoice({ kind: 'rest' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
                 <span className="text-[14px] text-[var(--cf-text)]">Descanso</span>
               </label>
               <label className="min-h-11 flex items-center gap-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-2">
-                <input type="radio" name="day-routine" checked={choice?.kind === 'none'} onChange={() => setChoice({ kind: 'none' })} className="h-4 w-4 accent-[var(--cf-accent)]" />
+                <input type="radio" name="day-routine" checked={choice?.kind === 'none'} onChange={() => setChoice({ kind: 'none' })} className="h-5 w-5 shrink-0 accent-[var(--cf-accent)]" />
                 <span className="text-[14px] text-[var(--cf-text)]">Sem rotina</span>
               </label>
             </div>

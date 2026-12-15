@@ -89,7 +89,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [diaryEntries, setDiaryEntries] = useState<TrainingDiaryEntry[]>(getDiaryEntries);
   const [diaryFor, setDiaryFor] = useState<string | null>(null);
-  const [diaryFeeling, setDiaryFeeling] = useState<DiaryFeeling>('bom');
+  const [diaryFeeling, setDiaryFeeling] = useState<DiaryFeeling | ''>('');
   const [diaryObs, setDiaryObs] = useState('');
   const [diaryDiff, setDiaryDiff] = useState('');
   const [diaryImprov, setDiaryImprov] = useState('');
@@ -192,7 +192,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
   const entriesForDate = (date: string) => diaryEntries.filter(entry => entry.date === date);
 
   const resetDiaryForm = () => {
-    setDiaryFeeling('bom');
+    setDiaryFeeling('');
     setDiaryObs('');
     setDiaryDiff('');
     setDiaryImprov('');
@@ -201,7 +201,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
 
   const saveSessionDiary = (event: React.FormEvent, date: string) => {
     event.preventDefault();
-    if (!diaryObs.trim()) return;
+    if (!diaryObs.trim() || !diaryFeeling) return;
     const now = new Date().toISOString();
     const next = saveDiaryEntry({
       id: `diary-${Date.now()}`,
@@ -259,7 +259,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
           <Calendar className="w-5 h-5 text-[var(--cf-accent)]" aria-hidden="true" /> Histórico
         </h1>
         <p className="text-[13px] text-[var(--cf-muted)] mt-1">
-          Sessões salvas desde a reforma. {workoutsThisWeek} {workoutsThisWeek === 1 ? 'treino' : 'treinos'} nesta semana.
+          Sessões registradas. {workoutsThisWeek} {workoutsThisWeek === 1 ? 'treino' : 'treinos'} nesta semana.
         </p>
         <div className="flex gap-2 mt-3">
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileChange} className="hidden" />
@@ -289,7 +289,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
       )}
 
       <div className="rounded-[14px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 space-y-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold text-[var(--cf-muted)] mr-1 flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5" aria-hidden="true" /> Período:
           </span>
@@ -327,6 +327,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
             const isExpanded = expandedSessionId === session.id;
             const date = localDateKey(session.endTime || session.startTime);
             const entries = entriesForDate(date);
+            const isCircuitSession = Boolean(session.userNotes?.startsWith('Circuito:'));
             return (
               <li key={session.id} className="rounded-[16px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -374,7 +375,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
 
                 <button type="button" onClick={() => setExpandedSessionId(isExpanded ? null : session.id)} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)] flex items-center gap-1">
                   {isExpanded ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
-                  {isExpanded ? 'Ocultar detalhes' : 'Ver séries e diário'}
+                  {isExpanded ? 'Ocultar detalhes' : 'Ver séries e anotações'}
                 </button>
 
                 {isExpanded && (
@@ -389,7 +390,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                             <span key={sIdx} className="rounded-[7px] bg-[var(--cf-bg)] border border-[var(--cf-border)] px-1.5 py-0.5">
                               {s.setNumber}: {s.completedReps ? `${s.completedReps} reps` : `${s.completedSeconds || 0}s`}
                               {s.weightKg ? ` (+${formatWeightValue(s.weightKg, weightUnit)})` : ''}
-                              {s.rpe ? ` · RPE ${s.rpe}` : ' · RPE não registrado'}
+                              {s.rpe ? ` · RPE ${s.rpe}` : isCircuitSession ? '' : ' · RPE não registrado'}
                             </span>
                           ))}
                         </div>
@@ -432,7 +433,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
 
                     <div className="rounded-[10px] border border-[var(--cf-border)] p-3">
                       <h3 className="cf-display text-[14px] font-bold text-[var(--cf-text)] flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-[var(--cf-accent)]" aria-hidden="true" /> Diário da sessão
+                        <BookOpen className="w-4 h-4 text-[var(--cf-accent)]" aria-hidden="true" /> Anotações da sessão
                       </h3>
                       {entries.length > 0 ? (
                         <ul className="list-none p-0 m-0 mt-2 space-y-2">
@@ -448,7 +449,7 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12.5px] text-[var(--cf-muted)] mt-1">Sem registro no diário para esta sessão.</p>
+                        <p className="text-[12.5px] text-[var(--cf-muted)] mt-1">Sem anotações para esta sessão.</p>
                       )}
 
                       {diaryFor === session.id ? (
@@ -468,13 +469,13 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                             <input value={diaryGoals} onChange={e => setDiaryGoals(e.target.value)} placeholder="Objetivos pessoais" className="min-h-11 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-[13px] text-[var(--cf-text)]" />
                           </div>
                           <div className="flex gap-2">
-                            <button type="submit" className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold">Salvar diário</button>
+                            <button type="submit" disabled={!diaryFeeling} className="min-h-11 flex-1 rounded-[10px] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[13px] font-bold disabled:opacity-50">Salvar anotações</button>
                             <button type="button" onClick={() => { setDiaryFor(null); resetDiaryForm(); }} className="min-h-11 flex-1 rounded-[10px] border border-[var(--cf-border)] text-[13px] font-semibold">Cancelar</button>
                           </div>
                         </form>
                       ) : (
                         <button type="button" onClick={() => setDiaryFor(session.id)} className="min-h-11 mt-1 text-[13px] font-semibold text-[var(--cf-accent)]">
-                          Registrar no diário
+                          Registrar anotações
                         </button>
                       )}
                     </div>

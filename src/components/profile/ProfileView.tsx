@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
-import type { FitnessGoal, Routine, WeeklyPlan } from '../../types';
+import React, { useEffect, useState } from 'react';
+import type { BodyMeasurement, FitnessGoal, Routine, WeeklyPlan } from '../../types';
 import { getAppSettings, saveAppSettings, type AppSettings } from '../../utils/appSettings';
 import { getStoredUserProfile, clearAllLocalAppData } from '../../utils/storage';
+import { getBodyMeasurements } from '../../utils/healthStorage';
+import { SwitchControl } from '../ui/Toggle';
 import { soundManager } from '../../utils/audio';
 import { loadReminderSettings, reminderPreview, saveReminderSettings } from '../../utils/reminderEngine';
 import { applyReminder, reminderSupport, requestReminderPermission } from '../../utils/reminderScheduler';
@@ -39,6 +41,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
   const [showInstall, setShowInstall] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    getBodyMeasurements().then(list => { if (alive) setMeasurements(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const sortedMeasurements = [...measurements].sort((a, b) =>
+    new Date(b.measuredAt || b.date).getTime() - new Date(a.measuredAt || a.date).getTime()
+  );
+  const latestWeight = sortedMeasurements.find(m => typeof m.weightKg === 'number')?.weightKg;
+  const latestHeight = sortedMeasurements.find(m => typeof m.heightCm === 'number')?.heightCm;
+  const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
+  const bodySummary = [
+    latestWeight !== undefined ? `${fmtNum(latestWeight)} kg` : null,
+    latestHeight !== undefined ? `${fmtNum(latestHeight)} cm` : null,
+  ].filter(Boolean).join(' · ') || 'Não informados';
 
   const storedProfile = getStoredUserProfile();
   const goalLabel = storedProfile ? GOAL_LABELS[storedProfile.goal] ?? storedProfile.goal : 'Não informado';
@@ -122,10 +143,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
         </div>
         <div className="flex items-baseline justify-between text-[13px] py-1.5 border-t border-[var(--cf-border)]">
           <span className="text-[var(--cf-muted)]">Altura e peso</span>
-          <span className="text-[var(--cf-text)] text-right text-[12px]">Não informados</span>
+          <span className="text-[var(--cf-text)] text-right text-[12px]">{bodySummary}</span>
         </div>
         <p className="text-[11.5px] leading-snug text-[var(--cf-muted)] mt-2">
-          Altura, peso e medidas entram na fase de dados, com migração versionada. Nada é estimado sem método.
+          Atualize em Meu físico › Medidas corporais. Nada é estimado sem método.
         </p>
         <button
           type="button"
@@ -192,11 +213,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
           ] as Array<[keyof AppSettings, string]>).map(([key, label]) => (
             <label key={key} className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)] border-t border-[var(--cf-border)] first:border-t-0 cursor-pointer">
               <span>{label}</span>
-              <input
-                type="checkbox"
+              <SwitchControl
                 checked={Boolean(settings[key])}
-                onChange={e => updateSetting(key, e.target.checked as AppSettings[typeof key])}
-                className="w-11 h-11 accent-[var(--cf-accent)]"
+                onChange={checked => updateSetting(key, checked as AppSettings[typeof key])}
+                ariaLabel={label}
               />
             </label>
           ))}
@@ -209,13 +229,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
           <p className="text-[13px] text-[var(--cf-muted)]">Este navegador não agenda lembrete local.</p>
         ) : (
           <>
-            <label className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)]">
+            <label className="flex items-center justify-between min-h-11 text-[13px] text-[var(--cf-text)] cursor-pointer">
               <span>Ativar lembrete</span>
-              <input
-                type="checkbox"
+              <SwitchControl
                 checked={reminder.enabled}
-                onChange={event => void toggleReminder(event.target.checked)}
-                className="w-11 h-11 accent-[var(--cf-accent)]"
+                onChange={checked => void toggleReminder(checked)}
+                ariaLabel="Ativar lembrete"
               />
             </label>
             {reminderMessage && <p className="text-[12px] text-[var(--cf-accent)] mt-1" role="alert">{reminderMessage}</p>}
@@ -244,13 +263,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ workoutCount, routines
                     </button>
                   ))}
                 </div>
-                <label className="flex items-center justify-between min-h-11 mt-2 text-[13px] text-[var(--cf-text)]">
+                <label className="flex items-center justify-between min-h-11 mt-2 text-[13px] text-[var(--cf-text)] cursor-pointer">
                   <span>Avisar em dia sem rotina</span>
-                  <input
-                    type="checkbox"
+                  <SwitchControl
                     checked={reminder.notifyEmptyDay}
-                    onChange={event => persistReminder({ ...reminder, notifyEmptyDay: event.target.checked })}
-                    className="w-11 h-11 accent-[var(--cf-accent)]"
+                    onChange={checked => persistReminder({ ...reminder, notifyEmptyDay: checked })}
+                    ariaLabel="Avisar em dia sem rotina"
                   />
                 </label>
               </>

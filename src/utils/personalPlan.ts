@@ -15,6 +15,8 @@ export interface TodayResolution {
   /** Próximo dia com rotina, quando hoje é descanso. */
   next: { day: WeeklyDayPlan; routine: Routine } | null;
   session: WorkoutSession | null;
+  /** Outro treino salvo hoje que não é a rotina fixa do dia. */
+  otherSession?: WorkoutSession | null;
 }
 
 export function dayKey(date: Date): string {
@@ -82,7 +84,17 @@ export function resolveToday(
     return { status: 'missing-routine', day, routine: null, next: null, session };
   }
 
-  return { status: session ? 'done' : 'routine', day, routine, next: null, session };
+  // Só a rotina fixa do dia marca o treino como concluído. Outro treino salvo
+  // hoje (circuito extra, outro dia) aparece à parte e deixa o dia disponível.
+  const todaySessions = history.filter(item => {
+    const t = sessionTime(item);
+    return t !== null && dayKey(new Date(t)) === dayKey(now);
+  });
+  const matching = todaySessions
+    .filter(item => item.routineId === routine.id)
+    .sort((a, b) => (sessionTime(b) ?? 0) - (sessionTime(a) ?? 0))[0] ?? null;
+  const otherSession = session && session.routineId !== routine.id ? session : null;
+  return { status: matching ? 'done' : 'routine', day, routine, next: null, session: matching, otherSession };
 }
 
 export function nextRoutineDay(plan: WeeklyPlan, routines: Routine[], now: Date): { day: WeeklyDayPlan; routine: Routine } | null {

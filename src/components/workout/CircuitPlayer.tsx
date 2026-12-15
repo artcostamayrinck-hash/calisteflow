@@ -10,7 +10,7 @@ import {
   CIRCUIT_DEFAULTS, isValidCircuit, circuitAfterWork, circuitAfterRest,
   createCircuitRecords, recordCircuitWork, buildCircuitSession, type CircuitStep,
 } from '../../utils/circuit';
-import { Play, Pause, SkipForward, LogOut, Timer, Repeat } from 'lucide-react';
+import { Play, Pause, SkipForward, LogOut, Timer, Repeat, Volume2, VolumeX } from 'lucide-react';
 
 interface CircuitPlayerProps {
   routine: Routine;
@@ -38,6 +38,7 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
   const [records, setRecords] = useState<WorkoutExerciseRecord[]>(() => saved?.records ?? createCircuitRecords(exercises, circuit.rounds));
   const [sessionStartTime] = useState(saved?.sessionStartTime ?? new Date().toISOString());
   const [showExit, setShowExit] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => soundManager.enabled);
   const [srAnnouncement, setSrAnnouncement] = useState(() => {
     const startRound = saved?.round ?? 0;
     const startIndex = saved?.exerciseIndex ?? 0;
@@ -52,10 +53,6 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
   const lastBeepRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const currentItem = exercises[exIndex];
-  const currentPersonal = currentItem ? getPersonalExercise(currentItem.exerciseId) : undefined;
-  const currentName = currentPersonal?.name ?? currentItem?.exerciseId ?? 'Exercício';
 
   const nextStep = (step: CircuitStep): CircuitStep | null => {
     if (step.phase === 'work') {
@@ -222,6 +219,12 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
   const completedBlocks = records.reduce((sum, record) => sum + record.sets.filter(set => set.completed).length, 0);
   const totalBlocks = total * circuit.rounds;
   const isWork = phase === 'work';
+  // No descanso o destaque é o próximo exercício; no esforço, o atual.
+  const showNext = !isWork && next !== null && next.phase === 'work';
+  const displayIndex = showNext && next ? next.exerciseIndex : exIndex;
+  const displayItem = exercises[displayIndex];
+  const displayPersonal = displayItem ? getPersonalExercise(displayItem.exerciseId) : undefined;
+  const displayName = displayPersonal?.name ?? displayItem?.exerciseId ?? 'Descanso';
   const phaseSeconds = isWork ? circuit.workSeconds : circuit.restSeconds;
   const progressPercent = totalBlocks > 0 ? Math.min(100, Math.round((completedBlocks / totalBlocks) * 100)) : 0;
   const ringCircumference = 2 * Math.PI * 64;
@@ -242,8 +245,22 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
           <span data-circuit-round className="text-[12px] font-bold rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
             Volta {round + 1} de {circuit.rounds}
           </span>
-          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 min-w-11 flex items-center justify-center rounded-[10px] border border-white/15 text-slate-200">
-            <LogOut className="w-4 h-4" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => {
+              const value = !soundOn;
+              soundManager.enabled = value;
+              setSoundOn(value);
+              soundManager.triggerHaptic([20]);
+            }}
+            aria-label={soundOn ? 'Silenciar sons' : 'Ativar sons'}
+            aria-pressed={!soundOn}
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-[10px] border border-white/15 text-slate-200 px-2"
+          >
+            {soundOn ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
+          </button>
+          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 px-2.5 flex items-center justify-center gap-1.5 rounded-[10px] border border-white/15 text-slate-200 text-[12px] font-bold">
+            <LogOut className="w-4 h-4" aria-hidden="true" /> Sair
           </button>
         </div>
       </header>
@@ -274,26 +291,33 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
         </div>
 
         <div className="text-center w-full max-w-[440px]">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-slate-400 font-bold">Exercício {exIndex + 1} de {total}</p>
+          <p className="text-[11px] uppercase tracking-[0.08em] text-slate-400 font-bold">
+            {showNext ? `A seguir · Exercício ${displayIndex + 1} de ${total}` : `Exercício ${displayIndex + 1} de ${total}`}
+          </p>
           <h2 data-circuit-exercise className="text-[22px] leading-tight font-bold mt-0.5 break-words">
-            {currentPersonal ? currentName : (isWork ? currentName : 'Descanso')}
+            {displayName}
           </h2>
-          {currentPersonal?.perSide && isWork && <p className="text-[12px] text-emerald-300 mt-0.5">cada lado</p>}
+          {displayPersonal?.perSide && <p className="text-[12px] text-emerald-300 mt-0.5">cada lado</p>}
         </div>
 
-        {currentItem && (
+        {displayItem && (
           <div className="w-full max-w-[320px] shrink-0">
-            <PersonalExercisePhotoBlock exercise={currentPersonal ?? { id: currentItem.exerciseId, name: currentName, description: '' }} photo={personalExercisePhoto(currentPersonal ?? { id: currentItem.exerciseId, name: currentName, description: '' })} variant="large" />
+            <PersonalExercisePhotoBlock exercise={displayPersonal ?? { id: displayItem.exerciseId, name: displayName, description: '' }} photo={personalExercisePhoto(displayPersonal ?? { id: displayItem.exerciseId, name: displayName, description: '' })} variant="large" />
           </div>
         )}
 
-        {next && (
+        {showNext && next ? (
+          <p className="text-[13px] text-slate-300 text-center">
+            Depois do descanso: {displayName}
+            {next.round !== round ? ` · volta ${next.round + 1}` : ''}
+          </p>
+        ) : next ? (
           <p className="text-[13px] text-slate-300 text-center">
             {next.phase === 'rest'
               ? `A seguir: descanso de ${circuit.restSeconds} s`
               : `A seguir: ${nextName}${nextIsSameExercise ? '' : next.round !== round ? ` · volta ${next.round + 1}` : ''}`}
           </p>
-        )}
+        ) : null}
 
         <div className="flex items-center gap-2 text-[12px] text-slate-400">
           <Timer className="w-3.5 h-3.5" aria-hidden="true" />

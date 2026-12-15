@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Dumbbell, BookOpen, History, ChevronRight, ShieldAlert, X } from 'lucide-react';
+import { Dumbbell, BookOpen, History, ChevronRight, ShieldAlert, X, CalendarDays, PersonStanding } from 'lucide-react';
 import type { NavTab } from '../layout/BottomNav';
 import type { WorkoutSession } from '../../types';
 
 interface TreinosHubViewProps {
   onOpen: (tab: NavTab) => void;
+  onOpenMobility?: () => void;
   history: WorkoutSession[];
 }
 
@@ -13,14 +14,16 @@ const ROWS: Array<{
   icon: React.ElementType;
   title: string;
   support: string;
-  action: 'planner' | 'routines' | 'exercises' | 'history';
+  action: 'planner' | 'routines' | 'exercises' | 'history' | 'mobility';
 }> = [
   { id: 'rotinas', icon: Dumbbell, title: 'Minhas rotinas', support: 'Rotinas fixas e os dias de cada uma', action: 'routines' },
-  { id: 'exercicios', icon: BookOpen, title: 'Exercícios', support: 'A base do diretor', action: 'exercises' },
-  { id: 'historico', icon: History, title: 'Histórico', support: 'Sessões salvas desde a reforma', action: 'history' },
+  { id: 'semana', icon: CalendarDays, title: 'Semana', support: 'Uma rotina para cada dia', action: 'planner' },
+  { id: 'exercicios', icon: BookOpen, title: 'Exercícios', support: 'Seus exercícios cadastrados', action: 'exercises' },
+  { id: 'mobilidade', icon: PersonStanding, title: 'Mobilidade', support: 'Alongamentos, preparação e postura', action: 'mobility' },
+  { id: 'historico', icon: History, title: 'Histórico', support: 'Sessões registradas', action: 'history' },
 ];
 
-export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, history }) => {
+export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, onOpenMobility, history }) => {
   const [dismissedDeload, setDismissedDeload] = useState(false);
 
   // D15: sugestão de deload após 4 semanas intensas (12+ sessões em 28 dias), restaurada do b9b62ff.
@@ -36,36 +39,40 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, history 
   })();
 
   const handle = (action: (typeof ROWS)[number]['action']) => {
+    if (action === 'mobility') {
+      onOpenMobility?.();
+      return;
+    }
     onOpen(action);
   };
 
   return (
-    <section aria-labelledby="treinos-title" data-view="treinos-hub">
-      <h1 id="treinos-title" className="text-[25px] leading-tight font-bold tracking-tight text-[#ededed] [font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif]">
+    <section aria-labelledby="treinos-title" data-view="treinos-hub" className="cf-body">
+      <h1 id="treinos-title" className="cf-display text-[25px] leading-tight font-bold tracking-tight text-[var(--cf-text)]">
         Treinos
       </h1>
-      <p className="text-[13px] leading-snug text-[#a3a3a3] mb-4">
+      <p className="text-[13px] leading-snug text-[var(--cf-muted)] mb-4">
         Seu plano, rotinas e histórico.
       </p>
 
       {isDeloadRecommended && !dismissedDeload && (
-        <div data-block="deload" className="mb-4 rounded-[15px] border border-[#34755b] bg-[#123024] p-3">
+        <div data-block="deload" className="mb-4 rounded-[15px] border border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] p-3">
           <div className="flex items-start gap-2">
-            <ShieldAlert className="w-[18px] h-[18px] shrink-0 text-[#34d399] mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-[18px] h-[18px] shrink-0 text-[var(--cf-accent)] mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-[#34d399] [font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif]">
+              <p className="text-[11px] uppercase tracking-[0.08em] font-bold text-[var(--cf-accent)] cf-display">
                 Recuperação &amp; supercompensação
               </p>
-              <p className="text-[13px] leading-snug font-bold text-[#ededed] mt-0.5">
+              <p className="text-[13px] leading-snug font-bold text-[var(--cf-text)] mt-0.5">
                 Sugestão de semana de deload
               </p>
-              <p className="text-[12px] leading-snug text-[#d4d4d4] mt-1">
+              <p className="text-[12px] leading-snug text-[var(--cf-text)] mt-1">
                 Quatro semanas seguidas de treino regular. Reduzir 30 a 40% do volume de séries, mantendo o plano, alivia tendões e acelera ganhos. Pare se houver dor aguda.
               </p>
               <button
                 type="button"
                 onClick={() => setDismissedDeload(true)}
-                className="min-h-11 mt-1 -ml-1 px-1 text-[12px] font-bold text-[#34d399]"
+                className="min-h-11 mt-1 -ml-1 px-1 text-[12px] font-bold text-[var(--cf-accent)]"
               >
                 Entendido
               </button>
@@ -74,7 +81,7 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, history 
               type="button"
               onClick={() => setDismissedDeload(true)}
               aria-label="Dispensar sugestão de deload"
-              className="min-h-11 min-w-11 -mt-1 -mr-1 flex items-center justify-center text-[#a3a3a3]"
+              className="min-h-11 min-w-11 -mt-1 -mr-1 flex items-center justify-center text-[var(--cf-muted)]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -89,16 +96,16 @@ export const TreinosHubView: React.FC<TreinosHubViewProps> = ({ onOpen, history 
             type="button"
             onClick={() => handle(action)}
             aria-label={`Abrir ${title}`}
-            className="w-full min-h-16 flex items-center gap-3 px-3 py-2 text-left rounded-[15px] bg-[#141414] border border-[#2a2a2a] text-[#ededed] transition active:scale-[0.99] hover:border-[#34755b]"
+            className="w-full min-h-16 flex items-center gap-3 px-3 py-2 text-left rounded-[15px] bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] transition active:scale-[0.99] hover:border-[var(--cf-green-line)]"
           >
-            <span className="w-10 h-10 min-w-10 rounded-[11px] bg-[#123024] text-[#34d399] flex items-center justify-center" aria-hidden="true">
+            <span className="w-10 h-10 min-w-10 rounded-[11px] bg-[var(--cf-green-bg)] text-[var(--cf-accent)] flex items-center justify-center" aria-hidden="true">
               <Icon className="w-5 h-5" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] leading-tight font-bold [font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif]">{title}</span>
-              <span className="block text-[12px] leading-snug text-[#a3a3a3] mt-0.5">{support}</span>
+              <span className="block text-[14px] leading-tight font-bold cf-display">{title}</span>
+              <span className="block text-[12px] leading-snug text-[var(--cf-muted)] mt-0.5">{support}</span>
             </span>
-            <ChevronRight className="w-[18px] h-[18px] ml-auto shrink-0 text-[#a3a3a3]" aria-hidden="true" />
+            <ChevronRight className="w-[18px] h-[18px] ml-auto shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />
           </button>
         ))}
       </div>

@@ -66,11 +66,19 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
 
   const visibleRecords = showAllRecords ? latestRecords : latestRecords.slice(0, 3);
 
-  const latest = measurements[0] ?? null;
-  const waist = measurements.find(m => m.circumferencesCm?.waist)?.circumferencesCm?.waist ?? null;
-  const imc = latest?.weightKg && latest?.heightCm
-    ? Math.round((latest.weightKg / Math.pow(latest.heightCm / 100, 2)) * 10) / 10
+  const sortedByDate = useMemo(
+    () => [...measurements].sort((a, b) => new Date(b.measuredAt || b.date).getTime() - new Date(a.measuredAt || a.date).getTime()),
+    [measurements]
+  );
+  const latest = sortedByDate[0] ?? null;
+  const waistEntry = sortedByDate.find(m => m.circumferencesCm?.waist);
+  const waist = waistEntry?.circumferencesCm?.waist ?? null;
+  // A altura vale até ser atualizada: o IMC usa a última altura informada.
+  const lastKnownHeight = sortedByDate.find(m => typeof m.heightCm === 'number' && m.heightCm > 0)?.heightCm ?? null;
+  const imc = latest?.weightKg && lastKnownHeight
+    ? Math.round((latest.weightKg / Math.pow(lastKnownHeight / 100, 2)) * 10) / 10
     : null;
+  const waistDays = waistEntry ? daysSince(waistEntry.measuredAt || waistEntry.date) : 0;
 
   if (loading) {
     return (
@@ -129,7 +137,7 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
       <div className="rounded-[15px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 mb-4">
         <h2 className="cf-display text-[15px] font-bold text-[var(--cf-text)]">Composição corporal</h2>
         <div className="grid grid-cols-3 gap-2 my-2">
-          {[['Peso', latest?.weightKg ? `${formatNumber(latest.weightKg)} kg` : '—'], ['Altura', latest?.heightCm ? `${formatNumber(latest.heightCm)} cm` : '—'], ['IMC', imc ? formatNumber(imc) : '—']].map(([k, v]) => (
+          {[['Peso', latest?.weightKg ? `${formatNumber(latest.weightKg)} kg` : '—'], ['Altura', lastKnownHeight ? `${formatNumber(lastKnownHeight)} cm` : '—'], ['IMC', imc ? formatNumber(imc) : '—']].map(([k, v]) => (
             <div key={k} className="rounded-[10px] bg-[var(--cf-bg)] border border-[var(--cf-border)] p-2 text-center">
               <p className="text-[11px] text-[var(--cf-muted)]">{k}</p>
               <p className="cf-mono text-[14px] font-bold text-[var(--cf-text)] mt-0.5">{v}</p>
@@ -137,12 +145,12 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
           ))}
         </div>
         <p className="text-[12px] text-[var(--cf-muted)] mb-2">
-          {waist ? `Cintura ${formatNumber(waist)} cm · ${daysSince(latest?.measuredAt || new Date().toISOString())} dias` : 'Cintura não informada'}
+          {waist ? `Cintura ${formatNumber(waist)} cm · ${waistDays <= 0 ? 'hoje' : `${waistDays} ${waistDays === 1 ? 'dia' : 'dias'}`}` : 'Cintura não informada'}
         </p>
         <button type="button" data-action="measurements" onClick={() => setMeasurementsOpen(true)} className={secondaryButtonClass}>Registrar medida</button>
       </div>
 
-      <MeasurementsChart measurements={measurements} onRegister={() => setMeasurementsOpen(true)} />
+      <MeasurementsChart measurements={measurements} />
 
       <p className="text-[11px] text-[var(--cf-muted)] mt-3 px-1">
         Dados do seu aparelho. Nada é enviado para servidor.

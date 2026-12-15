@@ -43,11 +43,12 @@ for (const file of sources) {
   }
 }
 
-// 3. Hub Treinos: exatamente 3 linhas, Minhas rotinas primeiro.
+// 3. Hub Treinos (I7): 5 linhas, Minhas rotinas primeiro, com Semana e Mobilidade.
 const hub = read('src/components/treinos/TreinosHubView.tsx');
 const rowsBlock = hub.slice(hub.indexOf('const ROWS'), hub.indexOf('];', hub.indexOf('const ROWS')));
-assert.equal((rowsBlock.match(/id: '/g) || []).length, 3, 'hub Treinos tem exatamente 3 linhas');
+assert.equal((rowsBlock.match(/id: '/g) || []).length, 5, 'hub Treinos tem 5 linhas (I7)');
 assert.ok(rowsBlock.indexOf("title: 'Minhas rotinas'") < rowsBlock.indexOf("title: 'Exercícios'"), 'Minhas rotinas é a primeira linha');
+assert.ok(rowsBlock.includes("title: 'Semana'") && rowsBlock.includes("title: 'Mobilidade'"), 'hub inclui Semana e Mobilidade');
 assert.equal(hub.includes('Programas'), false, 'hub não oferece Programas');
 
 // 4. Meu físico: ordem da spec e sem atributos/avaliações/habilidades.
@@ -64,7 +65,7 @@ const history = read('src/components/history/HistoryView.tsx');
 for (const forbidden of ['evolucao', 'progressoes', 'Streak', 'Relatórios', 'setActiveTab']) {
   assert.equal(history.includes(forbidden), false, `Histórico sem ${forbidden}`);
 }
-for (const field of ['Diário da sessão', 'difficulties', 'improvements', 'personalGoals', 'perceivedEffort', 'rpe']) {
+for (const field of ['Anotações da sessão', 'difficulties', 'improvements', 'personalGoals', 'perceivedEffort', 'rpe']) {
   assert.ok(history.includes(field), `Histórico cobre ${field}`);
 }
 
@@ -91,7 +92,7 @@ assert.equal(thursday.exercises.find(item => item.exerciseId === 'ex-028').targe
 const home = read('src/components/home/HomeView.tsx');
 assert.ok(home.includes('item.targetText'), 'Home exibe o alvo em faixa do diretor');
 
-console.log('F7 I2: remoções completas, hub de 3 linhas, Meu físico e Histórico enxutos, aquecimentos com faixas do diretor.');
+console.log('F7 I2: remoções completas, hub com 5 linhas (I7), Meu físico e Histórico enxutos, aquecimentos com faixas do diretor.');
 
 // 8. Modal de segurança sem a aba 'Por Público' e sem programas prog-*.
 const safety = read('src/components/safety/SafeExecutionModal.tsx');

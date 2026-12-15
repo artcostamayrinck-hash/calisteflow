@@ -112,11 +112,16 @@ const MeasurementChart: React.FC<{ measurements: BodyMeasurement[]; series: Seri
 };
 
 export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measurements, onClose, onChanged }) => {
-  const [view, setView] = useState<'list' | 'form'>('list');
+  const [view, setView] = useState<'list' | 'form'>(() => measurements.length === 0 ? 'form' : 'list');
   const [editing, setEditing] = useState<BodyMeasurement | null>(null);
   const [series, setSeries] = useState<SeriesKey>('weightKg');
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [fields, setFields] = useState<Record<string, string>>({});
+  const [fields, setFields] = useState<Record<string, string>>(() => {
+    if (measurements.length > 0) return {};
+    const next: Record<string, string> = { date: today() };
+    NUMERIC_FIELDS.forEach(f => { next[f.key] = ''; });
+    return next;
+  });
   const [method, setMethod] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -210,9 +215,11 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
     if (ok) { setConfirmId(null); onChanged(); }
   };
 
-  const latest = measurements[0] ?? null;
-  const imc = latest?.weightKg && latest?.heightCm
-    ? latest.weightKg / Math.pow(latest.heightCm / 100, 2)
+  const sortedByDate = [...measurements].sort((a, b) => new Date(b.measuredAt || b.date).getTime() - new Date(a.measuredAt || a.date).getTime());
+  const latest = sortedByDate[0] ?? null;
+  const lastKnownHeight = sortedByDate.find(m => typeof m.heightCm === 'number' && m.heightCm > 0)?.heightCm ?? null;
+  const imc = latest?.weightKg && lastKnownHeight
+    ? latest.weightKg / Math.pow(lastKnownHeight / 100, 2)
     : null;
 
   if (view === 'form') {
@@ -223,7 +230,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
         onClose={onClose}
         footer={<button type="button" data-action="save-measurement" className={primaryButtonClass} onClick={save} disabled={saving}>{saving ? 'Salvando...' : 'Salvar medida'}</button>}
       >
-        <button type="button" onClick={() => setView('list')} className="min-h-11 min-w-11 text-[13px] font-semibold text-[var(--cf-muted)] mb-2">Voltar</button>
+        <button type="button" onClick={() => { if (measurements.length === 0) onClose(); else setView('list'); }} className="min-h-11 min-w-11 text-[13px] font-semibold text-[var(--cf-muted)] mb-2">Voltar</button>
         {errors.geral && <p className="mb-3 text-[12.5px] text-[var(--cf-text)]"><b aria-hidden="true">! </b>{errors.geral}</p>}
         {saveError && (
           <div className="mb-3">
@@ -288,7 +295,7 @@ export const MeasurementsSheet: React.FC<MeasurementsSheetProps> = ({ measuremen
       <div className="grid grid-cols-3 gap-2 mb-4">
         {[
           ['Peso', latest?.weightKg ? `${fmt(latest.weightKg)} kg` : '—'],
-          ['Altura', latest?.heightCm ? `${fmt(latest.heightCm)} cm` : '—'],
+          ['Altura', lastKnownHeight ? `${fmt(lastKnownHeight)} cm` : '—'],
           ['IMC', imc ? fmt(Math.round(imc * 10) / 10) : '—'],
         ].map(([k, v]) => (
           <div key={k} className="rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2 text-center">

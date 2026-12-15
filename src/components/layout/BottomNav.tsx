@@ -69,10 +69,10 @@ export const BottomNav = ({
   };
 
   return (
-    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:bottom-5 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none flex flex-col items-center">
+    <div ref={dockRef} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] left-0 right-0 z-40 px-3 pointer-events-none flex flex-col items-center md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:left-4 md:right-auto md:px-0 md:items-stretch">
       {/* Active Workout Floating Banner */}
       {activeWorkoutRoutineTitle && onResumeWorkout && (
-        <div className="w-full max-w-sm mb-2 pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="w-full max-w-sm mb-2 pointer-events-auto animate-in fade-in slide-in-from-bottom-2 duration-300 md:max-w-[136px]">
           <button
             onClick={() => {
               soundManager.triggerHaptic([50]);
@@ -96,7 +96,7 @@ export const BottomNav = ({
       {/* Dock de 4 áreas: Início, Treinos, Meu físico, Perfil */}
       <nav
         aria-label="Navegação principal"
-        className="w-full max-w-md pointer-events-auto rounded-3xl p-1.5 shadow-2xl border border-[#2a2a2a] bg-[#141414]/95 backdrop-blur-2xl grid grid-cols-4 gap-1.5"
+        className="w-full max-w-md pointer-events-auto rounded-3xl p-1.5 shadow-2xl border border-[var(--cf-border)] bg-[var(--cf-surface)]/95 backdrop-blur-2xl grid grid-cols-4 gap-1.5 md:w-[116px] md:max-w-none md:grid-cols-1 md:p-2 md:gap-1"
       >
         {TABS.map(({ id, label, aria, Icon }) => {
           const isActive = activeArea === id;
@@ -108,15 +108,15 @@ export const BottomNav = ({
               aria-current={isActive ? 'page' : undefined}
               className={`relative min-h-[52px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
                 isActive
-                  ? 'text-[#34d399] font-bold bg-[#123024]'
-                  : 'text-[#a3a3a3] hover:text-[#ededed] hover:bg-white/[0.03]'
+                  ? 'text-[var(--cf-accent)] font-bold bg-[var(--cf-green-bg)]'
+                  : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-white/[0.03]'
               }`}
             >
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
               <span className="text-[12px] leading-tight tracking-wide">{label}</span>
               <span
                 aria-hidden="true"
-                className={`w-1 h-1 rounded-full ${isActive ? 'bg-[#34d399]' : 'bg-transparent'}`}
+                className={`w-1 h-1 rounded-full ${isActive ? 'bg-[var(--cf-accent)]' : 'bg-transparent'}`}
               />
             </button>
           );
