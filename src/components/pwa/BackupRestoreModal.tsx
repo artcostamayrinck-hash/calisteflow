@@ -199,7 +199,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] transition"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] transition"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -256,7 +256,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           </div>
 
           {/* Seção 1: Exportar Backup Completo */}
-          <div className="p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-accent)] border border-[var(--cf-green-line)] space-y-3">
+          <div className="p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] space-y-3">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-sm font-bold text-[var(--cf-accent)] flex items-center gap-1.5">
@@ -271,7 +271,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             <button
               type="button"
               onClick={handleExport}
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 -emerald-500/20"
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Baixar Arquivo de Backup (.json)</span>
@@ -369,7 +369,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     type="button"
                     onClick={() => setPendingImportConfirm(true)}
                     disabled={isProcessing}
-                    className="w-full min-h-[48px] py-2.5 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent-strong)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 -cyan-500/20 mt-1"
+                    className="w-full min-h-[48px] py-2.5 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent-strong)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 mt-1"
                   >
                     <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
                     <span>Restaurar Todos os Dados Agora</span>

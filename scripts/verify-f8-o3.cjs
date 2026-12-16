@@ -119,6 +119,12 @@ async function main() {
   const bannedHits = [];
   for (const f of srcFiles) { const s = fs.readFileSync(f, 'utf8'); for (const pat of bannedTokens) if (s.includes(pat)) bannedHits.push(`${path.relative(process.cwd(), f)}:${pat}`); }
   check('varredura src: 0 ocorrencias de #060913/#0b1120/text-cyan/bg-cyan/from-cyan/sky-500/animate-bounce/glow-cyan/glow-amber', bannedHits.length === 0, bannedHits.slice(0, 5).join(', '));
+  const brokenFrag = [];
+  for (const f of srcFiles) { const s = fs.readFileSync(f, 'utf8'); if (/(^|[\s"'`])-(emerald|cyan|amber|sky|slate|teal|blue|green|rose|indigo|violet|yellow|orange|red|purple|pink|lime|zinc|neutral|stone|gray)-\d/.test(s)) brokenFrag.push(path.relative(process.cwd(), f)); }
+  check('varredura src: 0 fragmento invalido de classe (ex.: -emerald-500/20, -cyan-500/20)', brokenFrag.length === 0, brokenFrag.slice(0, 5).join(', '));
+  const backupSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'pwa', 'BackupRestoreModal.tsx'), 'utf8');
+  const backupExportOk = backupSrc.includes('bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] space-y-3') && !backupSrc.includes('bg-[var(--cf-accent)] border border-[var(--cf-green-line)] space-y-3');
+  check('BackupRestoreModal secao Exportar: cartao em --cf-green-bg (nao --cf-accent solido), botao e titulo em --cf-accent legiveis', backupExportOk, JSON.stringify({ backupExportOk }));
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
   const cssChecks = {
     noView4: !/\.view-4telas\b/.test(css),

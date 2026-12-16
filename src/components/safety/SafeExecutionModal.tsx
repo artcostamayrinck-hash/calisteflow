@@ -227,7 +227,7 @@ export const SafeExecutionModal: React.FC<SafeExecutionModalProps> = ({
               soundManager.triggerHaptic([20]);
               onClose();
             }}
-            className="min-h-[48px] px-6 py-2.5 rounded-[var(--cf-radius-lg)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs hover:brightness-110 active:scale-95 transition -emerald-500/25 "
+            className="min-h-[48px] px-6 py-2.5 rounded-[var(--cf-radius-lg)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs hover:brightness-110 active:scale-95 transition"
           >
             Fechar guia
           </button>
