@@ -40,20 +40,20 @@ export const UpdatePromptBanner: React.FC<UpdatePromptBannerProps> = ({ isWorkou
 
   return (
     <div className="update-prompt-banner sticky top-[68px] z-20 w-full max-w-4xl mx-auto px-3 sm:px-6">
-      <div className="h-14 px-3 rounded-2xl glass-panel border border-emerald-500/40 bg-slate-950/95 shadow-2xl flex items-center justify-between gap-2">
-        <p className="text-xs font-bold text-slate-100 truncate">Nova versão pronta</p>
+      <div className="h-14 px-3 rounded-[var(--cf-radius-lg)] border border-[var(--cf-green-line)] bg-[var(--cf-surface)] shadow-[var(--cf-shadow-card)] flex items-center justify-between gap-2">
+        <p className="text-[0.75rem] font-semibold text-[var(--cf-text)] truncate">Nova versão pronta</p>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={handleApplyUpdate}
-            className="min-h-11 min-w-11 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition shadow"
+            className="min-h-11 min-w-11 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[0.75rem] flex items-center justify-center gap-1 active:scale-[0.98] transition"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Atualizar</span>
           </button>
           <button
             onClick={() => setHasUpdate(false)}
-            className="min-h-11 min-w-11 rounded-xl text-slate-400 hover:text-white flex items-center justify-center"
+            className="min-h-11 min-w-11 rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] flex items-center justify-center"
             aria-label="Ignorar atualização nesta sessão"
             title="Ignorar por enquanto"
           >

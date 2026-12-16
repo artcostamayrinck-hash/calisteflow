@@ -30,6 +30,7 @@
     "verify:f7i7": "node scripts/verify-f7-i7.cjs",
     "verify:f8o1": "node scripts/verify-f8-o1.cjs",
     "verify:f8o2": "node scripts/verify-f8-o2.cjs",
+    "verify:f8o3": "node scripts/verify-f8-o3.cjs",
     "verify:r1": "node scripts/verify-r1.cjs",
     "verify:f7": "node scripts/verify-f7.cjs",
     "test:player": "node scripts/test-player-critical-flow.cjs"

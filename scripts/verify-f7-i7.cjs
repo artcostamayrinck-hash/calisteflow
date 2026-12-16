@@ -197,8 +197,8 @@ async function main() {
     await evalJs(ws, `document.querySelector('nav button[aria-label^="Aba Meu físico"]').click()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"]'))`, 10000);
     await wait(500);
-    const emptyPhys = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="fisico"]'); return { registerButtons: [...root.querySelectorAll('button')].filter(b=>/^Registrar medida$/.test(b.textContent.trim())).length }; })()`);
-    check(emptyPhys.registerButtons === 1, '20 Meu fisico tem um unico botao Registrar medida', String(emptyPhys.registerButtons));
+    const emptyPhys = await evalJs(ws, `(() => { const root=document.querySelector('[data-view="fisico"]'); const count=sel => { const b=root.querySelector(sel); return b ? [...b.querySelectorAll('button')].filter(x=>/^Registrar medida$/.test(x.textContent.trim())).length : -1; }; return { registerButtons: [...root.querySelectorAll('button')].filter(b=>/^Registrar medida$/.test(b.textContent.trim())).length, inComposicao: count('[data-block="composicao"]'), inRecordesVazio: count('[data-block="recordes"]') }; })()`);
+    check(emptyPhys.inComposicao === 1 && emptyPhys.inRecordesVazio === 1 && emptyPhys.registerButtons === 2, '20 Meu fisico tem 1 botao Registrar medida na Composicao e 1 no estado vazio de Recordes (Onda 3 R1)', JSON.stringify(emptyPhys));
     await evalJs(ws, `document.querySelector('[data-action="measurements"]').click()`);
     await wait(300);
     const novaMedida = await evalJs(ws, `(() => { const d=document.querySelector('[role="dialog"]'); const date=d?.querySelector('input[type="date"]'); return { title: d?.querySelector('#cf-sheet-title')?.textContent || '', date: date?.value || '' }; })()`);

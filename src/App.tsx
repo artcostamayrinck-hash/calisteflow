@@ -61,7 +61,7 @@ const HistoryView = lazy(() =>
 
 function ViewFallback() {
   return (
-    <div className="py-16 text-center text-xs font-semibold text-slate-400" role="status">
+    <div className="py-16 text-center text-[0.75rem] font-semibold text-[var(--cf-muted)]" role="status">
       Carregando...
     </div>
   );
@@ -318,7 +318,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-text)] flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-text)] flex flex-col justify-between">
 
       {/* Barra superior: marca, busca e perfil */}
       <header className="sticky top-0 z-30 bg-[var(--cf-bg)]/95 border-b border-[var(--cf-border)] px-3 sm:px-6 backdrop-blur-2xl">
@@ -393,13 +393,13 @@ export function App() {
 
       {/* Crash Recovery Notification Banner */}
       {activeBackup && !isPlayerFullscreen && (
-        <div className="bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 border-b border-amber-500/30 px-4 py-2.5 backdrop-blur-md">
+        <div className="bg-[var(--cf-warn-bg)] border-b border-[var(--cf-warn)] px-4 py-2.5">
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
-              <span className="text-xs text-amber-200 font-bold">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--cf-warn)] animate-pulse shrink-0" />
+              <span className="text-[0.75rem] text-[var(--cf-warn)] font-semibold">
                 Treino interrompido detectado ({Math.max(1, Math.round((Date.now() - activeBackup.timestamp) / 60000))} min atrás):{' '}
-                <strong className="text-white">{activeBackup.routine.title}</strong>{' '}
+                <strong className="text-[var(--cf-text)]">{activeBackup.routine.title}</strong>{' '}
                 {activeBackup.routine.circuit
                   ? `(Exercício ${activeBackup.exerciseIndex + 1}, Volta ${activeBackup.setIndex + 1})`
                   : `(Ex. ${activeBackup.exerciseIndex + 1}, Série ${activeBackup.setIndex + 1})`}
@@ -408,13 +408,13 @@ export function App() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleResumeActiveBackup}
-                className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition active:scale-95 shadow-md shadow-amber-500/20"
+                className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-warn)] hover:opacity-90 text-[var(--cf-accent-ink)] font-bold text-[0.75rem] transition active:scale-[0.98]"
               >
                 Retomar Treino
               </button>
               <button
                 onClick={handleDismissActiveBackup}
-                className="min-h-11 px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-300 font-semibold text-xs transition"
+                className="min-h-11 px-3 py-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] hover:bg-[var(--cf-surface-2)] border border-[var(--cf-warn)] text-[var(--cf-warn)] font-semibold text-[0.75rem] transition"
               >
                 Descartar
               </button>

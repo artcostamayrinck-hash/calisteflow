@@ -187,27 +187,27 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
   return (
     <div
-      className="light-scope fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[var(--cf-overlay)] backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-modal-title"
     >
       <div
-        className="w-full max-w-2xl max-h-[min(92dvh,calc(100dvh-2rem))] sm:max-h-[88dvh] glass-panel border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[min(92dvh,calc(100dvh-2rem))] sm:max-h-[88dvh] bg-[var(--cf-bg)] border border-[var(--cf-border)] rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] shadow-[var(--cf-shadow-overlay)] flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Cabeçalho */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 glass-panel">
+        <div className="p-4 sm:p-5 border-b border-[var(--cf-border)] flex items-center justify-between shrink-0 bg-[var(--cf-surface)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 glow-emerald">
+            <div className="w-10 h-10 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)] flex items-center justify-center shrink-0">
               <User className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-[0.75rem] font-bold uppercase tracking-widest text-emerald-400 block">
+              <span className="text-[0.75rem] font-semibold uppercase tracking-widest text-[var(--cf-accent)] block">
                 CalisteFlow 2.0 • Local-First
               </span>
-              <h2 id="profile-modal-title" className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
+              <h2 id="profile-modal-title" className="text-[1rem] sm:text-[1.25rem] font-bold text-[var(--cf-text)] tracking-tight">
                 Meu Perfil de Treinamento
               </h2>
             </div>
@@ -216,7 +216,7 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2.5 rounded-full bg-[var(--cf-surface-2)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-track)] transition min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label="Fechar perfil"
           >
             <X className="w-5 h-5" />
@@ -226,8 +226,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
         {/* Corpo com Rolagem */}
         <form onSubmit={handleSave} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Mensagem de privacidade */}
-          <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-3 text-xs text-slate-400">
-            <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div className="p-3.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface)] border border-[var(--cf-border)] flex items-center gap-3 text-[0.75rem] text-[var(--cf-muted)]">
+            <ShieldCheck className="w-5 h-5 text-[var(--cf-accent)] shrink-0" />
             <span>
               Suas preferências ficam salvas exclusivamente na memória local do seu dispositivo. Nenhum dado pessoal invasivo é transmitido ou vendido.
             </span>
@@ -235,8 +235,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
           {/* 1. Nível de Experiência */}
           <div className="space-y-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-emerald-400" />
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[var(--cf-accent)]" />
               1. Nível de Experiência na Calistenia
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -248,17 +248,17 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                     soundManager.triggerHaptic([15]);
                     setLevel(lvl.id);
                   }}
-                  className={`p-3 rounded-2xl border text-left transition active:scale-98 ${
+                  className={`p-3 rounded-[var(--cf-radius-md)] border text-left transition active:scale-[0.98] ${
                     level === lvl.id
-                      ? 'bg-emerald-500/20 border-emerald-500/50 text-white glow-emerald shadow-md'
-                      : 'bg-white/[0.03] border-white/5 text-slate-300 hover:border-white/20'
+                      ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-text)]'
+                      : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-text)] hover:border-[var(--cf-green-line)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-sm">{lvl.label}</span>
-                    {level === lvl.id && <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />}
+                    {level === lvl.id && <Check className="w-4 h-4 text-[var(--cf-accent)] stroke-[3]" />}
                   </div>
-                  <p className="text-[0.75rem] text-slate-400 mt-1 leading-snug">{lvl.desc}</p>
+                  <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1 leading-snug">{lvl.desc}</p>
                 </button>
               ))}
             </div>
@@ -266,8 +266,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
           {/* 2. Objetivo Principal e Secundários */}
           <div className="space-y-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Target className="w-4 h-4 text-cyan-400" />
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+              <Target className="w-4 h-4 text-[var(--cf-accent)]" />
               2. Objetivo Principal do Treino
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -280,10 +280,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                     setGoal(g.id);
                     setSecondaryGoals(prev => prev.filter(item => item !== g.id));
                   }}
-                  className={`p-3 rounded-2xl border text-left transition active:scale-98 ${
+                  className={`p-3 rounded-[var(--cf-radius-md)] border text-left transition active:scale-[0.98] ${
                     goal === g.id
-                      ? 'bg-cyan-500/20 border-cyan-500/50 text-white glow-cyan shadow-md'
-                      : 'bg-white/[0.03] border-white/5 text-slate-300 hover:border-white/20'
+                      ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-text)]'
+                      : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-text)] hover:border-[var(--cf-green-line)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -291,16 +291,16 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                       <span>{g.emoji}</span>
                       {g.label}
                     </span>
-                    {goal === g.id && <Check className="w-4 h-4 text-cyan-400 stroke-[3]" />}
+                    {goal === g.id && <Check className="w-4 h-4 text-[var(--cf-accent)] stroke-[3]" />}
                   </div>
-                  <p className="text-[0.75rem] text-slate-400 mt-1 leading-snug">{g.desc}</p>
+                  <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1 leading-snug">{g.desc}</p>
                 </button>
               ))}
             </div>
 
             {/* Objetivos Secundários */}
             <div className="pt-2">
-              <span className="text-[0.75rem] font-bold text-slate-400 block mb-1.5">
+              <span className="text-[0.75rem] font-semibold text-[var(--cf-muted)] block mb-1.5">
                 Objetivos Secundários (Toque para marcar/desmarcar):
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -311,10 +311,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                       key={g.id}
                       type="button"
                       onClick={() => toggleSecondaryGoal(g.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-[var(--cf-radius-md)] text-xs font-bold transition active:scale-95 flex items-center gap-1.5 ${
                         isSelected
-                          ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 glow-purple'
-                          : 'bg-white/[0.04] text-slate-400 border border-white/5 hover:text-white'
+                          ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]'
+                          : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border border-[var(--cf-border)] hover:text-[var(--cf-text)]'
                       }`}
                     >
                       <span>{g.emoji}</span>
@@ -328,8 +328,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
           {/* 3. Equipamentos Disponíveis */}
           <div className="space-y-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Dumbbell className="w-4 h-4 text-amber-400" />
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+              <Dumbbell className="w-4 h-4 text-[var(--cf-accent)]" />
               3. Equipamentos que Você Possui
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -340,10 +340,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                     key={eq.id}
                     type="button"
                     onClick={() => toggleEquipment(eq.id)}
-                    className={`p-2.5 rounded-2xl border text-left transition active:scale-95 flex items-center gap-2.5 ${
+                    className={`p-2.5 rounded-[var(--cf-radius-md)] border text-left transition active:scale-95 flex items-center gap-2.5 ${
                       isSelected
-                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 shadow-sm'
-                        : 'bg-white/[0.03] border-white/5 text-slate-400 hover:text-white'
+                        ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                        : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]'
                     }`}
                   >
                     <span className="text-lg shrink-0">{eq.icon}</span>
@@ -358,8 +358,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Tempo Disponível */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-teal-400" />
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[var(--cf-accent)]" />
                 4. Tempo por Treino
               </label>
               <div className="grid grid-cols-5 gap-1.5">
@@ -371,10 +371,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                       soundManager.triggerHaptic([15]);
                       setDurationMinutes(mins);
                     }}
-                    className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
+                    className={`py-2 rounded-[var(--cf-radius-md)] text-xs font-bold transition active:scale-95 ${
                       durationMinutes === mins
-                        ? 'bg-teal-400 text-slate-950 font-bold shadow'
-                        : 'bg-white/[0.04] text-slate-400 border border-white/5 hover:text-white'
+                        ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]'
+                        : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border border-[var(--cf-border)] hover:text-[var(--cf-text)]'
                     }`}
                   >
                     {mins}m
@@ -385,8 +385,8 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
             {/* Frequência Semanal */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-emerald-400" />
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[var(--cf-accent)]" />
                 5. Dias por Semana
               </label>
               <div className="grid grid-cols-5 gap-1.5">
@@ -398,10 +398,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                       soundManager.triggerHaptic([15]);
                       setFrequencyDays(days);
                     }}
-                    className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
+                    className={`py-2 rounded-[var(--cf-radius-md)] text-xs font-bold transition active:scale-95 ${
                       frequencyDays === days
-                        ? 'bg-emerald-500 text-slate-950 font-bold shadow'
-                        : 'bg-white/[0.04] text-slate-400 border border-white/5 hover:text-white'
+                        ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]'
+                        : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border border-[var(--cf-border)] hover:text-[var(--cf-text)]'
                     }`}
                   >
                     {days}x
@@ -412,15 +412,15 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
           </div>
 
           {/* 5. Preferências de Treinamento */}
-          <div className="space-y-3 p-4 rounded-3xl bg-white/[0.02] border border-white/5">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-400" />
+          <div className="space-y-3 p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface)] border border-[var(--cf-border)]">
+            <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--cf-accent)]" />
               6. Preferências de Treinamento
             </span>
 
             {/* Foco de Distribuição */}
             <div>
-              <span className="text-[0.75rem] font-bold text-slate-400 block mb-1.5">Divisão Preferida:</span>
+              <span className="text-[0.75rem] font-semibold text-[var(--cf-muted)] block mb-1.5">Divisão Preferida:</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {[
                   { id: 'equilibrado', label: 'Equilibrado' },
@@ -432,10 +432,10 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setFocusStyle(opt.id as any)}
-                    className={`py-1.5 px-2 rounded-xl text-[0.75rem] font-bold transition ${
+                    className={`py-1.5 px-2 rounded-[var(--cf-radius-md)] text-[0.75rem] font-bold transition ${
                       focusStyle === opt.id
-                        ? 'bg-purple-500/25 border border-purple-500/50 text-purple-300'
-                        : 'bg-white/[0.03] text-slate-400 hover:text-white border border-white/5'
+                        ? 'bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                        : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] border border-[var(--cf-border)]'
                     }`}
                   >
                     {opt.label}
@@ -446,17 +446,17 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
 
             {/* Descanso Padrão */}
             <div>
-              <span className="text-[0.75rem] font-bold text-slate-400 block mb-1.5">Descanso Entre Séries:</span>
+              <span className="text-[0.75rem] font-semibold text-[var(--cf-muted)] block mb-1.5">Descanso Entre Séries:</span>
               <div className="flex gap-2">
                 {[30, 45, 60, 90, 120].map(sec => (
                   <button
                     key={sec}
                     type="button"
                     onClick={() => setPreferredRestSeconds(sec)}
-                    className={`flex-1 py-1 rounded-xl text-[0.75rem] font-bold font-mono transition ${
+                    className={`flex-1 py-1 rounded-[var(--cf-radius-md)] text-[0.75rem] font-bold font-mono transition ${
                       preferredRestSeconds === sec
-                        ? 'bg-cyan-500 text-slate-950 font-bold'
-                        : 'bg-white/[0.03] text-slate-400 hover:text-white border border-white/5'
+                        ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]'
+                        : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] border border-[var(--cf-border)]'
                     }`}
                   >
                     {sec}s
@@ -470,38 +470,38 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIncludeWarmup(!includeWarmup)}
-                className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between transition ${
+                className={`p-2.5 rounded-[var(--cf-radius-md)] border text-xs font-bold flex items-center justify-between transition ${
                   includeWarmup
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                    : 'bg-white/[0.02] border-white/5 text-slate-400'
+                    ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                    : 'bg-[var(--cf-surface-2)] border-[var(--cf-border)] text-[var(--cf-muted)]'
                 }`}
               >
                 <span>Aquecimento Articular</span>
-                <span className={`w-3.5 h-3.5 rounded-full ${includeWarmup ? 'bg-emerald-400' : 'bg-slate-700'}`} />
+                <span className={`w-3.5 h-3.5 rounded-full ${includeWarmup ? 'bg-[var(--cf-accent)]' : 'bg-[var(--cf-track)]'}`} />
               </button>
 
               <button
                 type="button"
                 onClick={() => setIncludeStretching(!includeStretching)}
-                className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between transition ${
+                className={`p-2.5 rounded-[var(--cf-radius-md)] border text-xs font-bold flex items-center justify-between transition ${
                   includeStretching
-                    ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
-                    : 'bg-white/[0.02] border-white/5 text-slate-400'
+                    ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                    : 'bg-[var(--cf-surface-2)] border-[var(--cf-border)] text-[var(--cf-muted)]'
                 }`}
               >
                 <span>Alongamento Final</span>
-                <span className={`w-3.5 h-3.5 rounded-full ${includeStretching ? 'bg-teal-400' : 'bg-slate-700'}`} />
+                <span className={`w-3.5 h-3.5 rounded-full ${includeStretching ? 'bg-[var(--cf-accent)]' : 'bg-[var(--cf-track)]'}`} />
               </button>
             </div>
           </div>
 
           {/* 6. Limitações articulares para adaptar sugestões de treino */}
           <div className="space-y-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-rose-400" />
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--cf-text)] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--cf-danger)]" />
               7. Desconfortos ou Limitações Articulares
             </label>
-            <p className="text-[0.75rem] text-slate-400">
+            <p className="text-[0.75rem] text-[var(--cf-muted)]">
               Selecione caso sinta dor ou recomendação médica em alguma região. O gerador filtrará automaticamente exercícios com torque articular excessivo.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -512,23 +512,23 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
                     key={lim.id}
                     type="button"
                     onClick={() => toggleLimitation(lim.id)}
-                    className={`p-3 rounded-2xl border text-left transition active:scale-95 ${
+                    className={`p-3 rounded-[var(--cf-radius-md)] border text-left transition active:scale-95 ${
                       isSelected
-                        ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
-                        : 'bg-white/[0.03] border-white/5 text-slate-300 hover:border-white/20'
+                        ? 'bg-[var(--cf-danger-bg)] border-[var(--cf-danger)] text-[var(--cf-danger)]'
+                        : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-text)] hover:border-[var(--cf-green-line)]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs">{lim.label}</span>
                       <span
                         className={`w-4 h-4 rounded-full flex items-center justify-center text-[0.75rem] ${
-                          isSelected ? 'bg-rose-500 text-white font-bold' : 'border border-white/20'
+                          isSelected ? 'bg-[var(--cf-danger)] text-[var(--cf-accent-ink)] font-bold' : 'border border-[var(--cf-border)]'
                         }`}
                       >
                         {isSelected ? '✓' : ''}
                       </span>
                     </div>
-                    <p className="text-[0.75rem] text-slate-400 mt-1">{lim.tip}</p>
+                    <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">{lim.tip}</p>
                   </button>
                 );
               })}
@@ -536,21 +536,21 @@ export const TrainingProfileModal: React.FC<TrainingProfileModalProps> = ({
           </div>
 
           {/* Rodapé do Form */}
-          <div className="pt-4 border-t border-white/10 flex items-center justify-end gap-3 sticky bottom-0 bg-slate-950/90 py-3 -mx-4 px-4 sm:-mx-6 sm:px-6">
+          <div className="pt-4 border-t border-[var(--cf-border)] flex items-center justify-end gap-3 sticky bottom-0 bg-[var(--cf-bg)] py-3 -mx-4 px-4 sm:-mx-6 sm:px-6">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-2xl glass-card text-xs font-bold text-slate-300 hover:text-white"
+              className="px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[0.75rem] font-semibold text-[var(--cf-text)] hover:bg-[var(--cf-track)] min-h-11"
             >
               Cancelar
             </button>
 
             <button
               type="submit"
-              className={`px-6 py-2.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xl transition active:scale-95 ${
+              className={`px-6 py-2.5 rounded-[var(--cf-radius-md)] font-bold text-[0.8125rem] sm:text-[0.875rem] flex items-center gap-2 transition active:scale-[0.98] min-h-11 ${
                 savedSuccess
-                  ? 'bg-emerald-400 text-slate-950 glow-emerald'
-                  : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:brightness-110'
+                  ? 'bg-[var(--cf-accent-strong)] text-[var(--cf-accent-ink)]'
+                  : 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] hover:bg-[var(--cf-accent-strong)]'
               }`}
             >
               {savedSuccess ? (

@@ -231,18 +231,18 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
   const ringOffset = ringCircumference - (Math.min(secondsLeft, phaseSeconds) / (phaseSeconds || 1)) * ringCircumference;
 
   return (
-    <div className="light-scope player-surface fixed inset-0 z-50 flex flex-col bg-[#060913] text-slate-100 w-full h-[100dvh] max-h-[100dvh] overflow-hidden select-none box-border" data-circuit-phase={phase}>
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--cf-bg)] text-[var(--cf-text)] w-full h-[100dvh] max-h-[100dvh] overflow-hidden select-none box-border" data-circuit-phase={phase}>
       <div className="sr-only" aria-live="polite" aria-atomic="true">{srAnnouncement}</div>
 
-      <header className="px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+      <header className="px-3 pt-[max(0.625rem,env(safe-area-inset-top,0.625rem))] pb-2.5 sm:px-4 sm:py-3 bg-[var(--cf-surface)] border-b border-[var(--cf-border)] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <p className="text-[0.75rem] uppercase tracking-[0.08em] font-bold text-emerald-300 flex items-center gap-1.5">
+          <p className="text-[0.75rem] uppercase tracking-[0.08em] font-semibold text-[var(--cf-accent)] flex items-center gap-1.5">
             <Repeat className="w-3.5 h-3.5" aria-hidden="true" /> Circuito
           </p>
-          <h1 className="text-[0.9375rem] font-bold truncate">{routine.title}</h1>
+          <h1 className="text-[0.9375rem] font-bold truncate text-[var(--cf-text)]">{routine.title}</h1>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span data-circuit-round className="text-[0.75rem] font-bold rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
+          <span data-circuit-round className="text-[0.75rem] font-semibold rounded-full px-2.5 py-1 bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[var(--cf-text)]">
             Volta {round + 1} de {circuit.rounds}
           </span>
           <button
@@ -255,25 +255,25 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
             }}
             aria-label={soundOn ? 'Silenciar sons' : 'Ativar sons'}
             aria-pressed={!soundOn}
-            className="min-h-11 min-w-11 flex items-center justify-center rounded-[10px] border border-white/15 text-slate-200 px-2"
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-text)] hover:bg-[var(--cf-track)] px-2"
           >
             {soundOn ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
           </button>
-          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 px-2.5 flex items-center justify-center gap-1.5 rounded-[10px] border border-white/15 text-slate-200 text-[0.75rem] font-bold">
+          <button type="button" onClick={() => { soundManager.triggerHaptic([20]); if (!paused) togglePause(); setShowExit(true); }} aria-label="Sair do circuito" className="min-h-11 px-2.5 flex items-center justify-center gap-1.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-text)] hover:bg-[var(--cf-track)] text-[0.75rem] font-semibold">
             <LogOut className="w-4 h-4" aria-hidden="true" /> Sair
           </button>
         </div>
       </header>
 
       <main className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col items-center gap-3">
-        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-label="Progresso do circuito">
-          <div className="h-full bg-emerald-400 transition-all" style={{ width: `${progressPercent}%` }} />
+        <div className="w-full h-1.5 rounded-full bg-[var(--cf-track)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-label="Progresso do circuito">
+          <div className="h-full bg-[var(--cf-accent)] transition-all" style={{ width: `${progressPercent}%` }} />
         </div>
 
         <div
           data-circuit-banner
           role="status"
-          className={`w-full max-w-[440px] rounded-[14px] px-3 py-2 text-center border transition-colors ${isWork ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200' : 'bg-sky-500/15 border-sky-400/50 text-sky-200'} ${flash ? 'ring-2 ring-white/70' : ''}`}
+          className={`w-full max-w-[440px] rounded-[var(--cf-radius-md)] px-3 py-2 text-center border transition-colors ${isWork ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]' : 'bg-[var(--cf-rest-bg)] border-[var(--cf-border)] text-[var(--cf-rest)]'} ${flash ? 'ring-2 ring-[var(--cf-green-line)]' : ''}`}
         >
           <p className="text-[1.125rem] leading-tight font-bold tracking-[0.08em] uppercase">{isWork ? 'Esforço' : 'Descanso'}</p>
           <p className="text-[0.75rem] mt-0.5" data-circuit-flash>{flash ?? (isWork ? `${phaseSeconds} s neste exercício` : 'Solte o corpo e respire')}</p>
@@ -281,23 +281,23 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
 
         <div className="relative w-[148px] h-[148px] shrink-0" role="timer" aria-label={`${secondsLeft} segundos de ${isWork ? 'esforço' : 'descanso'}`}>
           <svg viewBox="0 0 148 148" className="w-full h-full -rotate-90" aria-hidden="true">
-            <circle cx="74" cy="74" r="64" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="10" />
-            <circle cx="74" cy="74" r="64" fill="none" stroke={isWork ? '#34d399' : '#38bdf8'} strokeWidth="10" strokeLinecap="round" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} />
+            <circle cx="74" cy="74" r="64" fill="none" stroke="var(--cf-track)" strokeWidth="10" />
+            <circle cx="74" cy="74" r="64" fill="none" stroke={isWork ? 'var(--cf-accent)' : 'var(--cf-green-line)'} strokeWidth="10" strokeLinecap="round" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span data-circuit-seconds className="cf-mono text-[2.875rem] leading-none font-bold">{secondsLeft}</span>
-            <span className="text-[0.75rem] uppercase tracking-[0.08em] text-slate-400 mt-1">segundos</span>
+            <span data-circuit-seconds className={`cf-mono text-[3rem] leading-none font-bold tabular-nums ${isWork ? 'text-[var(--cf-text)]' : 'text-[var(--cf-rest)]'}`}>{secondsLeft}</span>
+            <span className="text-[0.75rem] uppercase tracking-[0.08em] text-[var(--cf-muted)] mt-1">segundos</span>
           </div>
         </div>
 
         <div className="text-center w-full max-w-[440px]">
-          <p className="text-[0.75rem] uppercase tracking-[0.08em] text-slate-400 font-bold">
+          <p className="text-[0.75rem] uppercase tracking-[0.08em] text-[var(--cf-muted)] font-semibold">
             {showNext ? `A seguir · Exercício ${displayIndex + 1} de ${total}` : `Exercício ${displayIndex + 1} de ${total}`}
           </p>
-          <h2 data-circuit-exercise className="text-[1.375rem] leading-tight font-bold mt-0.5 break-words">
+          <h2 data-circuit-exercise className="text-[1.375rem] leading-tight font-bold mt-0.5 break-words text-[var(--cf-text)]">
             {displayName}
           </h2>
-          {displayPersonal?.perSide && <p className="text-[0.75rem] text-emerald-300 mt-0.5">cada lado</p>}
+          {displayPersonal?.perSide && <p className="text-[0.75rem] text-[var(--cf-accent)] mt-0.5 font-semibold">cada lado</p>}
         </div>
 
         {displayItem && (
@@ -307,30 +307,30 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
         )}
 
         {showNext && next ? (
-          <p className="text-[0.8125rem] text-slate-300 text-center">
+          <p className="text-[0.8125rem] text-[var(--cf-text)] text-center">
             Depois do descanso: {displayName}
             {next.round !== round ? ` · volta ${next.round + 1}` : ''}
           </p>
         ) : next ? (
-          <p className="text-[0.8125rem] text-slate-300 text-center">
+          <p className="text-[0.8125rem] text-[var(--cf-muted)] text-center">
             {next.phase === 'rest'
               ? `A seguir: descanso de ${circuit.restSeconds} s`
               : `A seguir: ${nextName}${nextIsSameExercise ? '' : next.round !== round ? ` · volta ${next.round + 1}` : ''}`}
           </p>
         ) : null}
 
-        <div className="flex items-center gap-2 text-[0.75rem] text-slate-400">
+        <div className="flex items-center gap-2 text-[0.75rem] text-[var(--cf-muted)]">
           <Timer className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{circuit.workSeconds} s de esforço · {circuit.restSeconds} s de descanso · {circuit.rounds} volta(s)</span>
         </div>
       </main>
 
-      <footer className="px-4 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] pt-2 border-t border-white/[0.08] flex gap-2 shrink-0">
+      <footer className="px-4 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] pt-2 bg-[var(--cf-surface)] border-t border-[var(--cf-border)] flex gap-2 shrink-0">
         <button
           type="button"
           onClick={togglePause}
           aria-label={paused ? 'Retomar circuito' : 'Pausar circuito'}
-          className="flex-1 min-h-[52px] rounded-[13px] bg-emerald-500 text-slate-950 font-bold text-[0.875rem] flex items-center justify-center gap-2"
+          className="flex-1 min-h-[52px] rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] hover:bg-[var(--cf-accent-strong)] font-bold text-[0.875rem] flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           {paused ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
           {paused ? 'Retomar' : 'Pausar'}
@@ -340,7 +340,7 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
             type="button"
             onClick={skipRest}
             aria-label="Pular descanso"
-            className="flex-1 min-h-[52px] rounded-[13px] border border-white/20 text-slate-100 font-bold text-[0.875rem] flex items-center justify-center gap-2"
+            className="flex-1 min-h-[52px] rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[var(--cf-text)] hover:bg-[var(--cf-track)] font-bold text-[0.875rem] flex items-center justify-center gap-2 active:scale-[0.98]"
           >
             <SkipForward className="w-4 h-4" aria-hidden="true" /> Pular descanso
           </button>
@@ -348,22 +348,22 @@ export const CircuitPlayer: React.FC<CircuitPlayerProps> = ({ routine, sourceDay
       </footer>
 
       {paused && !showExit && (
-        <div className="pointer-events-none absolute inset-0 bg-black/60 flex items-center justify-center p-4" role="status">
-          <div className="rounded-[16px] border border-white/15 bg-[#0b1120] px-5 py-4 text-center">
-            <p className="text-[1.125rem] font-bold">Circuito pausado</p>
-            <p className="text-[0.8125rem] text-slate-300 mt-1">O cronômetro está parado.</p>
+        <div className="pointer-events-none absolute inset-0 bg-[var(--cf-overlay)] flex items-center justify-center p-4" role="status">
+          <div className="rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-5 py-4 text-center shadow-[var(--cf-shadow-overlay)]">
+            <p className="text-[1.125rem] font-bold text-[var(--cf-text)]">Circuito pausado</p>
+            <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">O cronômetro está parado.</p>
           </div>
         </div>
       )}
 
       {showExit && (
-        <div className="absolute inset-0 z-10 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Sair do circuito">
-          <div className="w-full max-w-[360px] rounded-[16px] border border-white/15 bg-[#0b1120] p-4">
-            <h2 className="text-[1.0625rem] font-bold">Sair do circuito?</h2>
-            <p className="text-[0.8125rem] text-slate-300 mt-1">O progresso desta sessão não será salvo no histórico.</p>
+        <div className="absolute inset-0 z-10 bg-[var(--cf-overlay)] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Sair do circuito">
+          <div className="w-full max-w-[360px] rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4 shadow-[var(--cf-shadow-overlay)]">
+            <h2 className="text-[1.0625rem] font-bold text-[var(--cf-text)]">Sair do circuito?</h2>
+            <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-1">O progresso desta sessão não será salvo no histórico.</p>
             <div className="flex gap-2 mt-3">
-              <button type="button" onClick={() => { setShowExit(false); if (paused && deadline === null) { setPaused(false); setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000); } }} className="flex-1 min-h-11 rounded-[12px] bg-emerald-500 text-slate-950 font-bold text-[0.8125rem]">Continuar</button>
-              <button type="button" onClick={() => { finishedRef.current = true; clearActiveWorkoutBackup(); onExitWorkout(); }} aria-label="Sair e descartar" className="flex-1 min-h-11 rounded-[12px] border border-red-400/60 text-red-200 font-bold text-[0.8125rem]">Sair</button>
+              <button type="button" onClick={() => { setShowExit(false); if (paused && deadline === null) { setPaused(false); setDeadline(Date.now() + Math.max(1, secondsLeft) * 1000); } }} className="flex-1 min-h-11 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[0.8125rem]">Continuar</button>
+              <button type="button" onClick={() => { finishedRef.current = true; clearActiveWorkoutBackup(); onExitWorkout(); }} aria-label="Sair e descartar" className="flex-1 min-h-11 rounded-[var(--cf-radius-md)] border border-[var(--cf-danger)] text-[var(--cf-danger)] font-bold text-[0.8125rem]">Sair</button>
             </div>
           </div>
         </div>

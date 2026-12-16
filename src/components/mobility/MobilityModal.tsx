@@ -103,13 +103,13 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="mobility-modal-title"
-      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[var(--cf-overlay)] backdrop-blur-md animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-3xl max-h-[min(92dvh,calc(100dvh-2rem))] bg-[var(--cf-bg)] text-[var(--cf-text)] border border-[var(--cf-border)] rounded-3xl shadow-2xl flex flex-col overflow-hidden outline-none"
+        className="w-full max-w-3xl max-h-[min(92dvh,calc(100dvh-2rem))] bg-[var(--cf-bg)] text-[var(--cf-text)] border border-[var(--cf-border)] rounded-[var(--cf-radius-xl)] shadow-[var(--cf-shadow-overlay)] flex flex-col overflow-hidden outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 sm:p-5 border-b border-[var(--cf-border)] flex items-center justify-between gap-3 bg-[var(--cf-surface)] shrink-0">
@@ -117,7 +117,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
             <span className="text-[0.75rem] font-bold uppercase tracking-wider text-[var(--cf-accent)] flex items-center gap-1.5">
               <Activity className="w-3.5 h-3.5" /> Mobilidade, Preparação Articular & Postura
             </span>
-            <h2 id="mobility-modal-title" className="text-base sm:text-lg font-bold text-[var(--cf-text)] mt-0.5">
+            <h2 id="mobility-modal-title" className="text-[1rem] sm:text-[1.25rem] font-bold text-[var(--cf-text)] mt-0.5">
               {activeRoutine ? activeRoutine.title : 'Cuidado Articular & Amplitude (3–5 min)'}
             </h2>
           </div>
@@ -151,10 +151,10 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
 
             {/* Passo ilustrado apenas com o texto do roteiro pessoal. */}
 
-            <div className="p-4 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] space-y-2 text-center">
-              <h3 className="text-base font-bold text-[var(--cf-text)]">{activeStep.title}</h3>
+            <div className="p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface)] border border-[var(--cf-border)] space-y-2 text-center">
+              <h3 className="text-[1rem] font-bold text-[var(--cf-text)]">{activeStep.title}</h3>
               <p className="text-xs text-[var(--cf-muted)] leading-relaxed">{activeStep.cue}</p>
-              <div className="text-4xl font-mono font-bold text-[var(--cf-accent)] pt-2">
+              <div className="cf-mono text-[3rem] leading-none font-bold text-[var(--cf-accent)] tabular-nums pt-2">
                 {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
                 {String(secondsLeft % 60).padStart(2, '0')}
               </div>
@@ -168,14 +168,14 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   setSecondsLeft(activeRoutine.steps[0]?.durationSeconds || 45);
                   setRunning(false);
                 }}
-                className="px-4 py-2.5 rounded-xl bg-[var(--cf-surface)] border border-[var(--cf-border)] hover:border-[var(--cf-green-line)] text-[var(--cf-text)] text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
+                className="px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] hover:border-[var(--cf-green-line)] text-[var(--cf-text)] text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
               >
                 <RotateCcw className="w-4 h-4" /> Reiniciar
               </button>
               <button
                 type="button"
                 onClick={() => setRunning(v => !v)}
-                className="px-6 py-2.5 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center gap-1.5 min-h-[44px]"
+                className="px-6 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center gap-1.5 min-h-[44px]"
               >
                 {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                 {running ? 'Pausar' : 'Continuar'}
@@ -188,7 +188,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                     setStepIdx(next);
                     setSecondsLeft(activeRoutine.steps[next].durationSeconds);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-accent)] text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
+                  className="px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[var(--cf-accent)] text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
                 >
                   <SkipForward className="w-4 h-4" /> Próxima Etapa
                 </button>
@@ -208,10 +208,10 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   type="button"
                   onClick={() => setTab(item.id)}
                   aria-pressed={tab === item.id}
-                  className={`px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition min-h-11 inline-flex items-center ${
+                  className={`px-3.5 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold whitespace-nowrap transition min-h-11 inline-flex items-center border ${
                     tab === item.id
-                      ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold shadow'
-                      : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] bg-[var(--cf-surface-2)]'
+                      ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border-[var(--cf-green-line)]'
+                      : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] bg-[var(--cf-surface-2)] border-[var(--cf-border)]'
                   }`}
                 >
                   {item.label}
@@ -225,8 +225,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   type="button"
                   onClick={() => setRegionFilter('todas')}
                   aria-pressed={regionFilter === 'todas'}
-                  className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                    regionFilter === 'todas' ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                  className={`px-3 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold whitespace-nowrap min-h-11 inline-flex items-center border ${
+                    regionFilter === 'todas' ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border-[var(--cf-green-line)]' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border-[var(--cf-border)]'
                   }`}
                 >
                   Todas as Regiões
@@ -235,8 +235,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   type="button"
                   onClick={() => setRegionFilter('favoritos')}
                   aria-pressed={regionFilter === 'favoritos'}
-                  className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                    regionFilter === 'favoritos' ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                  className={`px-3 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold whitespace-nowrap min-h-11 inline-flex items-center border ${
+                    regionFilter === 'favoritos' ? 'bg-[var(--cf-warn)] text-[var(--cf-accent-ink)] border-[var(--cf-warn)]' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border-[var(--cf-border)]'
                   }`}
                 >
                   ★ Favoritas ({favoriteIds.length})
@@ -247,8 +247,8 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                     type="button"
                     onClick={() => setRegionFilter(r)}
                     aria-pressed={regionFilter === r}
-                    className={`px-3 rounded-xl text-[0.75rem] font-bold whitespace-nowrap min-h-11 inline-flex items-center ${
-                      regionFilter === r ? 'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                    className={`px-3 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold whitespace-nowrap min-h-11 inline-flex items-center border ${
+                      regionFilter === r ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border-[var(--cf-green-line)]' : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)] border-[var(--cf-border)]'
                     }`}
                   >
                     {MOBILITY_REGION_LABELS[r]}
@@ -260,7 +260,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3">
               {tab === 'postura' ? (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-[var(--cf-surface)] border border-[var(--cf-border)] text-xs text-[var(--cf-muted)] flex items-start gap-2.5">
+                  <div className="p-3.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] text-[0.75rem] text-[var(--cf-muted)] flex items-start gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[var(--cf-accent)] shrink-0 mt-0.5" />
                     <span>
                       Conteúdo educativo para consciência corporal e qualidade de execução na calistenia. Não substitui avaliação clínica ou médica individual.
@@ -268,7 +268,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {POSTURE_BIOMECHANICS_GUIDE.map(item => (
-                      <div key={item.id} className="glass-card rounded-2xl p-4 border border-[var(--cf-border)] space-y-2">
+                      <div key={item.id} className="rounded-[var(--cf-radius-lg)] p-4 bg-[var(--cf-surface)] border border-[var(--cf-border)] space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-sm font-bold text-[var(--cf-accent)] flex items-center gap-1.5">
                             <Compass className="w-4 h-4" /> {item.region}
@@ -307,10 +307,10 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   {mobilityList.map(routine => {
                     const isFav = favoriteIds.includes(routine.id);
                     return (
-                      <div key={routine.id} className="glass-card rounded-2xl p-4 border border-[var(--cf-border)] flex flex-col justify-between space-y-3">
+                      <div key={routine.id} className="rounded-[var(--cf-radius-lg)] p-4 bg-[var(--cf-surface)] border border-[var(--cf-border)] flex flex-col justify-between space-y-3">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="px-2 py-0.5 rounded-md text-[0.75rem] font-bold uppercase bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
+                            <span className="px-2 py-0.5 rounded-[var(--cf-radius-sm)] text-[0.75rem] font-semibold uppercase bg-[var(--cf-green-bg)] text-[var(--cf-accent)] border border-[var(--cf-green-line)]">
                               {routine.regionLabel}
                             </span>
                             <div className="flex items-center gap-1">
@@ -322,9 +322,9 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                                 onClick={() => handleToggleFav(routine.id)}
                                 aria-label={isFav ? 'Remover mobilidade dos favoritos' : 'Favoritar rotina de mobilidade'}
                                 aria-pressed={isFav}
-                                className={`min-w-11 min-h-11 flex items-center justify-center rounded-lg ${isFav ? 'text-amber-300 bg-amber-400/15' : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)]'}`}
+                                className={`min-w-11 min-h-11 flex items-center justify-center rounded-[var(--cf-radius-sm)] ${isFav ? 'text-[var(--cf-warn)] bg-[var(--cf-warn-bg)]' : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)]'}`}
                               >
-                                <Star className={`w-4 h-4 ${isFav ? 'fill-amber-300' : ''}`} />
+                                <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                               </button>
                             </div>
                           </div>
@@ -337,7 +337,7 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                         <button
                           type="button"
                           onClick={() => startRoutine(routine)}
-                          className="w-full py-2.5 px-3 rounded-xl bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
+                          className="w-full py-2.5 px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent-strong)] active:scale-[0.98] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" /> Iniciar ({routine.steps.length} etapas)
                         </button>
@@ -346,8 +346,9 @@ export const MobilityModal: React.FC<MobilityModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="p-8 text-center glass-card rounded-2xl text-xs text-[var(--cf-muted)]">
-                  Nenhuma rotina de mobilidade neste filtro. Marque suas preferidas com ★ para acesso rápido.
+                <div className="p-8 flex flex-col items-center gap-2 text-center rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[0.8125rem] text-[var(--cf-muted)]">
+                  <Compass className="w-6 h-6 text-[var(--cf-muted)]" aria-hidden="true" />
+                  <p>Nenhuma rotina de mobilidade neste filtro. Marque suas preferidas com estrela para acesso rápido.</p>
                 </div>
               )}
             </div>

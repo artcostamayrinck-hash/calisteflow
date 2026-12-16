@@ -163,6 +163,72 @@ async function run() {
     }
     check('treino salvo no historico', await evalJs(ws, `JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]').length >= 1`));
     check('backup automatico criado ao concluir', await evalJs(ws, `JSON.parse(localStorage.getItem('calistheflow_auto_backups_v1')||'[]').length >= 1`));
+
+    // Regressao Onda 3 (bug herdado): rotina normal de 2 series concluida pelo CTA salva as 2 series.
+    const nowIso = new Date().toISOString();
+    const twoSeries = [{ id: 'r-two-reg', title: 'Duas Series Regressao', description: '', category: 'Full Body', difficulty: 'Iniciante', estimatedMinutes: 10, isCustom: true, createdAt: nowIso, updatedAt: nowIso, exercises: [{ exerciseId: 'ex-001', sets: 2, targetReps: 8, restSeconds: 20 }] }];
+    await evalJs(ws, `(() => { localStorage.removeItem('calistheflow_active_workout_backup_v1'); localStorage.setItem('calistheflow_routines_v1', ${JSON.stringify(JSON.stringify(twoSeries))}); return true; })()`);
+    await send(ws, 'Page.navigate', { url: `${url}?shortcut=routines` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"] article'))`, 15000);
+    await wait(400);
+    const startedTwo = await evalJs(ws, `(() => { const art=[...document.querySelectorAll('[data-view="routines"] article')].find(a=>/Duas Series Regressao/.test(a.innerText||'')); if(!art) return false; const b=[...art.querySelectorAll('button')].find(x=>/^Treinar$/.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
+    const openedTwo = startedTwo && await waitFor(ws, `Boolean(document.querySelector('[data-player-root="workout"]'))`, 10000);
+    const clickCta = () => evalJs(ws, `(() => { const b=[...document.querySelectorAll('footer button')].find(x=>/^CONCLUIR SÉRIE/i.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
+    const firstDone = openedTwo && await clickCta();
+    const restShown = firstDone && await waitFor(ws, `Boolean(document.querySelector('button[aria-label="Pular Descanso"]'))`, 5000);
+    if (restShown) await evalJs(ws, `document.querySelector('button[aria-label="Pular Descanso"]').click()`);
+    await waitFor(ws, `Boolean([...document.querySelectorAll('footer button')].find(x=>/^CONCLUIR SÉRIE/i.test(x.textContent.trim())))`, 5000);
+    const secondDone = restShown && await clickCta();
+    const summaryTwo = secondDone && await waitFor(ws, `[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Salvar no Histórico'))`, 8000);
+    await wait(300);
+    const summaryText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g,' ')`);
+    check('regressao 2 series: concluir a 2a serie pelo CTA abre o resumo automaticamente', summaryTwo, summaryTwo ? '' : summaryText.slice(0, 180));
+    if (summaryTwo) {
+      await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Salvar no Histórico')); b.click(); return true; })()`);
+      await wait(800);
+    }
+    const savedTwo = await evalJs(ws, `(() => { const h=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]'); const s=h.find(x=>x.routineId==='r-two-reg'); if(!s) return null; const ex=(s.exercises||[])[0]; return { totalSetsCompleted: s.totalSetsCompleted, totalRepsCompleted: s.totalRepsCompleted, setsCompleted: ex ? ex.sets.filter(st=>st.completed).length : 0, setsTotal: ex ? ex.sets.length : 0, backup: localStorage.getItem('calistheflow_active_workout_backup_v1') }; })()`);
+    check('regressao 2 series: historico guarda as 2 series completas (nao apenas 1)', Boolean(savedTwo) && savedTwo.totalSetsCompleted === 2 && savedTwo.setsCompleted === 2 && savedTwo.setsTotal === 2 && savedTwo.totalRepsCompleted === 16 && savedTwo.backup === null, JSON.stringify(savedTwo));
+
+    // Isometrico: rotina de 1 serie em segundos concluida pelo CTA fixo do rodape.
+    const isoRoutine = [{ id: 'r-iso-reg', title: 'Isometria Regressao', description: '', category: 'Full Body', difficulty: 'Iniciante', estimatedMinutes: 5, isCustom: true, createdAt: nowIso, updatedAt: nowIso, exercises: [{ exerciseId: 'ex-033', sets: 1, targetHoldSeconds: 18, restSeconds: 20 }] }];
+    await evalJs(ws, `(() => { localStorage.removeItem('calistheflow_active_workout_backup_v1'); localStorage.setItem('calistheflow_routines_v1', ${JSON.stringify(JSON.stringify(isoRoutine))}); return true; })()`);
+    await send(ws, 'Page.navigate', { url: `${url}?shortcut=routines` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"] article'))`, 15000);
+    await wait(400);
+    const startedIso = await evalJs(ws, `(() => { const art=[...document.querySelectorAll('[data-view="routines"] article')].find(a=>/Isometria Regressao/.test(a.innerText||'')); if(!art) return false; const b=[...art.querySelectorAll('button')].find(x=>/^Treinar$/.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
+    const openedIso = startedIso && await waitFor(ws, `Boolean(document.querySelector('[data-player-root="workout"]'))`, 10000);
+    const isoCta = await evalJs(ws, `(() => { const b=[...document.querySelectorAll('footer button')].find(x=>/^CONCLUIR SÉRIE ISOMÉTRICA/i.test(x.textContent.trim())); const inline=[...document.querySelectorAll('[data-player-root="workout"] main button')].some(x=>/Concluir Série Isométrica/i.test(x.textContent||'')); if(!b) return { found:false, inline }; b.click(); return { found:true, text:b.textContent.replace(/\\s+/g,' ').trim(), inline }; })()`);
+    const summaryIso = isoCta.found && await waitFor(ws, `[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Salvar no Histórico'))`, 8000);
+    if (summaryIso) { await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Salvar no Histórico')); b.click(); return true; })()`); await wait(800); }
+    const savedIso = await evalJs(ws, `(() => { const h=JSON.parse(localStorage.getItem('calistheflow_history_v1')||'[]'); const s=h.find(x=>x.routineId==='r-iso-reg'); const ex=s ? (s.exercises||[])[0] : null; return s ? { sets:s.totalSetsCompleted, iso:s.totalIsometricSeconds, done: ex ? ex.sets.filter(x=>x.completed).length : 0 } : null; })()`);
+    check('isometrico: CTA unico no rodape conclui a serie e salva no historico', openedIso && isoCta.found && !isoCta.inline && summaryIso && savedIso && savedIso.sets === 1 && savedIso.done === 1 && savedIso.iso >= 1, JSON.stringify({ isoCta, savedIso }));
+
+    // Circuito 30/30/2: abre no esforco com volta 1 de 2; retomada por backup alterna sozinho para descanso de 30 s.
+    const circRoutine = [{ id: 'r-circ-reg', title: 'Circuito 30/30/2 Regressao', description: '', category: 'Full Body', difficulty: 'Iniciante', estimatedMinutes: 5, isCustom: true, createdAt: nowIso, updatedAt: nowIso, circuit: { workSeconds: 30, restSeconds: 30, rounds: 2 }, exercises: [{ exerciseId: 'ex-033', sets: 1, targetHoldSeconds: 30, restSeconds: 0 }, { exerciseId: 'ex-036', sets: 1, targetHoldSeconds: 30, restSeconds: 0 }] }];
+    await evalJs(ws, `(() => { localStorage.removeItem('calistheflow_active_workout_backup_v1'); localStorage.setItem('calistheflow_routines_v1', ${JSON.stringify(JSON.stringify(circRoutine))}); return true; })()`);
+    await send(ws, 'Page.navigate', { url: `${url}?shortcut=routines` });
+    await waitFor(ws, `Boolean(document.querySelector('[data-view="routines"] article'))`, 15000);
+    await wait(400);
+    const startedCirc = await evalJs(ws, `(() => { const art=[...document.querySelectorAll('[data-view="routines"] article')].find(a=>/Circuito 30\\/30\\/2 Regressao/.test(a.innerText||'')); if(!art) return false; const b=[...art.querySelectorAll('button')].find(x=>/^Treinar$/.test(x.textContent.trim())); if(!b) return false; b.click(); return true; })()`);
+    const circOpen = startedCirc && await waitFor(ws, `Boolean(document.querySelector('[data-circuit-phase="work"]'))`, 8000);
+    const circHead = await evalJs(ws, `(() => { const root=document.querySelector('[data-circuit-phase]'); if(!root) return null; return { phase: root.getAttribute('data-circuit-phase'), round: root.querySelector('[data-circuit-round]')?.textContent.trim() || '', banner: root.querySelector('[data-circuit-banner]')?.innerText.replace(/\\s+/g,' ') || '', timer: root.querySelector('[data-circuit-seconds]')?.textContent.trim() || '' }; })()`);
+    check('circuito 30/30/2: abre no esforco, volta 1 de 2, cronometro em 30 s', circOpen && circHead && circHead.phase === 'work' && /Volta 1 de 2/.test(circHead.round) && /ESFORÇO/i.test(circHead.banner) && Number(circHead.timer) >= 29, JSON.stringify(circHead));
+    // Sai e semeia backup no ultimo segundo do esforco para testar a retomada e a troca automatica.
+    await evalJs(ws, `(() => { const b=document.querySelector('button[aria-label="Sair do circuito"]'); if(b) b.click(); return Boolean(b); })()`);
+    await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label="Sair do circuito"]'))`, 4000);
+    await evalJs(ws, `(() => { const b=document.querySelector('button[aria-label="Sair e descartar"]'); if(b) b.click(); return Boolean(b); })()`);
+    await wait(400);
+    const circBackup = { routine: circRoutine[0], exerciseIndex: 0, setIndex: 0, phase: 'exercise', totalElapsedSeconds: 5, completedRecords: circRoutine[0].exercises.map(re => ({ exerciseId: re.exerciseId, exerciseName: re.exerciseId, isWarmup: false, completed: false, sets: Array.from({ length: 2 }, (_, i) => ({ setNumber: i + 1, completed: false })) })), sessionStartTime: nowIso, timestamp: Date.now(), restTargetTimestamp: null, isWorkoutPaused: false, circuit: { round: 0, exerciseIndex: 0, phase: 'work', secondsLeft: 1, paused: false, elapsedSeconds: 5, records: circRoutine[0].exercises.map(re => ({ exerciseId: re.exerciseId, exerciseName: re.exerciseId, isWarmup: false, completed: false, sets: Array.from({ length: 2 }, (_, i) => ({ setNumber: i + 1, completed: false })) })), sessionStartTime: nowIso } };
+    await evalJs(ws, `(() => { localStorage.setItem('calistheflow_active_workout_backup_v1', ${JSON.stringify(JSON.stringify(circBackup))}); return true; })()`);
+    await send(ws, 'Page.navigate', { url: `${url}` });
+    const resumeCircuitBanner = await waitFor(ws, `[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Retomar Treino'))`, 15000);
+    await evalJs(ws, `(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Retomar Treino')); if(b) b.click(); return Boolean(b); })()`);
+    const resumedCirc = await waitFor(ws, `Boolean(document.querySelector('[data-circuit-phase]'))`, 8000);
+    const circRest = await waitFor(ws, `document.querySelector('[data-circuit-phase]')?.getAttribute('data-circuit-phase') === 'rest'`, 6000);
+    await wait(300);
+    const circRestData = await evalJs(ws, `(() => { const root=document.querySelector('[data-circuit-phase]'); if(!root) return null; return { phase: root.getAttribute('data-circuit-phase'), exercise: root.querySelector('[data-circuit-exercise]')?.textContent || '', round: root.querySelector('[data-circuit-round]')?.textContent.trim() || '', seconds: root.querySelector('[data-circuit-seconds]')?.textContent.trim() || '' }; })()`);
+    check('circuito 30/30/2: retomada por backup alterna sozinho para descanso de 30 s destacando o proximo (Polichinelo)', resumeCircuitBanner && resumedCirc && circRest && circRestData && circRestData.phase === 'rest' && circRestData.exercise === 'Polichinelo' && /Volta 1 de 2/.test(circRestData.round) && Number(circRestData.seconds) >= 28, JSON.stringify(circRestData));
   } finally {
     if (ws && ws.readyState === 1) { try { await send(ws, 'Browser.close'); } catch {} ws.close(); }
     if (chrome && chrome.exitCode === null) chrome.kill();

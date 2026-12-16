@@ -176,22 +176,22 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
   return (
     <div
-      className="light-scope fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--cf-overlay)] backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[min(90dvh,calc(100dvh-2rem))] bg-slate-900 border border-white/10 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-100"
+        className="w-full max-w-lg max-h-[min(90dvh,calc(100dvh-2rem))] bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[var(--cf-radius-xl)] flex flex-col overflow-hidden text-[var(--cf-text)]"
         onClick={e => e.stopPropagation()}
       >
         {/* Cabeçalho */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0 bg-slate-950/40">
+        <div className="p-4 sm:p-5 border-b border-[var(--cf-border)] flex items-center justify-between shrink-0 bg-[var(--cf-surface)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-[var(--cf-radius-lg)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] flex items-center justify-center text-[var(--cf-accent)]">
               <Database className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold tracking-tight">Backup & Restauração</h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--cf-muted)]">
                 Segurança offline e portabilidade total dos seus dados
               </p>
             </div>
@@ -199,7 +199,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)] transition"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -211,59 +211,59 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           {/* Status Message */}
           {statusMessage && (
             <div
-              className={`p-3.5 rounded-2xl border flex items-start gap-2.5 text-xs animate-in fade-in duration-150 ${
+              className={`p-3.5 rounded-[var(--cf-radius-lg)] border flex items-start gap-2.5 text-xs animate-in fade-in duration-150 ${
                 statusMessage.type === 'success'
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
+                  ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
                   : statusMessage.type === 'error'
-                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-200'
-                  : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-200'
+                  ? 'bg-[var(--cf-danger-bg)] border-[var(--cf-danger)] text-[var(--cf-danger)]'
+                  : 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
               }`}
             >
               {statusMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--cf-accent)] shrink-0 mt-0.5" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[var(--cf-danger)] shrink-0 mt-0.5" />
               )}
               <span className="leading-relaxed">{statusMessage.text}</span>
             </div>
           )}
 
           {/* Resumo dos Dados Atuais no Aparelho */}
-          <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+          <div className="p-3.5 rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--cf-muted)]">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <ShieldCheck className="w-4 h-4 text-[var(--cf-accent)]" />
                 Dados Salvos no Dispositivo
               </span>
-              <span className="text-[0.75rem] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+              <span className="text-[0.75rem] text-[var(--cf-accent)] font-mono bg-[var(--cf-green-bg)] px-2 py-0.5 rounded-md border border-[var(--cf-green-line)]">
                 100% Offline
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-bold text-slate-100 font-mono">{currentHistory.length}</span>
-                <span className="text-[0.75rem] text-slate-400 block">Treinos</span>
+              <div className="p-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)]">
+                <span className="text-lg font-bold text-[var(--cf-text)] font-mono">{currentHistory.length}</span>
+                <span className="text-[0.75rem] text-[var(--cf-muted)] block">Treinos</span>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-bold text-slate-100 font-mono">{currentRoutines.length}</span>
-                <span className="text-[0.75rem] text-slate-400 block">Rotinas</span>
+              <div className="p-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)]">
+                <span className="text-lg font-bold text-[var(--cf-text)] font-mono">{currentRoutines.length}</span>
+                <span className="text-[0.75rem] text-[var(--cf-muted)] block">Rotinas</span>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-lg font-bold text-slate-100 font-mono">{prsCount}</span>
-                <span className="text-[0.75rem] text-slate-400 block">Recordes</span>
+              <div className="p-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)]">
+                <span className="text-lg font-bold text-[var(--cf-text)] font-mono">{prsCount}</span>
+                <span className="text-[0.75rem] text-[var(--cf-muted)] block">Recordes</span>
               </div>
             </div>
           </div>
 
           {/* Seção 1: Exportar Backup Completo */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/5 border border-emerald-500/20 space-y-3">
+          <div className="p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
+                <h3 className="text-sm font-bold text-[var(--cf-accent)] flex items-center gap-1.5">
                   <Download className="w-4 h-4" />
                   Exportar Backup Completo (JSON)
                 </h3>
-                <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                <p className="text-xs text-[var(--cf-muted)] mt-1 leading-relaxed">
                   Baixe um arquivo seguro com todo o seu histórico, recordes pessoais, rotinas personalizadas e progresso na calistenia.
                 </p>
               </div>
@@ -271,7 +271,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             <button
               type="button"
               onClick={handleExport}
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-emerald-500/20"
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Baixar Arquivo de Backup (.json)</span>
@@ -279,14 +279,14 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
           </div>
 
           {/* Seção 2: Importar e Restaurar Backup */}
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+          <div className="p-4 rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] space-y-3">
             <div>
-              <h3 className="text-sm font-bold text-cyan-300 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-[var(--cf-accent)] flex items-center gap-1.5">
                 <Upload className="w-4 h-4" />
                 Restaurar Backup de um Arquivo
               </h3>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Envie um arquivo <code className="text-cyan-300 bg-cyan-950/50 px-1 py-0.5 rounded">.json</code> exportado anteriormente para transferir seus treinos para este aparelho.
+              <p className="text-xs text-[var(--cf-muted)] mt-1 leading-relaxed">
+                Envie um arquivo <code className="text-[var(--cf-accent)] bg-[var(--cf-bg)] px-1 py-0.5 rounded">.json</code> exportado anteriormente para transferir seus treinos para este aparelho.
               </p>
             </div>
 
@@ -301,21 +301,21 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-dashed border-white/15 hover:border-cyan-500/50 bg-white/[0.02] hover:bg-cyan-500/5 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-98"
+              className="w-full min-h-[48px] px-4 py-3 rounded-[var(--cf-radius-md)] border-2 border-dashed border-[var(--cf-border)] hover:border-[var(--cf-green-line)] bg-[var(--cf-surface-2)] hover:bg-[var(--cf-accent)]/5 text-[var(--cf-text)] text-xs font-bold flex items-center justify-center gap-2 transition active:scale-98"
             >
-              <FileJson className="w-4 h-4 text-cyan-400" />
+              <FileJson className="w-4 h-4 text-[var(--cf-accent)]" />
               <span>Selecionar Arquivo .json de Backup</span>
             </button>
 
             {/* Prévia do Backup Selecionado */}
             {validationResult?.valid && validationResult.summary && (
-              <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 space-y-2.5 animate-in fade-in duration-150">
-                <div className="flex items-center justify-between text-xs font-bold text-cyan-300">
+              <div className="p-3.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] space-y-2.5 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--cf-accent)]">
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--cf-accent)]" />
                     Arquivo Válido Encontrado
                   </span>
-                  <span className="text-[0.75rem] font-mono text-slate-400">
+                  <span className="text-[0.75rem] font-mono text-[var(--cf-muted)]">
                     {validationResult.summary.exportedAt
                       ? new Date(validationResult.summary.exportedAt).toLocaleDateString('pt-BR')
                       : 'Data recente'}
@@ -323,42 +323,42 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-bold text-cyan-300 text-sm">
+                  <div className="bg-[var(--cf-surface)] p-2 rounded-[var(--cf-radius-sm)] border border-[var(--cf-green-line)]">
+                    <div className="font-mono font-bold text-[var(--cf-accent)] text-sm">
                       {validationResult.summary.historyCount}
                     </div>
-                    <div className="text-[0.75rem] text-slate-400">Treinos</div>
+                    <div className="text-[0.75rem] text-[var(--cf-muted)]">Treinos</div>
                   </div>
-                  <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-bold text-cyan-300 text-sm">
+                  <div className="bg-[var(--cf-surface)] p-2 rounded-[var(--cf-radius-sm)] border border-[var(--cf-green-line)]">
+                    <div className="font-mono font-bold text-[var(--cf-accent)] text-sm">
                       {validationResult.summary.routinesCount}
                     </div>
-                    <div className="text-[0.75rem] text-slate-400">Rotinas</div>
+                    <div className="text-[0.75rem] text-[var(--cf-muted)]">Rotinas</div>
                   </div>
-                  <div className="bg-slate-950/50 p-2 rounded-lg border border-cyan-500/20">
-                    <div className="font-mono font-bold text-cyan-300 text-sm">
+                  <div className="bg-[var(--cf-surface)] p-2 rounded-[var(--cf-radius-sm)] border border-[var(--cf-green-line)]">
+                    <div className="font-mono font-bold text-[var(--cf-accent)] text-sm">
                       {validationResult.summary.prsCount}
                     </div>
-                    <div className="text-[0.75rem] text-slate-400">Recordes</div>
+                    <div className="text-[0.75rem] text-[var(--cf-muted)]">Recordes</div>
                   </div>
                 </div>
 
                 {pendingImportConfirm ? (
-                  <div className="mt-1 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2">
-                    <p className="text-[0.75rem] text-amber-100">A restauração substitui os dados atuais. Um backup de segurança é criado antes.</p>
+                  <div className="mt-1 p-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-warn)] bg-[var(--cf-warn-bg)] space-y-2">
+                    <p className="text-[0.75rem] text-[var(--cf-warn)]">A restauração substitui os dados atuais. Um backup de segurança é criado antes.</p>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={handleConfirmImport}
                         disabled={isProcessing}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs"
+                        className="flex-1 min-h-[44px] px-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-warn)] text-[var(--cf-accent-ink)] font-bold text-xs"
                       >
                         Confirmar restauração
                       </button>
                       <button
                         type="button"
                         onClick={() => setPendingImportConfirm(false)}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl border border-white/20 text-slate-100 font-semibold text-xs"
+                        className="flex-1 min-h-[44px] px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[var(--cf-text)] font-semibold text-xs"
                       >
                         Cancelar
                       </button>
@@ -369,7 +369,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     type="button"
                     onClick={() => setPendingImportConfirm(true)}
                     disabled={isProcessing}
-                    className="w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-lg shadow-cyan-500/20 mt-1"
+                    className="w-full min-h-[48px] py-2.5 px-4 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] hover:bg-[var(--cf-accent-strong)] text-[var(--cf-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 mt-1"
                   >
                     <RefreshCw className={`w-4 h-4 ${isProcessing ? 'animate-spin' : ''}`} />
                     <span>Restaurar Todos os Dados Agora</span>
@@ -381,23 +381,23 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
           {/* Seção 3: Pontos de Restauração Automáticos */}
           {autoBackups && autoBackups.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+            <div className="p-3.5 rounded-[var(--cf-radius-lg)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-[var(--cf-muted)]">
                 <span className="flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5 text-amber-400" />
+                  <History className="w-3.5 h-3.5 text-[var(--cf-warn)]" />
                   Pontos de Restauração de Segurança
                 </span>
-                <span className="text-[0.75rem] text-slate-400">Automáticos</span>
+                <span className="text-[0.75rem] text-[var(--cf-muted)]">Automáticos</span>
               </div>
               <div className="space-y-1.5">
                 {autoBackups.map(b => (
                   <div
                     key={b.id}
-                    className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-between gap-2 text-xs"
+                    className="p-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-slate-200 font-semibold text-[0.75rem]">
-                        <Clock className="w-3 h-3 text-slate-400" />
+                      <div className="flex items-center gap-1.5 text-[var(--cf-text)] font-semibold text-[0.75rem]">
+                        <Clock className="w-3 h-3 text-[var(--cf-muted)]" />
                         {new Date(b.timestamp).toLocaleString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
@@ -405,14 +405,14 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                           minute: '2-digit',
                         })}
                       </div>
-                      <div className="text-[0.75rem] text-slate-400">
+                      <div className="text-[0.75rem] text-[var(--cf-muted)]">
                         {b.historyCount} treinos • {b.routinesCount} rotinas
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPendingAutoBackupId(pendingAutoBackupId === b.id ? null : b.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[0.75rem] font-bold active:scale-95 transition"
+                      className="px-2.5 py-1.5 rounded-[var(--cf-radius-sm)] bg-[var(--cf-surface-2)] hover:bg-[var(--cf-track)] text-[var(--cf-text)] text-[0.75rem] font-bold active:scale-95 transition"
                     >
                       {pendingAutoBackupId === b.id ? 'Cancelar' : 'Restaurar'}
                     </button>
@@ -420,7 +420,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRestoreAutoBackup(b.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[0.75rem] font-bold active:scale-95 transition"
+                        className="px-2.5 py-1.5 rounded-[var(--cf-radius-sm)] bg-[var(--cf-warn)] text-[var(--cf-accent-ink)] text-[0.75rem] font-bold active:scale-95 transition"
                       >
                         Confirmar
                       </button>
