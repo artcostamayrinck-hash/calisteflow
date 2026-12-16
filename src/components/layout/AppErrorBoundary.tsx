@@ -31,15 +31,15 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <div className="light-scope min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-5">
-        <div role="alert" className="w-full max-w-md glass-panel border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4">
-          <div className="flex items-center gap-2.5 text-amber-300">
+      <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-text)] flex items-center justify-center p-5">
+        <div role="alert" className="w-full max-w-md bg-[var(--cf-surface)] border border-[var(--cf-danger)] rounded-[var(--cf-radius-xl)] p-6 shadow-[var(--cf-shadow-overlay)] space-y-4">
+          <div className="flex items-center gap-2.5 text-[var(--cf-warn)]">
             <AlertTriangle aria-hidden="true" className="w-5 h-5 shrink-0" />
-            <h1 className="text-base font-bold tracking-tight">
+            <h1 className="text-[1rem] font-bold tracking-tight">
               {this.state.offlineLikely ? 'Sem conexão para abrir esta tela' : 'Algo falhou ao abrir o app'}
             </h1>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-[0.75rem] text-[var(--cf-muted)] leading-relaxed">
             {this.state.offlineLikely
               ? 'Esta tela ainda não foi guardada para uso offline neste aparelho. Seus treinos e rotinas salvos continuam no aparelho.'
               : 'Seus dados continuam salvos no aparelho. Tente recarregar o aplicativo.'}
@@ -47,7 +47,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-11 w-full px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition"
+            className="min-h-11 w-full px-4 py-2.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] font-bold text-[0.75rem] flex items-center justify-center gap-2 active:scale-[0.98] transition"
           >
             <RotateCcw aria-hidden="true" className="w-4 h-4" />
             Tentar novamente

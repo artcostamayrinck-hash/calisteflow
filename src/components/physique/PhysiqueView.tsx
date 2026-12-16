@@ -7,6 +7,7 @@ import { MeasurementsChart } from './MeasurementsChart';
 import { RecoveryBlock } from './RecoveryBlock';
 import { GoalsBlock } from './GoalsBlock';
 import { secondaryButtonClass } from './Sheet';
+import { Award } from 'lucide-react';
 
 interface PhysiqueViewProps {
   history: WorkoutSession[];
@@ -102,9 +103,15 @@ export const PhysiqueView: React.FC<PhysiqueViewProps> = () => {
         <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4" data-block="recordes">
           <h2 className="cf-display text-[0.9375rem] font-bold text-[var(--cf-text)] mb-1">Recordes</h2>
           {latestRecords.length === 0 ? (
-            <p className="text-[0.78125rem] leading-snug text-[var(--cf-muted)]">
-              Nenhum recorde ainda. Recordes aparecem quando uma sessão supera a anterior.
-            </p>
+            <div data-empty="recordes" className="flex flex-col items-center text-center gap-2 py-4">
+              <Award className="w-6 h-6 text-[var(--cf-muted)]" aria-hidden="true" />
+              <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] max-w-xs">
+                Nenhum recorde ainda. Recordes aparecem quando uma sessão supera a anterior.
+              </p>
+              <button type="button" data-action="recordes-registrar" onClick={() => setMeasurementsOpen(true)} className={secondaryButtonClass}>
+                Registrar medida
+              </button>
+            </div>
           ) : (
             <>
               <ul className="list-none p-0 m-0">

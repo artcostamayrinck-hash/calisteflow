@@ -40,13 +40,13 @@ export function StorageHealthBanner() {
   };
 
   return (
-    <div role="alert" className="bg-rose-950/70 border-b border-rose-500/40 px-4 py-2.5">
+    <div role="alert" className="bg-[var(--cf-danger-bg)] border-b border-[var(--cf-danger)] px-4 py-2.5">
       <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div className="flex items-start gap-2">
-          <AlertTriangle aria-hidden="true" className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
-          <div className="text-xs text-rose-100">
-            <p className="font-bold">{latest.message}</p>
-            <p className="text-rose-200/80 mt-0.5">
+          <AlertTriangle aria-hidden="true" className="w-4 h-4 text-[var(--cf-danger)] shrink-0 mt-0.5" />
+          <div className="text-[0.75rem] text-[var(--cf-danger)]">
+            <p className="font-semibold">{latest.message}</p>
+            <p className="text-[var(--cf-text)] mt-0.5">
               {hasBackup
                 ? 'Você pode restaurar a cópia automática mais recente.'
                 : 'Importe um arquivo de backup na tela de Histórico para recuperar.'}
@@ -58,7 +58,7 @@ export function StorageHealthBanner() {
             <button
               type="button"
               onClick={handleRestore}
-              className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5"
+              className="flex-1 sm:flex-none min-h-11 px-3.5 py-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-danger)] hover:opacity-90 text-[var(--cf-accent-ink)] font-bold text-[0.75rem] transition active:scale-[0.98] flex items-center justify-center gap-1.5"
             >
               <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
               Restaurar cópia
@@ -68,7 +68,7 @@ export function StorageHealthBanner() {
             type="button"
             onClick={dismissStorageHealthWarnings}
             aria-label="Dispensar aviso de dados"
-            className="tap-icon min-h-11 px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-rose-100 font-semibold text-xs transition flex items-center justify-center"
+            className="tap-icon min-h-11 px-3 py-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] hover:bg-[var(--cf-track)] text-[var(--cf-danger)] font-semibold text-[0.75rem] transition flex items-center justify-center"
           >
             <X aria-hidden="true" className="w-4 h-4" />
           </button>

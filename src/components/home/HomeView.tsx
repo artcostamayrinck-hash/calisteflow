@@ -350,12 +350,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </p>
 
       {otherDayOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4" onClick={() => { setOtherDayOpen(false); setConfirmOtherDay(null); }}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cf-overlay)] p-0 sm:p-4" onClick={() => { setOtherDayOpen(false); setConfirmOtherDay(null); }}>
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Treinar como outro dia"
-            className="w-full max-w-[520px] rounded-t-[18px] sm:rounded-[18px] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 max-h-[90dvh] overflow-y-auto"
+            className="w-full max-w-[520px] rounded-t-[var(--cf-radius-xl)] sm:rounded-[var(--cf-radius-xl)] border border-[var(--cf-border)] bg-[var(--cf-bg)] p-4 max-h-[90dvh] overflow-y-auto shadow-[var(--cf-shadow-overlay)]"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 mb-2">

@@ -85,36 +85,36 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
   const getPhaseColor = () => {
     switch (currentPhase) {
       case 'down':
-        return 'text-sky-400 border-sky-500/40 bg-sky-500/10';
+        return 'text-[var(--cf-accent)] border-[var(--cf-green-line)] bg-[var(--cf-green-bg)]';
       case 'hold-bottom':
-        return 'text-amber-400 border-amber-500/40 bg-amber-500/10';
+        return 'text-[var(--cf-warn)] border-[var(--cf-warn)] bg-[var(--cf-warn-bg)]';
       case 'up':
-        return 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10';
+        return 'text-[var(--cf-accent)] border-[var(--cf-green-line)] bg-[var(--cf-green-bg)]';
       case 'hold-top':
-        return 'text-purple-400 border-purple-500/40 bg-purple-500/10';
+        return 'text-[var(--cf-text)] border-[var(--cf-border)] bg-[var(--cf-surface-2)]';
     }
   };
 
   const getPhaseName = () => {
     switch (currentPhase) {
       case 'down':
-        return `Descida Excêntrica ⬇️ (${currentSecond}/${tempo.down}s)`;
+        return `Descida Excêntrica (${currentSecond}/${tempo.down}s)`;
       case 'hold-bottom':
-        return `Pausa / Isometria Baixa ⏸️ (${currentSecond}/${tempo.holdBottom}s)`;
+        return `Pausa / Isometria Baixa (${currentSecond}/${tempo.holdBottom}s)`;
       case 'up':
-        return `Subida Concêntrica ⬆️ (${currentSecond}/${tempo.up}s)`;
+        return `Subida Concêntrica (${currentSecond}/${tempo.up}s)`;
       case 'hold-top':
-        return `Lockout no Topo ⏸️ (${currentSecond}/${tempo.holdTop}s)`;
+        return `Lockout no Topo (${currentSecond}/${tempo.holdTop}s)`;
     }
   };
 
   return (
-    <div className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-xs box-border">
+    <div className="w-full bg-[var(--cf-surface-2)] rounded-[var(--cf-radius-md)] p-3 text-[0.75rem] box-border">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Activity className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400 animate-pulse' : 'text-slate-500'}`} />
-          <span className="font-semibold text-slate-200 truncate">Cadência (TUT)</span>
-          <span className="text-[0.75rem] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono shrink-0 tabular-nums">
+          <Activity className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--cf-accent)] animate-pulse' : 'text-[var(--cf-muted)]'}`} />
+          <span className="font-semibold text-[var(--cf-text)] truncate">Cadência (TUT)</span>
+          <span className="text-[0.75rem] px-1.5 py-0.5 rounded-[var(--cf-radius-sm)] bg-[var(--cf-surface)] text-[var(--cf-muted)] cf-mono shrink-0 tabular-nums">
             {tempo.down}-{tempo.holdBottom}-{tempo.up}-{tempo.holdTop}
           </span>
         </div>
@@ -123,8 +123,9 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
           <button
             type="button"
             onClick={() => setShowConfig(!showConfig)}
-            className="w-11 h-11 flex items-center justify-center rounded text-slate-400 hover:text-white"
+            className="w-11 h-11 flex items-center justify-center rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] hover:text-[var(--cf-text)]"
             title="Ajustar tempo"
+            aria-label="Ajustar tempo"
           >
             {showConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
@@ -132,10 +133,10 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
           <button
             type="button"
             onClick={() => setIsActive(!isActive)}
-            className={`min-h-11 px-3 py-1 rounded-xl font-bold flex items-center gap-1 transition ${
+            className={`min-h-11 px-3 py-1 rounded-[var(--cf-radius-md)] font-bold flex items-center gap-1 transition ${
               isActive
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-800 text-emerald-400 hover:bg-slate-700'
+                ? 'bg-[var(--cf-warn)] text-[var(--cf-accent-ink)]'
+                : 'bg-[var(--cf-surface)] text-[var(--cf-accent)] border border-[var(--cf-border)] hover:bg-[var(--cf-track)]'
             }`}
           >
             {isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
@@ -146,56 +147,56 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
 
       {/* Active Phase Bar */}
       {isActive && (
-        <div className={`mt-2.5 p-2 rounded-xl border text-center font-bold text-xs transition-all ${getPhaseColor()}`}>
+        <div className={`mt-2.5 p-2 rounded-[var(--cf-radius-md)] border text-center font-bold text-[0.75rem] transition-all ${getPhaseColor()}`}>
           {getPhaseName()}
         </div>
       )}
 
       {/* Cadence Settings Configuration */}
       {showConfig && (
-        <div className="mt-3 pt-3 border-t border-slate-800 grid grid-cols-4 gap-2 text-center text-[0.75rem]">
+        <div className="mt-3 pt-3 border-t border-[var(--cf-border)] grid grid-cols-4 gap-2 text-center text-[0.75rem]">
           <div>
-            <label className="text-slate-400 block mb-0.5">Descida</label>
+            <label className="text-[var(--cf-muted)] block mb-0.5">Descida</label>
             <input
               type="number"
               min="1"
               max="10"
               value={tempo.down}
               onChange={e => setTempo({ ...tempo, down: Math.max(1, parseInt(e.target.value) || 1) })}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded p-1 text-center font-bold"
+              className="w-full bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] rounded-[var(--cf-radius-sm)] p-1 text-center font-bold"
             />
           </div>
           <div>
-            <label className="text-slate-400 block mb-0.5">Pausa</label>
+            <label className="text-[var(--cf-muted)] block mb-0.5">Pausa</label>
             <input
               type="number"
               min="0"
               max="5"
               value={tempo.holdBottom}
               onChange={e => setTempo({ ...tempo, holdBottom: Math.max(0, parseInt(e.target.value) || 0) })}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded p-1 text-center font-bold"
+              className="w-full bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] rounded-[var(--cf-radius-sm)] p-1 text-center font-bold"
             />
           </div>
           <div>
-            <label className="text-slate-400 block mb-0.5">Subida</label>
+            <label className="text-[var(--cf-muted)] block mb-0.5">Subida</label>
             <input
               type="number"
               min="1"
               max="5"
               value={tempo.up}
               onChange={e => setTempo({ ...tempo, up: Math.max(1, parseInt(e.target.value) || 1) })}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded p-1 text-center font-bold"
+              className="w-full bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] rounded-[var(--cf-radius-sm)] p-1 text-center font-bold"
             />
           </div>
           <div>
-            <label className="text-slate-400 block mb-0.5">Topo</label>
+            <label className="text-[var(--cf-muted)] block mb-0.5">Topo</label>
             <input
               type="number"
               min="0"
               max="5"
               value={tempo.holdTop}
               onChange={e => setTempo({ ...tempo, holdTop: Math.max(0, parseInt(e.target.value) || 0) })}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded p-1 text-center font-bold"
+              className="w-full bg-[var(--cf-surface)] border border-[var(--cf-border)] text-[var(--cf-text)] rounded-[var(--cf-radius-sm)] p-1 text-center font-bold"
             />
           </div>
         </div>
@@ -203,4 +204,3 @@ export const CadenceMetronome = ({ onTempoTick }: CadenceMetronomeProps) => {
     </div>
   );
 };
-

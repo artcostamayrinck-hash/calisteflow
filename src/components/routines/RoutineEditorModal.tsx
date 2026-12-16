@@ -6,7 +6,7 @@ import { CIRCUIT_DEFAULTS, circuitEstimatedSeconds, normalizeCircuitExercises, v
 import type { CircuitConfig } from '../../types';
 import { soundManager } from '../../utils/audio';
 import { SwitchControl } from '../ui/Toggle';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search, Repeat, Check, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Save, Dumbbell, Search, Repeat, Check, AlertCircle } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 interface RoutineEditorModalProps {
@@ -29,7 +29,6 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
   const [restErrors, setRestErrors] = useState<Record<number, string>>({});
   const [circuitEnabled, setCircuitEnabled] = useState(false);
   const [circuit, setCircuit] = useState<CircuitConfig>(CIRCUIT_DEFAULTS);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -39,7 +38,6 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
     setCircuitEnabled(Boolean(routineToEdit?.circuit));
     setCircuit(routineToEdit?.circuit ?? CIRCUIT_DEFAULTS);
     setErrors([]);
-    setSaved(false);
     setShowAdd(false);
     setQuery('');
   }, [isOpen, routineToEdit]);
@@ -56,7 +54,6 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
 
   const update = (index: number, patch: Partial<RoutineExercise>) => {
     setExercises(current => current.map((item, i) => i === index ? { ...item, ...patch } : item));
-    setSaved(false);
   };
 
   const add = (exerciseId: string) => {
@@ -108,14 +105,13 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
       updatedAt: new Date().toISOString(),
     };
     soundManager.triggerHaptic([40]);
-    onSave(savedRoutine);
-    setSaved(true);
     setErrors([]);
+    onSave(savedRoutine);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[var(--cf-overlay)]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -140,7 +136,7 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
               <input
                 id="routine-name"
                 value={title}
-                onChange={event => { setTitle(event.target.value); setSaved(false); }}
+                onChange={event => setTitle(event.target.value)}
                 maxLength={40}
                 className="w-full min-h-11 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 text-[0.875rem] text-[var(--cf-text)]"
               />
@@ -323,11 +319,6 @@ export const RoutineEditorModal = ({ routineToEdit, isOpen, onClose, onSave }: R
                   {errors.map(error => <li key={error}>{error}</li>)}
                 </ul>
               </div>
-            )}
-            {saved && (
-              <p className="flex items-center gap-1.5 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] px-3 py-2 text-[0.8125rem] text-[var(--cf-accent)]" role="status">
-                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Rotina salva.
-              </p>
             )}
           </div>
 

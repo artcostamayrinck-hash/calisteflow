@@ -74,6 +74,12 @@
     max-width: 100%;
     box-sizing: border-box;
     touch-action: manipulation;
+    @apply antialiased;
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    background-color: var(--cf-bg);
+    color: var(--cf-text);
   }
 
   *,
@@ -88,7 +94,6 @@
     font-size: 18px;
   }
 
-  /* Remoção de atraso de toque de 300ms e manipulação suave em todos os controles interativos */
   button,
   a,
   input,
@@ -99,23 +104,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  body {
-    @apply antialiased;
-    font-family: var(--font-body);
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    background-color: var(--cf-bg);
-    color: var(--cf-text);
-  }
-
-  /* Monospace timer digits tabular alignment */
   .font-mono {
     font-family: var(--font-mono);
     font-feature-settings: "tnum";
     font-variant-numeric: tabular-nums;
   }
 
-  /* Suporte de rolagem nativa suave para iOS WebKit, PWA e Android */
   .overflow-y-auto {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -131,28 +125,7 @@
   }
 }
 
-/* Superfícies neutras (R=G=B) para acompanhar a paleta da reforma. */
-.glass-card {
-  background: rgba(20, 20, 20, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.035);
-}
-
-.glass-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-.glass-panel {
-  background: rgba(10, 10, 10, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.55);
-}
-
-/* Custom smooth animations & neutral scrollbar */
+/* Scrollbar neutra. */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -168,46 +141,11 @@
   background: var(--cf-border);
 }
 
-@keyframes pulse-ring {
-  0% {
-    transform: scale(0.97);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  }
-  70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 18px rgba(16, 185, 129, 0);
-  }
-  100% {
-    transform: scale(0.97);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
-}
-
-.animate-pulse-ring {
-  animation: pulse-ring 2.2s infinite cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 3s infinite;
-}
-
 /* Safe Area & Dock Layout Utilities: reserva a altura real do dock + banner ativo */
 .safe-dock-pb {
   padding-bottom: var(--dock-top-offset, calc(7.5rem + env(safe-area-inset-bottom, 1rem)));
 }
 
-/* Home compacta: usa a altura real medida do dock */
 .home-dock-pb {
   padding-bottom: var(--dock-top-offset, calc(6.5rem + env(safe-area-inset-bottom, 0px)));
 }
@@ -228,169 +166,49 @@
   justify-content: center;
 }
 
-/* WCAG AA Contrast Fixes for dark themes (subtle slate text enhanced to 4.5:1+) */
-.text-slate-450 {
-  color: #a1b0cb;
+.tap-icon {
+  min-width: 44px;
+  min-height: 44px;
 }
 
-/* D19: Tema Claro Alternativo de Alto Contraste (WCAG AAA >= 7:1) */
+.tap-target {
+  min-height: 44px;
+}
+
+/* Tema Claro: os tokens --cf-* ja definem superficies, textos e bordas. */
 html.theme-light body {
-  background-color: #f8fafc;
-  background-image: 
-    radial-gradient(at 15% 15%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
-    radial-gradient(at 85% 85%, rgba(6, 182, 212, 0.05) 0px, transparent 50%);
-  color: #0f172a;
+  background-color: var(--cf-bg);
+  color: var(--cf-text);
 }
 
-html.theme-light .glass-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(203, 213, 225, 0.9);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.06);
-}
-
-html.theme-light .glass-panel {
-  background: rgba(255, 255, 255, 0.98);
-  border-color: rgba(203, 213, 225, 0.9);
-}
-
-html.theme-light header {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(226, 232, 240, 0.9) !important;
-}
-
-html.theme-light .text-slate-100,
-html.theme-light .text-slate-200 {
-  color: #0f172a !important;
-}
-
-html.theme-light .text-slate-300,
-html.theme-light .text-slate-400 {
-  color: #334155 !important;
-}
-
-/* Tema claro: acentos escurecidos para texto pequeno (>=4,5:1 sobre branco) */
-html.theme-light .text-emerald-400,
-html.theme-light .text-emerald-300 {
-  color: #047857 !important;
-}
-
-html.theme-light .text-cyan-400 {
-  color: #0e7490 !important;
-}
-
-html.theme-light .text-teal-400 {
-  color: #0f766e !important;
-}
-
-html.theme-light .home-hero-text {
-  background-image: linear-gradient(90deg, #047857 0%, #0f766e 50%, #0e7490 100%) !important;
-}
-
-html.theme-light .notice-bar {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-}
-
-html.theme-light .bg-slate-900,
-html.theme-light .bg-slate-950 {
-  background-color: #ffffff !important;
-}
-
-html.theme-light .border-slate-800,
-html.theme-light .border-slate-700 {
-  border-color: #e2e8f0 !important;
-}
-
-/* Numeracao dos quadros motores: o SVG mantem fundo escuro no tema claro. */
-html.theme-light .motor-frame-number {
-  color: #f8fafc !important;
-}
-
-/* Tema de Alto Contraste (WCAG AAA >= 7:1) & Modo Outdoor Luz Solar */
+/* Alto Contraste / Modo Outdoor */
 html.theme-high-contrast body,
 html.mode-outdoor body {
-  background-color: #000000 !important;
-  background-image: none !important;
-  color: #ffffff !important;
-}
-
-html.theme-high-contrast .glass-card,
-html.theme-high-contrast .glass-panel,
-html.mode-outdoor .glass-card,
-html.mode-outdoor .glass-panel {
-  background: #000000 !important;
-  border: 2px solid #00FF88 !important;
-  box-shadow: none !important;
+  background-color: var(--cf-bg);
+  color: var(--cf-text);
 }
 
 html.theme-high-contrast button,
 html.theme-high-contrast [role="button"],
+html.theme-high-contrast a[href],
 html.mode-outdoor button,
-html.mode-outdoor [role="button"] {
-  min-height: 48px;
-  font-weight: 700 !important;
-  border-width: 2px !important;
+html.mode-outdoor [role="button"],
+html.mode-outdoor a[href] {
+  border-width: 2px;
 }
 
-html.theme-high-contrast .text-slate-400,
-html.theme-high-contrast .text-slate-300,
-html.mode-outdoor .text-slate-400,
-html.mode-outdoor .text-slate-300 {
-  color: #ffffff !important;
-}
-
-html.theme-high-contrast .text-slate-500,
-html.mode-outdoor .text-slate-500 {
-  color: #e2e8f0 !important;
-}
-
-html.theme-high-contrast .bg-slate-900,
-html.theme-high-contrast .bg-slate-950,
-html.mode-outdoor .bg-slate-900,
-html.mode-outdoor .bg-slate-950 {
-  background-color: #000000 !important;
-}
-
-html.theme-high-contrast .border-slate-800,
-html.theme-high-contrast .border-slate-700,
-html.mode-outdoor .border-slate-800,
-html.mode-outdoor .border-slate-700 {
-  border-color: #00FF88 !important;
-}
-
-html.mode-outdoor.theme-light body {
-  background-color: #ffffff !important;
-  background-image: none !important;
-  color: #000000 !important;
-}
-
-html.mode-outdoor.theme-light .glass-card,
-html.mode-outdoor.theme-light .glass-panel {
-  background: #ffffff !important;
-  border: 2px solid #000000 !important;
-  box-shadow: none !important;
-}
-
-html.mode-outdoor.theme-light .text-slate-100,
-html.mode-outdoor.theme-light .text-slate-200,
-html.mode-outdoor.theme-light .text-slate-300,
-html.mode-outdoor.theme-light .text-slate-400 {
-  color: #000000 !important;
-}
-
-/* Accessibility Focus Rings (WCAG 2.1 AA / AAA) */
+/* Acessibilidade: foco visivel. */
 :focus-visible {
-  outline: 2px solid #10b981 !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
 }
 
 html.theme-high-contrast :focus-visible,
 html.mode-outdoor :focus-visible {
-  outline: 3px solid #00FF88 !important;
-  outline-offset: 3px !important;
+  outline: 3px solid var(--cf-accent);
+  outline-offset: 3px;
 }
 
-/* Reduced Motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -402,7 +220,16 @@ html.mode-outdoor :focus-visible {
   }
 }
 
-/* D21: Estilos de Impressão Limpa para Ficha de Treino em PDF */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Impressao limpa da ficha de treino em PDF. */
 @media print {
   body {
     background: #ffffff !important;
@@ -419,7 +246,6 @@ html.mode-outdoor :focus-visible {
     box-shadow: none !important;
   }
 
-  /* Exibe o conteúdo de impressão sem sobreposições */
   [role="dialog"] {
     position: static !important;
     background: transparent !important;
@@ -433,331 +259,6 @@ html.mode-outdoor :focus-visible {
     background: #ffffff !important;
   }
 }
-
-/*
- * Legibilidade das telas Rotinas, Semana, Biblioteca e Historico:
- * piso de 12 px para texto de leitura. Micro-rotulo curto em caixa alta
- * continua em 11 px, a mesma excecao ja aplicada na Home.
- */
-/* Piso de toque de 44 de altura nestas telas. A largura continua sendo a do
-   conteudo, para o flex nao esmagar rotulo de chip ou aba. Botao so de icone
-   recebe .tap-icon e ganha os 44 de largura. */
-.view-4telas button,
-.view-4telas a[href],
-.view-4telas [role="button"],
-.view-4telas input,
-.view-4telas select,
-.view-4telas textarea {
-  min-height: 44px;
-}
-
-.view-4telas .tap-icon {
-  min-width: 44px;
-}
-
-/* Tema claro: pilula ativa com fundo branco translucido sumia (texto branco
-   sobre branco). Escurece o fundo mantendo o texto branco legivel. */
-html.theme-light .view-4telas .bg-white\/15 {
-  background-color: rgba(15, 23, 42, 0.72);
-}
-
-/* Tema claro: acentos claros do tema escuro somem sobre superficies claras.
-   Mesma familia de correcao ja usada na Home, aplicada so a estas 4 telas. */
-html.theme-light .view-4telas .text-emerald-200,
-html.theme-light .view-4telas .text-emerald-300,
-html.theme-light .view-4telas .text-emerald-400 {
-  color: #064e3b !important;
-}
-
-html.theme-light .view-4telas .text-teal-200,
-html.theme-light .view-4telas .text-teal-300,
-html.theme-light .view-4telas .text-teal-400 {
-  color: #0f766e !important;
-}
-
-html.theme-light .view-4telas .text-cyan-200,
-html.theme-light .view-4telas .text-cyan-300,
-html.theme-light .view-4telas .text-cyan-300\/80,
-html.theme-light .view-4telas .text-cyan-400 {
-  color: #155e75 !important;
-}
-
-html.theme-light .view-4telas .text-amber-200,
-html.theme-light .view-4telas .text-amber-200\/90,
-html.theme-light .view-4telas .text-amber-300,
-html.theme-light .view-4telas .text-amber-300\/80,
-html.theme-light .view-4telas .text-amber-300\/90,
-html.theme-light .view-4telas .text-amber-400,
-html.theme-light .view-4telas .text-yellow-300 {
-  color: #854d0e !important;
-}
-
-html.theme-light .view-4telas .text-orange-300 {
-  color: #c2410c !important;
-}
-
-html.theme-light .view-4telas .text-rose-300,
-html.theme-light .view-4telas .text-rose-400 {
-  color: #be123c !important;
-}
-
-html.theme-light .view-4telas .text-purple-300,
-html.theme-light .view-4telas .text-purple-400,
-html.theme-light .view-4telas .text-violet-300,
-html.theme-light .view-4telas .text-violet-400 {
-  color: #6d28d9 !important;
-}
-
-html.theme-light .view-4telas .text-blue-400 {
-  color: #1d4ed8 !important;
-}
-
-html.theme-light .view-4telas .text-sky-300 {
-  color: #0369a1 !important;
-}
-
-html.theme-light .view-4telas .text-indigo-300 {
-  color: #4338ca !important;
-}
-
-html.theme-light .view-4telas .text-lime-300 {
-  color: #4d7c0f !important;
-}
-
-/* Chips escuros continuam escuros no tema escuro; no claro viram superficie
-   clara para o texto slate tambem escurecido seguir legivel. */
-html.theme-light .view-4telas .bg-slate-800,
-html.theme-light .view-4telas .bg-slate-700,
-html.theme-light .view-4telas .bg-slate-800\/80 {
-  background-color: #e2e8f0 !important;
-}
-
-/* Superficies escuras translucidas: no tema claro o texto ja e forcado escuro
-   pelas regras globais, entao o fundo tambem precisa clarear. Fica escopado a
-   .view-4telas porque os modais desta entrega carregam essa raiz; as demais
-   telas do app seguem o tema como estavam. */
-html.theme-light .view-4telas .bg-slate-900\/60,
-html.theme-light .view-4telas .bg-slate-900\/70,
-html.theme-light .view-4telas .bg-slate-900\/80,
-html.theme-light .view-4telas .bg-slate-900\/90,
-html.theme-light .view-4telas .bg-slate-950\/40,
-html.theme-light .view-4telas .bg-slate-950\/50,
-html.theme-light .view-4telas .bg-slate-950\/60,
-html.theme-light .view-4telas .bg-slate-950\/70,
-html.theme-light .view-4telas .bg-slate-950\/75,
-html.theme-light .view-4telas .bg-slate-950\/80,
-html.theme-light .view-4telas .bg-slate-950\/85,
-html.theme-light .view-4telas .bg-slate-950\/90,
-html.theme-light .view-4telas .bg-slate-700\/40 {
-  background-color: #e2e8f0 !important;
-}
-
-html.theme-light .view-4telas .bg-black\/40,
-html.theme-light .view-4telas .bg-black\/60 {
-  background-color: rgba(226, 232, 240, 0.5) !important;
-}
-
-/* Tema claro: campos com fundo e borda brancos translucidos sumiam sobre o painel
-   claro e viravam texto solto. Fundo branco solido e borda slate media. */
-html.theme-light .view-4telas .bg-slate-950\/90,
-html.theme-light .view-4telas .bg-slate-950\/85,
-html.theme-light .view-4telas .bg-slate-900\/90,
-html.theme-light .view-4telas .bg-slate-900\/85,
-html.theme-light .view-4telas .bg-slate-900\/80 {
-  background-color: #e2e8f0 !important;
-}
-
-html.theme-light .view-4telas input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-html.theme-light .view-4telas select,
-html.theme-light .view-4telas textarea {
-  background-color: #ffffff !important;
-  border-color: #64748b !important;
-}
-
-html.theme-light .view-4telas .bg-emerald-500\/20,
-html.theme-light .light-scope .bg-emerald-500\/20 {
-  background-color: #d1fae5 !important;
-}
-
-/* Piso de toque reutilizavel fora das 4 telas principais. */
-.tap-icon {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.tap-target {
-  min-height: 44px;
-}
-
-/* Tema claro nas telas fora das 4 principais: escopo por classe no container. */
-html.theme-light .light-scope .text-white {
-  color: #0f172a !important;
-}
-
-html.theme-light .light-scope .bg-slate-950\/90,
-html.theme-light .light-scope .bg-slate-950\/85,
-html.theme-light .light-scope .bg-slate-950\/80,
-html.theme-light .light-scope .bg-slate-950\/70,
-html.theme-light .light-scope .bg-slate-950\/60,
-html.theme-light .light-scope .bg-slate-950\/50,
-html.theme-light .light-scope .bg-slate-950\/40,
-html.theme-light .light-scope .bg-slate-900\/90,
-html.theme-light .light-scope .bg-slate-900\/80,
-html.theme-light .light-scope .bg-slate-900\/70,
-html.theme-light .light-scope .bg-slate-900\/60 {
-  background-color: #f1f5f9 !important;
-}
-
-/* Acentos claros do player no tema claro: mesma familia ja usada nas 4 telas. */
-html.theme-light .light-scope .text-emerald-100,
-html.theme-light .light-scope .text-emerald-200,
-html.theme-light .light-scope .text-emerald-300,
-html.theme-light .light-scope .text-emerald-400 {
-  color: #064e3b !important;
-}
-
-html.theme-light .light-scope .text-teal-100,
-html.theme-light .light-scope .text-teal-200,
-html.theme-light .light-scope .text-teal-300,
-html.theme-light .light-scope .text-teal-400 {
-  color: #0f766e !important;
-}
-
-html.theme-light .light-scope .text-cyan-100,
-html.theme-light .light-scope .text-cyan-200,
-html.theme-light .light-scope .text-cyan-300,
-html.theme-light .light-scope .text-cyan-400 {
-  color: #155e75 !important;
-}
-
-html.theme-light .light-scope .text-amber-100,
-html.theme-light .light-scope .text-amber-200,
-html.theme-light .light-scope .text-amber-200\/90,
-html.theme-light .light-scope .text-amber-300,
-html.theme-light .light-scope .text-amber-400,
-html.theme-light .light-scope .text-yellow-300 {
-  color: #854d0e !important;
-}
-
-html.theme-light .light-scope .text-orange-200,
-html.theme-light .light-scope .text-orange-300 {
-  color: #c2410c !important;
-}
-
-html.theme-light .light-scope .text-rose-100,
-html.theme-light .light-scope .text-rose-200,
-html.theme-light .light-scope .text-rose-300,
-html.theme-light .light-scope .text-rose-400 {
-  color: #be123c !important;
-}
-
-html.theme-light .light-scope .text-purple-200,
-html.theme-light .light-scope .text-purple-300,
-html.theme-light .light-scope .text-purple-400,
-html.theme-light .light-scope .text-violet-200,
-html.theme-light .light-scope .text-violet-300,
-html.theme-light .light-scope .text-violet-400 {
-  color: #6d28d9 !important;
-}
-
-html.theme-light .light-scope .text-blue-300,
-html.theme-light .light-scope .text-blue-400 {
-  color: #1d4ed8 !important;
-}
-
-html.theme-light .light-scope .text-sky-200,
-html.theme-light .light-scope .text-sky-300,
-html.theme-light .light-scope .text-sky-400 {
-  color: #0369a1 !important;
-}
-
-html.theme-light .light-scope .text-indigo-200,
-html.theme-light .light-scope .text-indigo-300 {
-  color: #4338ca !important;
-}
-
-html.theme-light .light-scope .text-lime-200,
-html.theme-light .light-scope .text-lime-300 {
-  color: #4d7c0f !important;
-}
-
-html.theme-light .light-scope .text-yellow-200 {
-  color: #854d0e !important;
-}
-
-html.theme-light .light-scope .bg-black\/20,
-html.theme-light .view-4telas .bg-black\/20 {
-  background-color: #e2e8f0 !important;
-}
-
-html.theme-light .light-scope .bg-white\/5,
-html.theme-light .light-scope .bg-white\/10 {
-  background-color: #e2e8f0 !important;
-}
-
-html.theme-light .light-scope .bg-cyan-950\/50 {
-  background-color: #e2e8f0 !important;
-}
-
-html.theme-light .light-scope .text-amber-300,
-html.theme-light .light-scope .text-amber-300\/90,
-html.theme-light .light-scope .text-amber-300\/80 {
-  color: #92400e !important;
-}
-
-html.theme-light .light-scope .text-emerald-300,
-html.theme-light .light-scope .text-emerald-400 {
-  color: #047857 !important;
-}
-
-html.theme-light .light-scope .text-slate-500 {
-  color: #475569 !important;
-}
-
-html.theme-light .light-scope .text-emerald-300,
-html.theme-light .light-scope .text-emerald-400 {
-  color: #064e3b !important;
-}
-
-html.theme-light .light-scope.player-surface {
-  background: #f8fafc !important;
-  background-image: none !important;
-}
-
-html.theme-light .light-scope .bg-slate-800,
-html.theme-light .light-scope .bg-slate-700 {
-  background-color: #e2e8f0 !important;
-}
-
-/* Tema claro: trilho do interruptor desligado ficava branco translucido sobre
-   painel claro, com o botao branco por cima (1,08:1). Escurece so o trilho. */
-html.theme-light .prefs-panel .bg-white\/15 {
-  background-color: #64748b !important;
-}
-
-/* Tema claro: os cartoes do seletor de tema usam bg-slate-900/80 e /90, que
-   ficavam escuros sem o .light-scope e deixavam text-slate-300/400 a 1,08:1. */
-html.theme-light .prefs-panel .bg-slate-900\/80,
-html.theme-light .prefs-panel .bg-slate-900\/90 {
-  background-color: #f1f5f9 !important;
-}
-
-/* Tema claro: o texto de apoio do cartao de backup usa emerald-300 com 80% de
-   opacidade, fora do remapeamento dos acentos, e ficava a 1,42:1. */
-html.theme-light .prefs-panel .text-emerald-300\/80 {
-  color: #047857 !important;
-}
-
-/* Texto secundario um passo mais claro no escuro e mais escuro no claro. */
-.view-4telas .text-slate-500 {
-  color: #94a3b8;
-}
-
-html.theme-light .view-4telas .text-slate-500 {
-  color: #475569 !important;
-}
-
-
 
 /* Reforma: tipografia instalada e tema claro com os mesmos papeis. */
 .cf-display { font-family: var(--font-display); }
@@ -787,6 +288,7 @@ html.theme-light {
   --cf-overlay: rgba(0, 0, 0, 0.45);
   --cf-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
   --cf-shadow-overlay: 0 16px 36px rgba(0, 0, 0, 0.14);
+  --cf-knob: #ffffff;
 }
 
 /* Alto Contraste / Modo Outdoor: tokens com contraste maximo. */
@@ -814,18 +316,17 @@ html.mode-outdoor {
   --cf-overlay: rgba(0, 0, 0, 0.85);
   --cf-shadow-card: none;
   --cf-shadow-overlay: none;
+  --cf-knob: #ffffff;
 }
 
-/* Grade de atributos: 3 colunas fechadas, cartão aberto ocupa a linha. */
+/* Grade de atributos: 3 colunas fechadas, cartao aberto ocupa a linha. */
 .attr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
 @media (max-width: 359px) { .attr-grid { grid-template-columns: repeat(2, 1fr); } }
 html.cf-large-text .attr-grid { grid-template-columns: repeat(2, 1fr); }
 .rpe-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 html.cf-large-text .rpe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Ficha do exercício: 3 chips viram 2 por linha; biomecânica vira 1 coluna. */
 html.cf-large-text .cf-detail-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html.cf-large-text .cf-bio-grid { grid-template-columns: 1fr; gap-y: 0.25rem; }
-/* Texto grande: a comparação mostra 2 sessões; a 3ª fica atrás de "ver anterior". */
 html.cf-large-text .cf-compare-table th:nth-child(4),
 html.cf-large-text .cf-compare-table td:nth-child(4) { display: none; }
 html.cf-large-text .cf-compare-table.cf-compare-show-older th:nth-child(4),
@@ -835,7 +336,7 @@ html.cf-large-text .cf-older-toggle { display: inline-flex; align-items: center;
 .attr-card { border-radius: 15px; overflow: hidden; }
 .attr-card > summary::-webkit-details-marker { display: none; }
 
-/* Faixa de chips horizontal: sem barra visível e com fade nas pontas. */
+/* Faixa de chips horizontal: sem barra visivel e com fade nas pontas. */
 .cf-chip-row {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -849,6 +350,3 @@ html.cf-large-text .cf-older-toggle { display: inline-flex; align-items: center;
 /* Miniatura de aquecimento: suaviza o fundo branco no tema escuro. */
 html:not(.theme-light) .cf-photo-soft { filter: brightness(0.86) contrast(1.04); }
 .cf-photo-soft { border: 1px solid var(--cf-border); background: var(--cf-surface); padding: 2px; }
-
-/* Texto grande: toda a tipografia e rem e cresce junto com a raiz (18px).
-   Sem overrides manuais em px. */

@@ -86,7 +86,7 @@ export const BottomNav = ({
               </span>
               <span className="truncate max-w-[200px]">Treino ativo: {activeWorkoutRoutineTitle}</span>
             </div>
-            <span className="flex items-center gap-1 uppercase tracking-wider text-[0.75rem] bg-black/10 px-2 py-0.5 rounded-lg">
+            <span className="flex items-center gap-1 uppercase tracking-wider text-[0.75rem] bg-[var(--cf-accent-ink)]/10 px-2 py-0.5 rounded-[var(--cf-radius-sm)]">
               Retomar <Play className="w-3 h-3 fill-current ml-0.5" />
             </span>
           </button>
@@ -109,7 +109,7 @@ export const BottomNav = ({
               className={`relative min-h-[52px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl transition-all duration-200 active:scale-95 ${
                 isActive
                   ? 'text-[var(--cf-accent)] font-bold bg-[var(--cf-green-bg)]'
-                  : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-white/[0.03]'
+                  : 'text-[var(--cf-muted)] hover:text-[var(--cf-text)] hover:bg-[var(--cf-surface-2)]'
               }`}
             >
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
