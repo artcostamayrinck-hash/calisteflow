@@ -5,7 +5,9 @@ import { getWellnessLogs } from '../../utils/healthStorage';
 import { routineMinutes, routineMuscleLabels, routineTotalSets, resolveToday } from '../../utils/personalPlan';
 import type { MobilityRegionId } from '../../data/mobilityRoutinesData';
 import { soundManager } from '../../utils/audio';
-import { CalendarDays, BookOpen, ChevronRight, ChevronDown, Dumbbell, CheckCircle2, AlertCircle, PersonStanding, Play, X } from 'lucide-react';
+import { CalendarDays, BookOpen, ChevronRight, ChevronDown, Dumbbell, CheckCircle2, AlertCircle, PersonStanding, Play, X, Check, Moon } from 'lucide-react';
+import { getAppSettings } from '../../utils/appSettings';
+import { buildWeekStrip, relativeSessionDay, sessionTimestamp } from '../../utils/weeklyInsights';
 
 interface HomeViewProps {
   stats: WorkoutStats;
@@ -51,6 +53,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const today = useMemo(() => resolveToday(weeklyPlan, routines, history), [weeklyPlan, routines, history]);
   const todayName = WEEKDAYS[new Date().getDay()];
+  const weekStartsOn = getAppSettings().weekStartsOn === 'sunday' ? 0 : 1;
+  const weekSummary = useMemo(
+    () => buildWeekStrip(weeklyPlan, routines, history, new Date(), weekStartsOn),
+    [weeklyPlan, routines, history, weekStartsOn]
+  );
+  const lastSession = useMemo(() => {
+    const items = history
+      .map(session => ({ session, at: sessionTimestamp(session) }))
+      .filter((item): item is { session: WorkoutSession; at: number } => item.at !== null);
+    items.sort((a, b) => b.at - a.at);
+    return items[0] ?? null;
+  }, [history]);
 
   const recentWellness = wellness.filter(log => {
     const t = new Date(`${log.date}T12:00:00`).getTime();
@@ -316,6 +330,71 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Sono ou fadiga registrados como ruins. Mantenha as séries e pare se sentir dor.
         </p>
       )}
+
+      {/* F1: faixa compacta dos 7 dias da semana atual (plano + histórico) */}
+      <div data-block="semana-atual" className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2.5 mb-1.5">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <p className="cf-display text-[0.75rem] font-bold text-[var(--cf-text)]">Sua semana</p>
+          <p data-week-progress className="text-[0.75rem] font-semibold text-[var(--cf-muted)] text-right">
+            {weekSummary.planned > 0
+              ? `${weekSummary.completed}/${weekSummary.planned} treinos na semana`
+              : 'Nenhum treino planejado'}
+          </p>
+        </div>
+        <ol data-week-strip className="grid grid-cols-7 gap-1 list-none p-0 m-0" aria-label="Progresso da semana atual">
+          {weekSummary.days.map(day => {
+            const stateClass = day.state === 'feito'
+              ? 'bg-[var(--cf-green-bg)] text-[var(--cf-accent)]'
+              : day.state === 'descanso'
+                ? 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]'
+                : 'bg-[var(--cf-bg)] text-[var(--cf-muted)]';
+            const stateLabel = day.state === 'feito' ? 'feito' : day.state === 'descanso' ? 'descanso' : 'pendente';
+            return (
+              <li
+                key={day.dateKey}
+                data-week-day={day.dateKey}
+                data-state={day.state}
+                data-today={day.isToday ? 'true' : 'false'}
+                data-planned={day.planned ? 'true' : 'false'}
+                aria-current={day.isToday ? 'date' : undefined}
+                aria-label={`${stateLabel}${day.isToday ? ', hoje' : ''}`}
+                title={`${stateLabel}${day.isToday ? ' (hoje)' : ''}`}
+                style={day.isToday ? { outline: '2px solid var(--cf-accent)', outlineOffset: '1px' } : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-[var(--cf-radius-sm)] ${stateClass}`}
+              >
+                <span className="cf-display text-[0.75rem] font-bold leading-none">{day.letter}</span>
+                {day.state === 'feito'
+                  ? <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  : day.state === 'descanso'
+                    ? <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                    : <span aria-hidden="true" className="block w-1.5 h-1.5 rounded-full bg-[var(--cf-muted)]" />}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {/* F2: no máximo 2 mini-cards de estatística acima dos atalhos */}
+      <div data-block="estatisticas-home" className="grid grid-cols-2 gap-2 mb-2.5">
+        <div data-stat="treinos-semana" className="min-w-0 rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2.5">
+          <p className="text-[0.75rem] text-[var(--cf-muted)]">Treinos na semana</p>
+          <p className="cf-display text-[1.25rem] leading-tight font-bold text-[var(--cf-text)] mt-0.5">{weekSummary.sessions}</p>
+          <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">
+            {weekSummary.planned > 0 ? `de ${weekSummary.planned} planejados` : 'nesta semana'}
+          </p>
+        </div>
+        <div data-stat="ultima-sessao" className="min-w-0 rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-2.5">
+          <p className="text-[0.75rem] text-[var(--cf-muted)]">Última sessão</p>
+          {lastSession ? (
+            <>
+              <p className="text-[0.8125rem] leading-tight font-semibold text-[var(--cf-text)] mt-0.5 break-words">{lastSession.session.routineTitle || 'Treino'}</p>
+              <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{relativeSessionDay(lastSession.at)}</p>
+            </>
+          ) : (
+            <p className="text-[0.8125rem] text-[var(--cf-muted)] mt-0.5">Nenhuma ainda</p>
+          )}
+        </div>
+      </div>
 
       <nav data-block="atalhos" className="grid grid-cols-3 gap-2 mb-3" aria-label="Atalhos da Home">
         {[

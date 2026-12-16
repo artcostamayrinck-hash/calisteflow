@@ -547,6 +547,9 @@ async function main() {
     // I8 Onda 3: players em tokens, correcao das 2 series, limpeza de legado e modais de apoio.
     const o3 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o3.cjs')], { stdio: 'inherit', cwd: process.cwd() });
     check(o3.status === 0, 'I8 Onda 3 players, correcao funcional e limpeza de legado completos no build', `exit=${o3.status}`);
+    // I8 Onda 4: funcoes novas F1-F8.
+    const o4 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o4.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(o4.status === 0, 'I8 Onda 4 funcoes novas F1-F8 completas no build', `exit=${o4.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}

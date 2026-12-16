@@ -8,9 +8,9 @@ interface ExerciseHistorySheetProps {
   exerciseName: string;
   history: WorkoutSession[];
   records: RecordEntry[];
-  suggestions: ProgressionSuggestion[];
+  suggestions?: ProgressionSuggestion[];
   onClose: () => void;
-  onDecision: (suggestionId: string, accepted: boolean) => void;
+  onDecision?: (suggestionId: string, accepted: boolean) => void;
 }
 
 function shortDate(iso: string): string {
@@ -23,7 +23,7 @@ export const ExerciseHistorySheet = ({
   exerciseName,
   history,
   records,
-  suggestions,
+  suggestions = [],
   onClose,
   onDecision,
 }: ExerciseHistorySheetProps) => {
@@ -160,8 +160,8 @@ export const ExerciseHistorySheet = ({
               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{suggestion.reason}</p>
               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">{suggestion.metric} · confiança {suggestion.confidence}</p>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => onDecision(suggestion.id, true)} className={`${secondaryButtonClass} min-h-11`}>Aceitar</button>
-                <button type="button" onClick={() => onDecision(suggestion.id, false)} className={`${secondaryButtonClass} min-h-11`}>Agora não</button>
+                <button type="button" onClick={() => onDecision?.(suggestion.id, true)} className={`${secondaryButtonClass} min-h-11`}>Aceitar</button>
+                <button type="button" onClick={() => onDecision?.(suggestion.id, false)} className={`${secondaryButtonClass} min-h-11`}>Agora não</button>
               </div>
             </div>
           ))}

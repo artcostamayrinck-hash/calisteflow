@@ -460,6 +460,7 @@ export function App() {
           <PhysiqueView
             history={history}
             weeklyPlan={weeklyPlan}
+            onGoHome={() => setActiveTab('home')}
           />
         )}
 
@@ -491,6 +492,7 @@ export function App() {
           <WeeklyPlannerView
             plan={weeklyPlan}
             routines={routines}
+            history={history}
             onUpdatePlan={handleUpdateWeeklyPlan}
             onOpenRoutines={() => setActiveTab('routines')}
           />
@@ -498,6 +500,7 @@ export function App() {
 
         {activeTab === 'exercises' && (
           <PersonalExercisesView
+            history={history}
             onBackToToday={() => setActiveTab('home')}
           />
         )}

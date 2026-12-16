@@ -194,6 +194,10 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
   // Menu compacto do topo (Outdoor, Foco, Tela cheia)
   const [showHudMenu, setShowHudMenu] = useState<boolean>(false);
+  // F3: revisão/correção de série já concluída
+  const [editingSet, setEditingSet] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
+  const [editValue, setEditValue] = useState<string>('');
+  const [editError, setEditError] = useState<string>('');
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
@@ -892,6 +896,67 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     onFinishWorkout(session);
   };
 
+  // F3: abre a revisão apenas para série já concluída, lendo o valor real gravado.
+  const openSetReview = (idx: number) => {
+    const record = completedRecordsRef.current[exerciseIndex]?.sets[idx];
+    if (!record || !record.completed) return;
+    const usesSeconds = record.completedReps === undefined && record.completedSeconds !== undefined;
+    setEditingSet({ exerciseIndex, setIndex: idx });
+    setEditValue(String((usesSeconds ? record.completedSeconds : record.completedReps) ?? ''));
+    setEditError('');
+    soundManager.triggerHaptic([20]);
+  };
+
+  const closeSetReview = () => {
+    setEditingSet(null);
+    setEditError('');
+  };
+
+  const editingRecord = editingSet ? completedRecords[editingSet.exerciseIndex]?.sets[editingSet.setIndex] : null;
+  const editingUsesSeconds = Boolean(editingRecord && editingRecord.completedReps === undefined && editingRecord.completedSeconds !== undefined);
+  const editUnitLabel = editingUsesSeconds ? 'segundos' : 'repetições';
+
+  const stepEditValue = (delta: number) => {
+    setEditValue(prev => {
+      const current = Number.parseInt(prev, 10);
+      const base = Number.isFinite(current) ? current : 0;
+      const max = editingUsesSeconds ? 3600 : 1000;
+      return String(Math.max(0, Math.min(max, base + delta)));
+    });
+    setEditError('');
+  };
+
+  const saveSetCorrection = () => {
+    if (!editingSet) return;
+    const existing = completedRecordsRef.current[editingSet.exerciseIndex]?.sets[editingSet.setIndex];
+    if (!existing) { closeSetReview(); return; }
+    const usesSeconds = existing.completedReps === undefined && existing.completedSeconds !== undefined;
+    const raw = editValue.trim();
+    const max = usesSeconds ? 3600 : 1000;
+    const value = Number(raw);
+    if (!raw || !Number.isFinite(value) || !Number.isInteger(value) || value < 0 || value > max) {
+      setEditError(usesSeconds ? 'Informe segundos inteiros entre 0 e 3600.' : 'Informe repetições inteiras entre 0 e 1000.');
+      return;
+    }
+    updateCompletedRecords(prev => prev.map((ex, i) => {
+      if (i !== editingSet.exerciseIndex) return ex;
+      return {
+        ...ex,
+        sets: ex.sets.map((s, si) => {
+          if (si !== editingSet.setIndex) return s;
+          return usesSeconds
+            ? { ...s, completedSeconds: value, completedReps: undefined }
+            : { ...s, completedReps: value, completedSeconds: undefined };
+        }),
+      };
+    }));
+    soundManager.triggerHaptic([25]);
+    setQuickNotice(`Série ${editingSet.setIndex + 1} corrigida: ${value} ${usesSeconds ? 's' : 'reps'}.`);
+    setTimeout(() => setQuickNotice(null), 3500);
+    setSrAnnouncement(`Série ${editingSet.setIndex + 1} corrigida para ${value} ${usesSeconds ? 'segundos' : 'repetições'}.`);
+    closeSetReview();
+  };
+
   const toggleSound = () => {
     soundManager.enabled = !soundEnabled;
     setSoundEnabled(!soundEnabled);
@@ -909,6 +974,16 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     (acc, curr) => acc + curr.sets.filter(s => s.completed).length,
     0
   );
+  // F3: mini-resumo das séries já feitas no exercício atual.
+  const doneSetsForCurrent = (completedRecords[exerciseIndex]?.sets ?? [])
+    .map((set, idx) => ({ ...set, idx }))
+    .filter(set => set.completed)
+    .map(set => ({
+      idx: set.idx,
+      text: set.completedReps !== undefined && set.completedReps !== null
+        ? `${set.completedReps} reps`
+        : `${set.completedSeconds ?? 0} s`,
+    }));
   const progressPercent = Math.min(100, Math.round((completedSetsCount / totalWorkoutSets) * 100));
 
   // Rest radial progress ring calculations
@@ -1404,25 +1479,124 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             {/* Set Progression Pills */}
             <div className="flex items-center gap-1.5 flex-wrap justify-center w-full">
               {Array.from({ length: currentRoutineExercise.sets }).map((_, idx) => {
-                const isCompleted = completedRecords[exerciseIndex]?.sets[idx]?.completed;
+                const setRecord = completedRecords[exerciseIndex]?.sets[idx];
+                const isCompleted = Boolean(setRecord?.completed);
                 const isCurrent = idx === setIndex;
+                const recordedValue = setRecord && setRecord.completedReps !== undefined && setRecord.completedReps !== null
+                  ? `${setRecord.completedReps} reps`
+                  : `${setRecord?.completedSeconds ?? 0} s`;
                 return (
                   <div
                     key={idx}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold transition-all tabular-nums border ${
+                    data-set-pill={idx + 1}
+                    data-set-state={isCurrent ? 'atual' : isCompleted ? 'concluida' : 'pendente'}
+                    role={isCompleted ? 'button' : undefined}
+                    tabIndex={isCompleted ? 0 : undefined}
+                    onClick={isCompleted ? () => openSetReview(idx) : undefined}
+                    onKeyDown={isCompleted ? (event => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openSetReview(idx);
+                      }
+                    }) : undefined}
+                    aria-label={isCompleted ? `Série ${idx + 1} concluída: ${recordedValue}. Toque para corrigir.` : undefined}
+                    className={`flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-3 py-1.5 rounded-[var(--cf-radius-md)] text-[0.75rem] font-semibold transition-all tabular-nums border ${
                       isCurrent
                         ? 'bg-[var(--cf-accent)] border-[var(--cf-accent)] text-[var(--cf-accent-ink)]'
                         : isCompleted
-                        ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)]'
+                        ? 'bg-[var(--cf-green-bg)] border-[var(--cf-green-line)] text-[var(--cf-accent)] cursor-pointer active:scale-95'
                         : 'bg-[var(--cf-surface-2)] border-[var(--cf-border)] text-[var(--cf-muted)]'
                     }`}
                   >
-                    {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" /> : null}
+                    {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" /> : null}
                     <span>Série {idx + 1}</span>
                   </div>
                 );
               })}
             </div>
+
+            {/* F3: mini-resumo das séries feitas */}
+            <p data-block="series-feitas" className="w-full text-center text-[0.75rem] leading-snug text-[var(--cf-muted)]">
+              {doneSetsForCurrent.length > 0
+                ? <>Séries feitas: <span className="font-semibold text-[var(--cf-text)]">{doneSetsForCurrent.map(set => `S${set.idx + 1} ${set.text}`).join(' · ')}</span></>
+                : 'Nenhuma série concluída ainda.'}
+            </p>
+
+            {/* F3: correção de série concluída */}
+            {editingSet && editingSet.exerciseIndex === exerciseIndex && (
+              <div
+                data-block="editar-serie"
+                role="dialog"
+                aria-label={`Corrigir série ${editingSet.setIndex + 1}`}
+                className="w-full rounded-[var(--cf-radius-lg)] border border-[var(--cf-green-line)] bg-[var(--cf-surface)] p-3 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="cf-display text-[0.8125rem] font-bold text-[var(--cf-text)]">Corrigir série {editingSet.setIndex + 1}</p>
+                    <p className="text-[0.75rem] text-[var(--cf-muted)] break-words">
+                      {currentExerciseData?.name} · {editingUsesSeconds ? 'segundos' : 'repetições'} registrados
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeSetReview}
+                    aria-label="Fechar correção"
+                    className="min-w-11 min-h-11 flex items-center justify-center rounded-[var(--cf-radius-md)] text-[var(--cf-muted)] shrink-0"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => stepEditValue(-1)}
+                    aria-label={editingUsesSeconds ? 'Diminuir um segundo' : 'Diminuir uma repetição'}
+                    className="w-12 h-12 shrink-0 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[var(--cf-text)] flex items-center justify-center active:scale-95"
+                  >
+                    <Minus className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={editingUsesSeconds ? 3600 : 1000}
+                    step={1}
+                    value={editValue}
+                    onChange={event => { setEditValue(event.target.value); setEditError(''); }}
+                    aria-label={`Valor corrigido em ${editUnitLabel}`}
+                    className="min-h-12 min-w-0 flex-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-bg)] px-2 text-center cf-mono text-[1.125rem] font-bold text-[var(--cf-text)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => stepEditValue(1)}
+                    aria-label={editingUsesSeconds ? 'Aumentar um segundo' : 'Aumentar uma repetição'}
+                    className="w-12 h-12 shrink-0 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] border border-[var(--cf-border)] text-[var(--cf-text)] flex items-center justify-center active:scale-95"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+                {editError && (
+                  <p role="alert" className="text-[0.75rem] text-[var(--cf-danger)]">{editError}</p>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    data-action="salvar-correcao"
+                    onClick={saveSetCorrection}
+                    className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] text-[0.8125rem] font-bold"
+                  >
+                    Salvar correção
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeSetReview}
+                    className="min-h-11 flex-1 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] text-[var(--cf-text)] text-[0.8125rem] font-semibold"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Seletor Rápido: Modo Repetições vs Isometria (Holds) */}
             <div className="flex items-center justify-between w-full max-w-sm px-1 text-[0.75rem]">

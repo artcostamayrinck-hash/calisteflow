@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
-import type { Routine, WeeklyDayPlan, WeeklyPlan } from '../../types';
-import { assignDay, routineMinutes, routineDays } from '../../utils/personalPlan';
+import type { Routine, WeeklyDayPlan, WeeklyPlan, WorkoutSession } from '../../types';
+import { assignDay, routineMinutes, routineDays, dayKey } from '../../utils/personalPlan';
 import { getAppSettings } from '../../utils/appSettings';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { soundManager } from '../../utils/audio';
-import { CalendarDays, ChevronRight, X, Moon, Dumbbell, CircleDashed, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { addDays, sessionDateKey, startOfWeek } from '../../utils/weeklyInsights';
+import { CalendarDays, ChevronLeft, ChevronRight, X, Moon, Dumbbell, CircleDashed, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface WeeklyPlannerViewProps {
   plan: WeeklyPlan;
   routines: Routine[];
+  history?: WorkoutSession[];
   onUpdatePlan: (updatedPlan: WeeklyPlan) => void;
   onOpenRoutines?: () => void;
   onStartScheduledWorkout?: (routine: Routine) => void;
@@ -20,19 +22,45 @@ const WEEKDAY_NAMES = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira
 type Choice = { kind: 'routine'; routineId: string } | { kind: 'rest' } | { kind: 'none' } | { kind: 'missing'; routineId: string };
 type DayKind = 'rotina' | 'descanso' | 'sem-rotina' | 'rotina-ausente';
 
-export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines }: WeeklyPlannerViewProps) => {
+export const WeeklyPlannerView = ({ plan, routines, history = [], onUpdatePlan, onOpenRoutines }: WeeklyPlannerViewProps) => {
   const [editingDay, setEditingDay] = useState<WeeklyDayPlan | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [weekOffset, setWeekOffset] = useState(0);
   useBodyScrollLock(Boolean(editingDay), () => setEditingDay(null));
 
+  const weekStartsOn = getAppSettings().weekStartsOn === 'sunday' ? 0 : 1;
+  const today = new Date();
+  const currentWeekStart = startOfWeek(today, weekStartsOn);
+  const viewedWeekStart = addDays(currentWeekStart, weekOffset * 7);
+  const isCurrentWeek = weekOffset === 0;
+  const isPastWeek = weekOffset < 0;
+  const isFutureWeek = weekOffset > 0;
+  const isReadOnly = !isCurrentWeek;
+
   const orderedPlanDays = useMemo(() => {
-    const firstDayOfWeek = getAppSettings().weekStartsOn === 'sunday' ? 0 : 1;
+    const firstDayOfWeek = weekStartsOn;
     return [...plan.days].sort((a, b) =>
       (a.dayOfWeek - firstDayOfWeek + 7) % 7 - (b.dayOfWeek - firstDayOfWeek + 7) % 7
     );
-  }, [plan.days]);
+  }, [plan.days, weekStartsOn]);
+
+  const sessionsByDate = useMemo(() => {
+    const map = new Map<string, WorkoutSession[]>();
+    history.forEach(session => {
+      const key = sessionDateKey(session);
+      if (!key) return;
+      const list = map.get(key) ?? [];
+      list.push(session);
+      map.set(key, list);
+    });
+    return map;
+  }, [history]);
+
+  const fmtDayMonth = (date: Date) => date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace(/\.$/, '');
+  const rangeLabel = `${fmtDayMonth(viewedWeekStart)} a ${fmtDayMonth(addDays(viewedWeekStart, 6))}`;
+  const periodLabel = isCurrentWeek ? 'Semana atual' : isPastWeek ? 'Semana passada' : 'Próxima semana';
 
   const openDay = (day: WeeklyDayPlan) => {
     setEditingDay(day);
@@ -84,6 +112,52 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
         <button type="button" aria-current="true" className="min-h-11 px-3 rounded-[var(--cf-radius-md)] border border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[0.8125rem] font-semibold text-[var(--cf-accent)]">Semana</button>
       </div>
 
+      {/* F5: consulta de semanas (somente leitura fora da semana atual) */}
+      <div data-block="semana-seletor" className="mb-3">
+        <div className="flex items-center justify-between gap-1.5" role="group" aria-label="Navegar entre semanas">
+          <button
+            type="button"
+            data-action="semana-anterior"
+            onClick={() => { soundManager.triggerHaptic([15]); setWeekOffset(value => value - 1); }}
+            aria-label="Semana anterior"
+            className="min-h-11 px-2.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-surface)] text-[0.75rem] font-semibold text-[var(--cf-text)] flex items-center gap-1"
+          >
+            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Semana anterior</span>
+          </button>
+          <button
+            type="button"
+            data-action="semana-atual"
+            aria-current={isCurrentWeek ? 'true' : undefined}
+            onClick={() => setWeekOffset(0)}
+            className={`min-h-11 px-3 rounded-[var(--cf-radius-md)] border text-[0.75rem] font-semibold ${isCurrentWeek ? 'border-[var(--cf-green-line)] bg-[var(--cf-green-bg)] text-[var(--cf-accent)]' : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-text)]'}`}
+          >
+            Atual
+          </button>
+          <button
+            type="button"
+            data-action="semana-proxima"
+            disabled={weekOffset >= 1}
+            onClick={() => { soundManager.triggerHaptic([15]); setWeekOffset(value => Math.min(1, value + 1)); }}
+            aria-label="Próxima semana"
+            className="min-h-11 px-2.5 rounded-[var(--cf-radius-md)] border border-[var(--cf-border)] bg-[var(--cf-surface)] text-[0.75rem] font-semibold text-[var(--cf-text)] flex items-center gap-1 disabled:opacity-40"
+          >
+            <span>Próxima</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+        <p data-week-range className="text-[0.75rem] text-[var(--cf-muted)] mt-1.5 text-center">
+          {periodLabel} · {rangeLabel}
+        </p>
+        {isReadOnly && (
+          <p data-block="aviso-semana" role="status" className="mt-2 rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] px-3 py-2 text-[0.75rem] leading-snug text-[var(--cf-muted)] text-center">
+            {isPastWeek
+              ? 'Somente leitura: você está consultando uma semana passada. Para alterar o plano fixo, toque em Atual.'
+              : 'Prévia somente leitura da próxima semana. Para alterar o plano fixo, toque em Atual.'}
+          </p>
+        )}
+      </div>
+
       {routines.length === 0 && (
         <div className="rounded-[var(--cf-radius-lg)] border border-[var(--cf-border)] bg-[var(--cf-surface)] p-5 mb-3 text-center">
           <CalendarDays className="w-6 h-6 text-[var(--cf-muted)] mx-auto" aria-hidden="true" />
@@ -102,7 +176,11 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
           const routine = day.routineId ? routines.find(item => item.id === day.routineId) : undefined;
           const isRest = day.state === 'rest' || (day.state === undefined && !day.isActive && !day.routineId);
           const isNone = day.state === 'none';
-          const isToday = day.dayOfWeek === new Date().getDay();
+          const isToday = isCurrentWeek && day.dayOfWeek === today.getDay();
+          const dayDate = addDays(viewedWeekStart, (day.dayOfWeek - weekStartsOn + 7) % 7);
+          const dateKeyForDay = dayKey(dayDate);
+          const daySessions = !isFutureWeek ? (sessionsByDate.get(dateKeyForDay) ?? []) : [];
+          const isDone = !isFutureWeek && daySessions.length > 0;
           const kind: DayKind = routine
             ? 'rotina'
             : day.routineId
@@ -139,22 +217,30 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
             : kind === 'rotina-ausente'
               ? 'bg-[var(--cf-danger-bg)] text-[var(--cf-danger)]'
               : 'bg-[var(--cf-surface-2)] text-[var(--cf-muted)]';
-          const subtext = routine
-            ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios`
-            : kind === 'descanso'
-              ? 'Dia de descanso'
-              : kind === 'rotina-ausente'
-                ? 'A rotina deste dia foi apagada. Toque para escolher outra.'
-                : 'Sem treino atribuído';
+          const subtext = isPastWeek
+            ? daySessions.length > 0
+              ? `${daySessions.length} ${daySessions.length === 1 ? 'sessão registrada' : 'sessões registradas'} · ${daySessions[0].routineTitle || 'Treino'}${daySessions.length > 1 ? ` +${daySessions.length - 1}` : ''}`
+              : 'Sem sessão registrada'
+            : routine
+              ? `${routineMinutes(routine)} min · ${routine.exercises.length} exercícios`
+              : kind === 'descanso'
+                ? 'Dia de descanso'
+                : kind === 'rotina-ausente'
+                  ? isReadOnly ? 'A rotina deste dia não existe mais.' : 'A rotina deste dia foi apagada. Toque para escolher outra.'
+                  : 'Sem treino atribuído';
           return (
             <button
               key={day.dayOfWeek}
               type="button"
               data-day-kind={kind}
               data-day-today={isToday ? 'true' : 'false'}
-              onClick={() => openDay(day)}
+              data-day-done={isDone ? 'true' : 'false'}
+              data-day-readonly={isReadOnly ? 'true' : 'false'}
+              data-day-date={dateKeyForDay}
+              aria-disabled={isReadOnly ? 'true' : undefined}
+              onClick={() => { if (!isReadOnly) openDay(day); }}
               aria-label={`Rotina de ${WEEKDAY_NAMES[day.dayOfWeek]}: ${label}`}
-              className={`w-full min-h-[68px] rounded-[var(--cf-radius-lg)] border px-3 py-2.5 text-left flex items-center gap-3 transition active:scale-[0.99] ${stateClass}`}
+              className={`w-full min-h-[68px] rounded-[var(--cf-radius-lg)] border px-3 py-2.5 text-left flex items-center gap-3 transition active:scale-[0.99] ${stateClass} ${isReadOnly ? 'cursor-default' : ''}`}
             >
               <span aria-hidden="true" className={`w-1 self-stretch rounded-full shrink-0 ${barClass}`} />
               <span aria-hidden="true" className={`w-10 h-10 min-w-10 rounded-[var(--cf-radius-md)] flex items-center justify-center shrink-0 ${iconClass}`}>
@@ -166,10 +252,15 @@ export const WeeklyPlannerView = ({ plan, routines, onUpdatePlan, onOpenRoutines
                   {isToday && (
                     <span className="px-2 py-0.5 rounded-full text-[0.75rem] font-bold bg-[var(--cf-accent)] text-[var(--cf-accent-ink)]">Hoje</span>
                   )}
+                  {isDone && (
+                    <span data-badge="concluido" className="px-2 py-0.5 rounded-full text-[0.75rem] font-bold bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)] inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> Concluído
+                    </span>
+                  )}
                 </span>
-                <span className="block text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{subtext}</span>
+                <span className="block text-[0.75rem] leading-snug text-[var(--cf-muted)] mt-0.5 break-words">{subtext}</span>
               </span>
-              <ChevronRight className="w-[18px] h-[18px] shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />
+              {!isReadOnly && <ChevronRight className="w-[18px] h-[18px] shrink-0 text-[var(--cf-muted)]" aria-hidden="true" />}
             </button>
           );
         })}

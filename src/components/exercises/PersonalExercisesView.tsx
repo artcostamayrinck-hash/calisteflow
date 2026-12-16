@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { RecordEntry, WorkoutSession } from '../../types';
 import {
   getVisiblePersonalExercises,
   hasRealPersonalExercises,
@@ -6,17 +7,28 @@ import {
   PERSONAL_MUSCLE_LABELS,
   type PersonalExercise,
 } from '../../data/personalExercises';
+import { getRecordEntries } from '../../utils/healthStorage';
 import { PersonalExercisePhotoBlock } from './PersonalExercisePhoto';
-import { Search, X } from 'lucide-react';
+import { ExerciseHistorySheet } from '../history/ExerciseHistorySheet';
+import { Search, X, LineChart } from 'lucide-react';
 
 interface Props {
   onBackToToday: () => void;
+  history?: WorkoutSession[];
 }
 
-export function PersonalExercisesView({ onBackToToday }: Props) {
+export function PersonalExercisesView({ onBackToToday, history = [] }: Props) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('todos');
   const [selected, setSelected] = useState<PersonalExercise | null>(null);
+  const [historyExercise, setHistoryExercise] = useState<{ id: string; name: string } | null>(null);
+  const [records, setRecords] = useState<RecordEntry[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    getRecordEntries().then(list => { if (alive) setRecords(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const base = getVisiblePersonalExercises();
   const groups = Array.from(new Set(base.map(item => item.muscleGroup).filter(Boolean))) as string[];
 
@@ -95,6 +107,14 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
               <button type="button" onClick={() => setSelected(null)} aria-label="Fechar" className="min-h-11 min-w-11 flex items-center justify-center text-[var(--cf-muted)]"><X className="w-5 h-5" aria-hidden="true" /></button>
             </div>
             <PersonalExercisePhotoBlock exercise={selected} photo={personalExercisePhoto(selected)} />
+            <button
+              type="button"
+              data-action="ver-historico-exercicio"
+              onClick={() => setHistoryExercise({ id: selected.id, name: selected.name })}
+              className="w-full min-h-11 mt-3 rounded-[var(--cf-radius-md)] bg-[var(--cf-green-bg)] border border-[var(--cf-green-line)] text-[var(--cf-accent)] text-[0.8125rem] font-bold flex items-center justify-center gap-1.5"
+            >
+              <LineChart className="w-4 h-4" aria-hidden="true" /> Ver histórico e comparação
+            </button>
             <p className="text-[0.875rem] text-[var(--cf-text)] mt-3 break-words">{selected.description}</p>
             <dl className="mt-3 space-y-1 text-[0.8125rem]">
               <div className="flex gap-2"><dt className="text-[var(--cf-muted)]">Grupo</dt><dd className="text-[var(--cf-text)]">{selected.muscleGroup ? PERSONAL_MUSCLE_LABELS[selected.muscleGroup] : 'Não informado'}</dd></div>
@@ -103,6 +123,16 @@ export function PersonalExercisesView({ onBackToToday }: Props) {
             </dl>
           </div>
         </div>
+      )}
+
+      {historyExercise && (
+        <ExerciseHistorySheet
+          exerciseId={historyExercise.id}
+          exerciseName={historyExercise.name}
+          history={history}
+          records={records}
+          onClose={() => setHistoryExercise(null)}
+        />
       )}
     </section>
   );
