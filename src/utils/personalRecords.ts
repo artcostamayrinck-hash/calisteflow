@@ -11,6 +11,7 @@ import type { PersonalRecord, RecordEntry, WorkoutSetRecord } from '../types';
 import { PRS_KEY } from './schemaV3';
 import { idbStorage } from './indexedDb';
 import { getPersonalRecords } from './storage';
+import { isValidRecordEntry } from './healthStorage';
 
 export type PRType = 'reps' | 'isometric_seconds';
 
@@ -25,9 +26,36 @@ export interface RecalcResult {
   value: number;
 }
 
+function isValidPr(value: unknown): value is PersonalRecord {
+  if (!value || typeof value !== 'object') return false;
+  const pr = value as Partial<PersonalRecord>;
+  return (
+    typeof pr.exerciseId === 'string' &&
+    pr.exerciseId.length > 0 &&
+    (pr.type === 'reps' || pr.type === 'isometric_seconds') &&
+    typeof pr.value === 'number' &&
+    Number.isFinite(pr.value) &&
+    pr.value > 0
+  );
+}
+
+/** PR invalido e tratado como ausente; nunca contamina o mapa local nem o IDB. */
+function sanitizeLocalPrs(raw: Record<string, PersonalRecord>): Record<string, PersonalRecord> {
+  const clean: Record<string, PersonalRecord> = {};
+  if (!raw || typeof raw !== 'object') return clean;
+  for (const [key, pr] of Object.entries(raw)) {
+    if (!isValidPr(pr) || pr.exerciseId !== key) continue;
+    const previousValue = typeof pr.previousValue === 'number' && Number.isFinite(pr.previousValue) && pr.previousValue > 0
+      ? pr.previousValue
+      : undefined;
+    clean[key] = { ...pr, previousValue };
+  }
+  return clean;
+}
+
 function writeLocalPrs(prs: Record<string, PersonalRecord>): void {
   try {
-    localStorage.setItem(PRS_KEY, JSON.stringify(prs));
+    localStorage.setItem(PRS_KEY, JSON.stringify(sanitizeLocalPrs(prs)));
   } catch (err) {
     console.warn('[PR] Falha ao gravar PR local:', err);
   }
@@ -66,7 +94,7 @@ function toRecordEntry(
 }
 
 async function putSessionEntry(record: PersonalRecord, sessionId: string): Promise<void> {
-  if (record.type !== 'reps' && record.type !== 'isometric_seconds') return;
+  if (!isValidPr(record)) return;
   const id = sessionEntryId(record.exerciseId, record.type, sessionId);
   try {
     const existing = await idbStorage.get<RecordEntry>('records', id);
@@ -91,18 +119,20 @@ export function recordSessionPR(params: {
   const { exerciseId, exerciseName, value, type, sessionId } = params;
   const nowIso = new Date().toISOString();
   try {
-    const prs = getPersonalRecords();
-    const existing = prs[exerciseId];
-    const isNew = value > 0 && (!existing || value > existing.value);
+    const prs = sanitizeLocalPrs(getPersonalRecords());
+    const existing = isValidPr(prs[exerciseId]) ? prs[exerciseId] : undefined;
+    const safeValue = typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+    const isNew = safeValue > 0 && (!existing || safeValue > existing.value);
 
     if (isNew) {
       const sameSession = existing?.sessionId === sessionId && existing.type === type;
+      const previousValue = sameSession ? existing.previousValue : existing?.value;
       const record: PersonalRecord = {
         exerciseId,
         exerciseName,
         type,
-        value,
-        previousValue: sameSession ? existing.previousValue : existing?.value,
+        value: safeValue,
+        previousValue: typeof previousValue === 'number' && Number.isFinite(previousValue) && previousValue > 0 ? previousValue : undefined,
         achievedAt: sameSession ? existing.achievedAt : nowIso,
         sessionId,
       };
@@ -118,7 +148,7 @@ export function recordSessionPR(params: {
         exerciseId,
         exerciseName,
         type,
-        value,
+        value: safeValue,
         achievedAt: nowIso,
       },
     };
@@ -130,7 +160,7 @@ export function recordSessionPR(params: {
         exerciseId,
         exerciseName,
         type,
-        value,
+        value: typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0,
         achievedAt: nowIso,
       },
     };
@@ -167,15 +197,16 @@ export async function recalculateExercisePR(params: {
     entries = [];
   }
   const entryId = sessionEntryId(exerciseId, type, sessionId);
+  // Base invalida (texto, NaN, Infinity, zero ou negativa) e tratada como ausente.
   const prior = entries
-    .filter(e => e && e.exerciseId === exerciseId && e.type === type && e.sessionId !== sessionId && e.id !== entryId)
+    .filter(e => isValidRecordEntry(e) && e.exerciseId === exerciseId && e.type === type && e.sessionId !== sessionId && e.id !== entryId)
     .sort((a, b) => b.value - a.value);
   const baselineFromIdb = prior[0];
 
-  const localPrs = getPersonalRecords();
-  const localExisting = localPrs[exerciseId];
+  const localPrs = sanitizeLocalPrs(getPersonalRecords());
+  const localExisting = isValidPr(localPrs[exerciseId]) ? localPrs[exerciseId] : undefined;
   let baseline: { value: number; exerciseName: string; achievedAt: string; sessionId?: string; previousValue?: number } | null = null;
-  if (baselineFromIdb && baselineFromIdb.value > 0) {
+  if (baselineFromIdb) {
     const distinctPrior = prior.find(e => e.value < baselineFromIdb.value);
     baseline = {
       value: baselineFromIdb.value,
@@ -189,8 +220,6 @@ export async function recalculateExercisePR(params: {
     localExisting &&
     localExisting.type === type &&
     localExisting.sessionId !== sessionId &&
-    Number.isFinite(localExisting.value) &&
-    localExisting.value > 0 &&
     (!baseline || localExisting.value > baseline.value)
   ) {
     baseline = {
@@ -214,7 +243,7 @@ export async function recalculateExercisePR(params: {
       type,
       value: sessionBest,
       previousValue: baseline?.value,
-      achievedAt: sameSessionLocal ? localExisting.achievedAt : nowIso,
+      achievedAt: sameSessionLocal && localExisting ? localExisting.achievedAt : nowIso,
       sessionId,
     };
     writeLocalPrs({ ...localPrs, [exerciseId]: record });
@@ -266,25 +295,33 @@ export async function recalculateExercisePR(params: {
 
 /**
  * Reconciliacao de boot (idempotente):
- * 1. PR que so existe em localStorage (dados da Onda 4) vira RecordEntry no IDB.
- * 2. O PR local passa a refletir o maior recorde do IDB, se estiver atrasado.
- * Nunca sobrescreve um valor maior por um menor e nunca apaga entradas do IDB.
+ * 1. Saneia registros invalidos (valor nao numerico, nao finito ou <= 0) da loja
+ *    records e do mapa local; eles sao tratados como ausentes, nunca como base.
+ * 2. PR que so existe em localStorage (dados da Onda 4) vira RecordEntry no IDB.
+ * 3. O PR local passa a refletir o maior recorde do IDB, se estiver atrasado.
+ * Nunca sobrescreve um valor maior por um menor e nunca apaga entradas validas.
  */
-export async function reconcilePersonalRecords(): Promise<{ migrated: number; restored: number }> {
+export async function reconcilePersonalRecords(): Promise<{ migrated: number; restored: number; sanitized: number }> {
   let entries: RecordEntry[] = [];
   try {
     entries = await idbStorage.getAll<RecordEntry>('records');
   } catch {
-    return { migrated: 0, restored: 0 };
+    return { migrated: 0, restored: 0, sanitized: 0 };
   }
-  const valid = entries.filter(e => e && typeof e.exerciseId === 'string' && Number.isFinite(e.value));
-  const prs = getPersonalRecords();
-  let prsChanged = false;
+  let sanitized = 0;
+  for (const entry of entries) {
+    if (isValidRecordEntry(entry)) continue;
+    const id = entry && typeof (entry as { id?: unknown }).id === 'string' ? (entry as { id: string }).id : null;
+    if (id && await idbStorage.delete('records', id)) sanitized += 1;
+  }
+  const valid = entries.filter(isValidRecordEntry);
+  const rawPrs = getPersonalRecords();
+  const prs = sanitizeLocalPrs(rawPrs);
+  let prsChanged = Object.keys(prs).length !== Object.keys(rawPrs).length;
   let migrated = 0;
   let restored = 0;
 
   for (const pr of Object.values(prs)) {
-    if (!pr || typeof pr.exerciseId !== 'string' || !Number.isFinite(pr.value) || pr.value <= 0) continue;
     const type: PRType = pr.type === 'isometric_seconds' ? 'isometric_seconds' : 'reps';
     const same = valid.filter(e => e.exerciseId === pr.exerciseId && e.type === type);
     const maxExisting = same.reduce((best, e) => (!best || e.value > best.value ? e : best), null as RecordEntry | null);
@@ -347,5 +384,5 @@ export async function reconcilePersonalRecords(): Promise<{ migrated: number; re
   }
 
   if (prsChanged) writeLocalPrs(prs);
-  return { migrated, restored };
+  return { migrated, restored, sanitized };
 }

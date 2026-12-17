@@ -48,7 +48,7 @@ export const ExerciseHistorySheet = ({
 
   const exerciseRecords = useMemo(() => {
     const list = records
-      .filter(record => record.exerciseId === exerciseId)
+      .filter(record => record && record.exerciseId === exerciseId && typeof record.value === 'number' && Number.isFinite(record.value) && record.value > 0)
       .map(record => ({ record, at: new Date(record.achievedAt).getTime() }))
       .filter(item => Number.isFinite(item.at))
       .sort((a, b) => a.at - b.at);

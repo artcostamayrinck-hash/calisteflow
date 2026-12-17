@@ -539,6 +539,57 @@ async function main() {
     await evalJs(ws, `(() => { const b = document.querySelector('[data-empty="historico-exercicio"] button'); if (b) b.click(); return true; })()`);
     await wait(200);
 
+    // ===== Reauditoria: base anterior corrompida nao contamina PR nem derruba Recordes =====
+    const corruptCases = [
+      { label: '"9" (texto numerico)', literal: JSON.stringify('9') },
+      { label: 'null', literal: 'null' },
+      { label: 'undefined', literal: 'undefined' },
+      { label: '"abc" (texto)', literal: JSON.stringify('abc') },
+      { label: 'Infinity', literal: 'Infinity' },
+      { label: '-Infinity', literal: '-Infinity' },
+      { label: 'NaN', literal: 'NaN' },
+      { label: '0', literal: '0' },
+      { label: '-5', literal: '-5' },
+    ];
+    for (const corrupt of corruptCases) {
+      await evalJs(ws, `new Promise(resolve => { const req = indexedDB.open('calisteflow_db_v2', 4); req.onerror = () => resolve(false); req.onsuccess = () => { const db = req.result; const tx = db.transaction('records', 'readwrite'); tx.objectStore('records').clear(); tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(false); }; })`);
+      await evalJs(ws, `(() => { localStorage.removeItem('calistheflow_prs_v1'); return true; })()`);
+      await openShortcut('routines', '[data-view="routines"]');
+      // Injecao feita apos o boot e sem reload: o recalculo le a base corrompida diretamente.
+      const seededCorrupt = await evalJs(ws, `new Promise(resolve => { const req = indexedDB.open('calisteflow_db_v2', 4); req.onerror = () => resolve(false); req.onsuccess = () => { const db = req.result; const tx = db.transaction('records', 'readwrite'); const store = tx.objectStore('records'); const iso = new Date(Date.now() - 3 * 86400000).toISOString(); store.put({ id: 'corrupt-ex001', exerciseId: 'ex-001', exerciseName: 'Remada Invertida na Barra', type: 'reps', value: ${corrupt.literal}, unit: 'reps', achievedAt: iso, sessionId: 'corrupt-prior', source: 'session', createdAt: iso, updatedAt: iso, schemaVersion: 3 }); store.put({ id: 'valid-ex002', exerciseId: 'ex-002', exerciseName: 'Flexão Inclinada', type: 'reps', value: 9, unit: 'reps', achievedAt: iso, sessionId: 'legacy-valid', source: 'session', createdAt: iso, updatedAt: iso, schemaVersion: 3 }); tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(false); }; })`);
+      const cStarted = await evalJs(ws, `(() => { const art = [...document.querySelectorAll('[data-view="routines"] article')].find(a => a.innerText.includes('Revisao F3')); if (!art) return false; const b = [...art.querySelectorAll('button')].find(x => /^Treinar$/.test(x.textContent.trim())); if (!b) return false; b.click(); return true; })()`);
+      const cOpen = cStarted && await waitFor(ws, `Boolean(document.querySelector('[data-player-root="workout"]'))`, 10000);
+      await wait(400);
+      const cFirst = cOpen && await clickCta();
+      const cRest = cFirst && await skipRest();
+      const cReady = cRest && await waitFor(ws, `Boolean(document.querySelector('[data-set-pill="1"][data-set-state="concluida"]'))`, 5000);
+      await wait(200);
+      await evalJs(ws, `(() => { const p = document.querySelector('[data-player-root="workout"] [data-set-pill="1"]'); if (p) p.click(); return true; })()`);
+      const cEditor = await waitFor(ws, `Boolean(document.querySelector('[data-block="editar-serie"]'))`, 3000);
+      await wait(120);
+      await evalJs(ws, `(() => { const input = document.querySelector('[data-block="editar-serie"] input'); const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, '11'); input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      await wait(100);
+      await evalJs(ws, `(() => { const b = document.querySelector('[data-block="editar-serie"] [data-action="salvar-correcao"]'); if (b) b.click(); return true; })()`);
+      await wait(450);
+      const cMid = await evalJs(ws, `(() => { const prs = JSON.parse(localStorage.getItem('calistheflow_prs_v1') || '{}'); const p = prs['ex-001'] || null; return { value: p?.value, previousValue: p?.previousValue, hasPrev: Boolean(p && Object.prototype.hasOwnProperty.call(p, 'previousValue') && p.previousValue !== undefined), pill: document.querySelector('[data-player-root="workout"] [data-set-pill="1"]')?.getAttribute('aria-label') || '' }; })()`);
+      const cSecond = await clickCta();
+      const cSummary = cSecond && await saveSummary();
+      await send(ws, 'Page.reload');
+      await wait(900);
+      const cReloaded = await waitFor(ws, `document.readyState === 'complete' && Boolean(document.querySelector('nav')) && !document.querySelector('[data-player-root]')`, 25000);
+      await wait(700);
+      const cFisico = await navToFisico();
+      await wait(450);
+      const cUi = await evalJs(ws, `(() => { const root = document.querySelector('[data-view="fisico"] [data-block="recordes"]'); const text = root ? root.innerText.replace(/\\s+/g, ' ').trim() : ''; const row = root?.querySelector('li[data-record-key="ex-001:reps"]'); const ex002 = root?.querySelector('li[data-record-key="ex-002:reps"]'); const bodyText = document.body.innerText.replace(/\\s+/g, ' '); return { text, rowText: row?.innerText.replace(/\\s+/g, ' ').trim() || '', ex002Text: ex002?.innerText.replace(/\\s+/g, ' ').trim() || '', boundary: /Algo falhou ao abrir o app/.test(bodyText) }; })()`);
+      const cIdb = await readIdbRecords();
+      const cValidAfter = Array.isArray(cIdb) ? cIdb.filter(r => r && r.exerciseId === 'ex-001' && r.type === 'reps') : [];
+      const cEx002 = Array.isArray(cIdb) ? cIdb.find(r => r && r.exerciseId === 'ex-002' && r.type === 'reps') : null;
+      const cCorruptGone = Array.isArray(cIdb) ? !cIdb.some(r => r && r.id === 'corrupt-ex001') : false;
+      const cPrevOk = cMid.hasPrev === false || (typeof cMid.previousValue === 'number' && Number.isFinite(cMid.previousValue) && cMid.previousValue > 0);
+      const cOk = seededCorrupt && cOpen && cReady && cEditor && cSummary && cReloaded && cFisico && cMid.value === 11 && cPrevOk && cValidAfter.length === 1 && cValidAfter[0].value === 11 && cValidAfter[0].unit === 'reps' && cEx002 && cEx002.value === 9 && cCorruptGone && !cUi.boundary && /Remada Invertida na Barra/.test(cUi.rowText) && /11\s*reps/.test(cUi.rowText) && /Flexão Inclinada/.test(cUi.ex002Text) && /9\s*reps/.test(cUi.ex002Text) && !/Infinity|NaN|undefined|null|"9"|"abc"/.test(cUi.text) && !/anterior\s+(-\d|0\b)/.test(cUi.text);
+      check(`Corrupcao base anterior ${corrupt.label}: correcao 8->11 gera PR finito 11, saneia o invalido no boot, preserva o valido e Recordes abre sem erro`, cOk, JSON.stringify({ mid: cMid, validAfter: cValidAfter.map(e => ({ id: e.id, value: e.value })), ex002: cEx002 && cEx002.value, corruptGone: cCorruptGone, ui: { rowText: cUi.rowText, ex002Text: cUi.ex002Text, boundary: cUi.boundary, text: cUi.text.slice(0, 220) } }));
+    }
+
     // ===== 3 temas: contraste, overflow e alvos nas superficies novas =====
     for (const theme of ['dark', 'light', 'high-contrast']) {
       await setSettings({ theme, largeText: false });

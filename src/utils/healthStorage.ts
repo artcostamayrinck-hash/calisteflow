@@ -53,8 +53,21 @@ export async function getAssessments(): Promise<Assessment[]> {
   return all.sort((a, b) => new Date(b.date || b.createdAt).getTime() - new Date(a.date || a.createdAt).getTime());
 }
 
+/** Registro de recorde valido: exercicio informado e valor numerico finito e positivo. */
+export function isValidRecordEntry(value: unknown): value is RecordEntry {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Partial<RecordEntry>;
+  return (
+    typeof record.exerciseId === 'string' &&
+    record.exerciseId.length > 0 &&
+    typeof record.value === 'number' &&
+    Number.isFinite(record.value) &&
+    record.value > 0
+  );
+}
+
 export async function saveRecordEntry(record: RecordEntry): Promise<SaveResult> {
-  if (!record.exerciseId || !Number.isFinite(record.value) || record.value <= 0) {
+  if (!isValidRecordEntry(record)) {
     return { ok: false, error: 'recorde precisa de exercício e valor positivo' };
   }
   return saveOne('records', record);
@@ -62,7 +75,11 @@ export async function saveRecordEntry(record: RecordEntry): Promise<SaveResult> 
 
 export async function getRecordEntries(): Promise<RecordEntry[]> {
   const all = await idbStorage.getAll<RecordEntry>('records');
-  return all.sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime());
+  const timeOf = (iso: unknown): number => {
+    const t = new Date(iso as string).getTime();
+    return Number.isFinite(t) ? t : 0;
+  };
+  return all.filter(isValidRecordEntry).sort((a, b) => timeOf(b.achievedAt) - timeOf(a.achievedAt));
 }
 
 /** Registro diário de bem-estar. Um log por data; id estável derivado da data. */

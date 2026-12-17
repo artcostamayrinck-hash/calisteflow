@@ -36,10 +36,12 @@ function shortDate(iso: string): string {
 }
 
 function formatNumber(n: number): string {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '-';
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 }
 
 function formatSigned(n: number): string {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '-';
   const text = formatNumber(Math.abs(n));
   return `${n > 0 ? '+' : n < 0 ? '-' : ''}${text}`;
 }
@@ -53,9 +55,22 @@ function timeOf(value: string): number {
   return Number.isFinite(t) ? t : 0;
 }
 
+function isValidRecord(entry: RecordEntry): boolean {
+  return (
+    Boolean(entry) &&
+    typeof entry === 'object' &&
+    typeof entry.exerciseId === 'string' &&
+    typeof entry.value === 'number' &&
+    Number.isFinite(entry.value) &&
+    entry.value > 0
+  );
+}
+
 function buildRecordGroups(records: RecordEntry[]): RecordGroup[] {
   const map = new Map<string, RecordEntry[]>();
   records.forEach(entry => {
+    // Registro invalido e tratado como ausente: nao entra em grupo, delta ou historico.
+    if (!isValidRecord(entry)) return;
     if (!getPersonalExercise(entry.exerciseId)) return;
     const key = `${entry.exerciseId}:${entry.type}`;
     const list = map.get(key) ?? [];
