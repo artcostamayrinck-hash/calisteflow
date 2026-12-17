@@ -163,17 +163,19 @@ export const MeasurementsChart: React.FC<{
             )}
           </svg>
           {points.length === 1 && <p className="text-[0.78125rem] text-[var(--cf-muted)] mt-1">Só um registro, ainda sem tendência.</p>}
-          <table className="sr-only">
-            <caption>{summary}</caption>
-            <thead>
-              <tr><th scope="col">Data</th><th scope="col">Valor</th></tr>
-            </thead>
-            <tbody>
-              {points.map(point => (
-                <tr key={`row-${point.t}`}><td>{shortDate(point.t)}</td><td>{formatValue(point.value, series)}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="sr-only" style={{ contain: 'strict' }}>
+            <table>
+              <caption>{summary}</caption>
+              <thead>
+                <tr><th scope="col">Data</th><th scope="col">Valor</th></tr>
+              </thead>
+              <tbody>
+                {points.map(point => (
+                  <tr key={`row-${point.t}`}><td>{shortDate(point.t)}</td><td>{formatValue(point.value, series)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

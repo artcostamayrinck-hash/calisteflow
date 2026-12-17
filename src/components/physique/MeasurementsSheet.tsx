@@ -98,15 +98,17 @@ const MeasurementChart: React.FC<{ measurements: BodyMeasurement[]; series: Seri
       <figcaption className="text-[0.75rem] text-[var(--cf-muted)] mt-1">
         {label}: {fmt(first)} → {fmt(last)} {unit} em {Math.max(1, Math.round((maxX - minX) / 86400000))} dias.
       </figcaption>
-      <table className="sr-only">
-        <caption>{label} por data</caption>
-        <thead><tr><th>Data</th><th>Valor</th></tr></thead>
-        <tbody>
-          {points.map((p, i) => (
-            <tr key={i}><td>{new Date(p.x).toLocaleDateString('pt-BR')}</td><td>{fmt(p.y)} {unit}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only" style={{ contain: 'strict' }}>
+        <table>
+          <caption>{label} por data</caption>
+          <thead><tr><th>Data</th><th>Valor</th></tr></thead>
+          <tbody>
+            {points.map((p, i) => (
+              <tr key={i}><td>{new Date(p.x).toLocaleDateString('pt-BR')}</td><td>{fmt(p.y)} {unit}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 };

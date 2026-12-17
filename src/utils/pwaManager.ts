@@ -11,6 +11,7 @@ class PWAManager {
   private waitingWorker: ServiceWorker | null = null;
   private updateListeners: Set<UpdateListener> = new Set();
   private isRefreshing: boolean = false;
+  private reloadOnControllerChange: boolean = false;
 
   /**
    * Registra o Service Worker no navegador
@@ -24,6 +25,11 @@ class PWAManager {
       const isGhPages = window.location.pathname.startsWith('/calisteflow') || window.location.hostname.includes('github.io');
       const swUrl = isGhPages ? '/calisteflow/sw.js' : './sw.js';
       const scope = isGhPages ? '/calisteflow/' : './';
+      // 0. Só recarrega em controllerchange se já havia um SW controlando (atualização real).
+      // Na primeira visita, clients.claim() dispara controllerchange sem recarga.
+      const hadController = !!navigator.serviceWorker.controller;
+      this.reloadOnControllerChange = hadController;
+
       const reg = await navigator.serviceWorker.register(swUrl, { scope });
       this.registration = reg;
 
@@ -50,7 +56,7 @@ class PWAManager {
 
       // 3. Ouvir quando o novo Service Worker assume o controle da página
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!this.isRefreshing) {
+        if (this.reloadOnControllerChange && !this.isRefreshing) {
           this.isRefreshing = true;
           window.location.reload();
         }
@@ -120,6 +126,7 @@ class PWAManager {
       window.location.reload();
       return true;
     }
+    this.reloadOnControllerChange = true;
     this.waitingWorker.postMessage({ type: 'SKIP_WAITING' });
     return true;
   }

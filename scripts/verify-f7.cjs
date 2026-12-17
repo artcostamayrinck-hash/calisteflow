@@ -344,7 +344,7 @@ async function main() {
     await evalJs(ws, `(() => { const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||'').includes('Aba Meu físico')); b.click(); return true; })()`);
     await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"]'))`);
     await waitFor(ws, `Boolean(document.querySelector('[data-block="grafico-medidas"] svg'))`, 15000);
-    const chart = await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); const svg=block.querySelector('svg'); const rows=block.querySelectorAll('table.sr-only tbody tr').length; return { label: svg.getAttribute('aria-label') || '', rows, hasHatch: Boolean(svg.querySelector('pattern')) }; })()`);
+    const chart = await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); const svg=block.querySelector('svg'); const rows=block.querySelectorAll('.sr-only table tbody tr').length; return { label: svg.getAttribute('aria-label') || '', rows, hasHatch: Boolean(svg.querySelector('pattern')) }; })()`);
     check(/^Peso: 2 registros/.test(chart.label) && /maior/.test(chart.label) && /menor/.test(chart.label), 'I4 gráfico tem aria com resumo completo', chart.label);
     check(chart.rows === 2, 'I4 tabela oculta tem os mesmos 2 pontos', String(chart.rows));
     await evalJs(ws, `(() => { const block=document.querySelector('[data-block="grafico-medidas"]'); [...block.querySelectorAll('button')].find(b=>/Cintura/.test(b.textContent||'')).click(); return true; })()`);
@@ -550,6 +550,9 @@ async function main() {
     // I8 Onda 4: funcoes novas F1-F8.
     const o4 = spawnSync(process.execPath, [path.join(__dirname, 'verify-f8-o4.cjs')], { stdio: 'inherit', cwd: process.cwd() });
     check(o4.status === 0, 'I8 Onda 4 funcoes novas F1-F8 completas no build', `exit=${o4.status}`);
+    // Vistoria tecnica P1: overflow de Meu fisico (tabelas sr-only) e recarga dupla na primeira visita.
+    const vp = spawnSync(process.execPath, [path.join(__dirname, 'verify-vistoria-p1.cjs')], { stdio: 'inherit', cwd: process.cwd() });
+    check(vp.status === 0, 'Vistoria P1 (B1 overflow Meu fisico 375/390 + B2 sem recarga dupla na 1a visita) PASS', `exit=${vp.status}`);
   } finally {
     try { ws && ws.close(); } catch {}
     try { chrome.kill(); } catch {}
