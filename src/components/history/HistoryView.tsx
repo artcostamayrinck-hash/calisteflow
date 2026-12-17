@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DiaryFeeling, Routine, TrainingDiaryEntry, WeeklyPlan, WorkoutSession } from '../../types';
+import type { DiaryFeeling, RecordEntry, Routine, TrainingDiaryEntry, WeeklyPlan, WorkoutSession } from '../../types';
 import { MUSCLE_LABELS } from '../../utils/muscleLabels';
 import { computeProgressionSuggestions, progressionKey, type ProgressionSuggestion } from '../../utils/progressionSuggestion';
 import { getPersonalExercise } from '../../data/personalExercises';
 import { routineDays } from '../../utils/personalPlan';
-import { getWellnessLogs } from '../../utils/healthStorage';
+import { getRecordEntries, getWellnessLogs } from '../../utils/healthStorage';
+import { ExerciseHistorySheet } from './ExerciseHistorySheet';
 import {
   getDiaryEntries,
   saveDiaryEntry,
@@ -23,6 +24,7 @@ import {
   Trash2,
   BookOpen,
   AlertCircle,
+  LineChart,
 } from 'lucide-react';
 
 interface HistoryViewProps {
@@ -99,12 +101,15 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
   const [dismissed, setDismissed] = useState<Record<string, number>>(loadDismissed);
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [appliedNotice, setAppliedNotice] = useState<string>('');
+  const [records, setRecords] = useState<RecordEntry[]>([]);
+  const [historyExercise, setHistoryExercise] = useState<{ id: string; name: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const weightUnit = getAppSettings().weightUnit || 'kg';
 
   useEffect(() => {
     let alive = true;
     getWellnessLogs().then(logs => { if (alive) setWellness(logs); }).catch(() => {});
+    getRecordEntries().then(list => { if (alive) setRecords(list); }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -393,9 +398,20 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
                   <div className="mt-2 border-t border-[var(--cf-border)] pt-3 space-y-2.5">
                     {session.exercises.map((ex, exIdx) => (
                       <div key={`${ex.exerciseId}-${exIdx}`} className="rounded-[var(--cf-radius-md)] bg-[var(--cf-surface-2)] p-3">
-                        <p className="text-[0.8125rem] font-semibold text-[var(--cf-text)] break-words">
-                          {ex.exerciseName}{ex.perSide ? ' · cada lado' : ''}
-                        </p>
+                        <button
+                          type="button"
+                          data-action="abrir-historico-exercicio"
+                          onClick={() => setHistoryExercise({ id: ex.exerciseId, name: ex.exerciseName || exerciseName(ex.exerciseId) })}
+                          className="w-full min-h-11 flex items-center justify-between gap-2 text-left"
+                          aria-label={`Ver histórico de ${ex.exerciseName || exerciseName(ex.exerciseId)}`}
+                        >
+                          <span className="text-[0.8125rem] font-semibold text-[var(--cf-text)] break-words">
+                            {ex.exerciseName}{ex.perSide ? ' · cada lado' : ''}
+                          </span>
+                          <span className="shrink-0 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-[var(--cf-accent)]">
+                            <LineChart className="w-3.5 h-3.5" aria-hidden="true" /> Comparar
+                          </span>
+                        </button>
                         <div className="flex flex-wrap gap-1 mt-1.5 text-[0.75rem]">
                           {ex.sets.map((s, sIdx) => (
                             <span key={sIdx} className="rounded-[var(--cf-radius-sm)] bg-[var(--cf-bg)] px-1.5 py-0.5">
@@ -502,6 +518,16 @@ export const HistoryView = ({ history, routines, weeklyPlan, onSaveRoutine, onDe
             );
           })}
         </ul>
+      )}
+
+      {historyExercise && (
+        <ExerciseHistorySheet
+          exerciseId={historyExercise.id}
+          exerciseName={historyExercise.name}
+          history={history}
+          records={records}
+          onClose={() => setHistoryExercise(null)}
+        />
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { History as HistoryIcon } from 'lucide-react';
 import type { RecordEntry, WorkoutSession } from '../../types';
 import { compareExerciseSessions, detectExerciseStagnation, exercisePerformance, type ProgressionSuggestion } from '../../utils/trainingIntelligence';
 import { Sheet, secondaryButtonClass } from '../physique/Sheet';
@@ -8,9 +9,9 @@ interface ExerciseHistorySheetProps {
   exerciseName: string;
   history: WorkoutSession[];
   records: RecordEntry[];
-  suggestions: ProgressionSuggestion[];
+  suggestions?: ProgressionSuggestion[];
   onClose: () => void;
-  onDecision: (suggestionId: string, accepted: boolean) => void;
+  onDecision?: (suggestionId: string, accepted: boolean) => void;
 }
 
 function shortDate(iso: string): string {
@@ -23,7 +24,7 @@ export const ExerciseHistorySheet = ({
   exerciseName,
   history,
   records,
-  suggestions,
+  suggestions = [],
   onClose,
   onDecision,
 }: ExerciseHistorySheetProps) => {
@@ -47,7 +48,7 @@ export const ExerciseHistorySheet = ({
 
   const exerciseRecords = useMemo(() => {
     const list = records
-      .filter(record => record.exerciseId === exerciseId)
+      .filter(record => record && record.exerciseId === exerciseId && typeof record.value === 'number' && Number.isFinite(record.value) && record.value > 0)
       .map(record => ({ record, at: new Date(record.achievedAt).getTime() }))
       .filter(item => Number.isFinite(item.at))
       .sort((a, b) => a.at - b.at);
@@ -69,8 +70,21 @@ export const ExerciseHistorySheet = ({
 
   return (
     <Sheet title={`Histórico de ${exerciseName}`} subtitle={`${sessions.length} ${sessions.length === 1 ? 'sessão' : 'sessões'} no período`} onClose={onClose}>
-      {sessions.length < 2 ? (
-        <p className="text-[0.8125rem] text-[var(--cf-muted)]">Só uma sessão registrada. Compare quando houver a segunda.</p>
+      {sessions.length === 0 ? (
+        <div data-empty="historico-exercicio" className="flex flex-col items-center text-center gap-2 py-4">
+          <HistoryIcon className="w-6 h-6 text-[var(--cf-muted)]" aria-hidden="true" />
+          <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] max-w-xs">
+            Nenhuma sessão registrada ainda. O histórico aparece depois do primeiro treino.
+          </p>
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>Voltar</button>
+        </div>
+      ) : sessions.length === 1 ? (
+        <div data-empty="historico-exercicio" className="flex flex-col items-center text-center gap-2 py-4">
+          <HistoryIcon className="w-6 h-6 text-[var(--cf-muted)]" aria-hidden="true" />
+          <p className="text-[0.8125rem] leading-snug text-[var(--cf-muted)] max-w-xs">
+            Só uma sessão registrada. Compare quando houver a segunda.
+          </p>
+        </div>
       ) : (
         <>
           <div className="overflow-x-auto -mx-1 px-1 pb-2" role="region" aria-label={`Últimas sessões de ${exerciseName}`}>
@@ -160,8 +174,8 @@ export const ExerciseHistorySheet = ({
               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-0.5">{suggestion.reason}</p>
               <p className="text-[0.75rem] text-[var(--cf-muted)] mt-1">{suggestion.metric} · confiança {suggestion.confidence}</p>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => onDecision(suggestion.id, true)} className={`${secondaryButtonClass} min-h-11`}>Aceitar</button>
-                <button type="button" onClick={() => onDecision(suggestion.id, false)} className={`${secondaryButtonClass} min-h-11`}>Agora não</button>
+                <button type="button" onClick={() => onDecision?.(suggestion.id, true)} className={`${secondaryButtonClass} min-h-11`}>Aceitar</button>
+                <button type="button" onClick={() => onDecision?.(suggestion.id, false)} className={`${secondaryButtonClass} min-h-11`}>Agora não</button>
               </div>
             </div>
           ))}
