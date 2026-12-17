@@ -113,17 +113,19 @@ export const WeeklyVolumeChart: React.FC<{
                 ? `${total} repetições registradas nas últimas 8 semanas.`
                 : 'Nenhuma repetição registrada nas últimas 8 semanas (sessões isométricas entram só em Treinos).'}
           </p>
-          <table className="sr-only">
-            <caption>{summary}</caption>
-            <thead>
-              <tr><th scope="col">Semana de</th><th scope="col">Treinos</th><th scope="col">Repetições</th></tr>
-            </thead>
-            <tbody>
-              {weeks.map(week => (
-                <tr key={week.start.getTime()}><td>{shortDay(week.start)}</td><td>{week.count}</td><td>{week.reps}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="sr-only" style={{ contain: 'strict' }}>
+            <table>
+              <caption>{summary}</caption>
+              <thead>
+                <tr><th scope="col">Semana de</th><th scope="col">Treinos</th><th scope="col">Repetições</th></tr>
+              </thead>
+              <tbody>
+                {weeks.map(week => (
+                  <tr key={week.start.getTime()}><td>{shortDay(week.start)}</td><td>{week.count}</td><td>{week.reps}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>
