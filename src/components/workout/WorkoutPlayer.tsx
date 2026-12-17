@@ -32,7 +32,8 @@ function resolveExercise(id: string): Exercise | undefined {
 }
 import { soundManager } from '../../utils/audio';
 import { getAppSettings, saveAppSettings, formatWeightValue } from '../../utils/appSettings';
-import { saveActiveWorkoutBackup, clearActiveWorkoutBackup, checkAndRecordPR } from '../../utils/storage';
+import { saveActiveWorkoutBackup, clearActiveWorkoutBackup } from '../../utils/storage';
+import { recordSessionPR, recalculateExercisePR } from '../../utils/personalRecords';
 import { applySetRpe, applySetRest } from '../../utils/trainingIntelligence';
 import { speechVoice } from '../../utils/speechVoice';
 import { CadenceMetronome } from './CadenceMetronome';
@@ -201,6 +202,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
 
   // Completed records tracking (restores from backup if available)
   const [sessionStartTime] = useState<string>(initialBackup?.sessionStartTime || new Date().toISOString());
+  const sessionIdRef = useRef<string>(`workout-${Date.now()}`);
   const [completedRecords, setCompletedRecords] = useState<WorkoutExerciseRecord[]>(() => {
     if (initialBackup?.completedRecords && initialBackup.completedRecords.length > 0) {
       return initialBackup.completedRecords;
@@ -307,12 +309,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     // D11: Registro de Recorde Pessoal (PR) de Repetições (apenas treino principal)
     const isMainPhase = !currentRoutineExercise.isWarmup;
     if (isMainPhase && currentReps > 0 && currentExerciseData) {
-      const { isNewPR, record } = checkAndRecordPR(
-        currentExerciseData.id,
-        currentExerciseData.name,
-        currentReps,
-        'reps'
-      );
+      const { isNewPR, record } = recordSessionPR({
+        exerciseId: currentExerciseData.id,
+        exerciseName: currentExerciseData.name,
+        value: currentReps,
+        type: 'reps',
+        sessionId: sessionIdRef.current,
+      });
       if (isNewPR) {
         soundManager.playSuccessChime();
         setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
@@ -380,12 +383,13 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
     // D3 & D11: Registro de Recorde Pessoal (PR) de Isometria (apenas treino principal)
     const isMainPhase = !currentRoutineExercise.isWarmup;
     if (isMainPhase && currentExerciseData && completedSec > 0) {
-      const { isNewPR, record } = checkAndRecordPR(
-        currentExerciseData.id,
-        currentExerciseData.name,
-        completedSec,
-        'isometric_seconds'
-      );
+      const { isNewPR, record } = recordSessionPR({
+        exerciseId: currentExerciseData.id,
+        exerciseName: currentExerciseData.name,
+        value: completedSec,
+        type: 'isometric_seconds',
+        sessionId: sessionIdRef.current,
+      });
       if (isNewPR) {
         soundManager.playSuccessChime();
         setSessionPRs(prev => [...prev.filter(p => p.exerciseId !== currentExerciseData.id), record]);
@@ -876,7 +880,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       : undefined;
 
     const session: WorkoutSession = {
-      id: `workout-${Date.now()}`,
+      id: sessionIdRef.current,
       routineId: activeRoutine.id,
       routineTitle: activeRoutine.title,
       sourceDay: sourceDay ?? initialBackup?.sourceDay,
@@ -938,7 +942,7 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
       setEditError(usesSeconds ? 'Informe segundos inteiros entre 0 e 3600.' : 'Informe repetições inteiras entre 0 e 1000.');
       return;
     }
-    updateCompletedRecords(prev => prev.map((ex, i) => {
+    const updatedRecords = completedRecordsRef.current.map((ex, i) => {
       if (i !== editingSet.exerciseIndex) return ex;
       return {
         ...ex,
@@ -949,7 +953,29 @@ export const WorkoutPlayer: React.FC<WorkoutPlayerProps> = ({
             : { ...s, completedReps: value, completedSeconds: undefined };
         }),
       };
-    }));
+    });
+    updateCompletedRecords(() => updatedRecords);
+
+    // B2: o PR nasce do registro corrigido, nao do valor pre-correcao.
+    const correctedExercise = updatedRecords[editingSet.exerciseIndex];
+    if (correctedExercise && correctedExercise.isWarmup !== true) {
+      const exerciseId = correctedExercise.exerciseId;
+      const exerciseName = resolveExercise(exerciseId)?.name || correctedExercise.exerciseName;
+      void recalculateExercisePR({
+        exerciseId,
+        exerciseName,
+        type: usesSeconds ? 'isometric_seconds' : 'reps',
+        sessionId: sessionIdRef.current,
+        sets: correctedExercise.sets,
+      }).then(result => {
+        setSessionPRs(prev => {
+          const rest = prev.filter(p => p.exerciseId !== exerciseId);
+          return result.fromSession && result.record ? [...rest, result.record] : rest;
+        });
+      }).catch(err => {
+        console.warn('[PR] Falha ao recalcular recorde apos correcao:', err);
+      });
+    }
     soundManager.triggerHaptic([25]);
     setQuickNotice(`Série ${editingSet.setIndex + 1} corrigida: ${value} ${usesSeconds ? 's' : 'reps'}.`);
     setTimeout(() => setQuickNotice(null), 3500);

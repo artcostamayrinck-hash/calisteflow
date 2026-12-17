@@ -19,6 +19,7 @@ import {
 import { idbStorage } from './utils/indexedDb';
 import { runSchemaV3Migration } from './utils/schemaV3';
 import { createBrowserMigrationAdapter } from './utils/schemaV3Browser';
+import { reconcilePersonalRecords } from './utils/personalRecords';
 import { HomeView } from './components/home/HomeView';
 import { RoutineListView } from './components/routines/RoutineListView';
 import { RoutineDetailModal } from './components/routines/RoutineDetailModal';
@@ -153,6 +154,12 @@ export function App() {
         await runSchemaV3Migration(createBrowserMigrationAdapter());
       } catch (error) {
         console.warn('[SchemaV3] Migração adiada:', error);
+      }
+      // PRs antigos que so existiam em localStorage chegam a loja records do IDB.
+      try {
+        await reconcilePersonalRecords();
+      } catch (error) {
+        console.warn('[PR] Reconciliacao adiada:', error);
       }
       const restored = await syncHistoryFromIndexedDB();
       if (restored) setHistory(restored);
@@ -290,9 +297,15 @@ export function App() {
     setActiveBackup(null);
   };
 
-  const handleSaveSummarySession = (finalSession: WorkoutSession) => {
+  const handleSaveSummarySession = async (finalSession: WorkoutSession) => {
     const updatedHistory = saveWorkoutSession(finalSession);
     setHistory(updatedHistory);
+    // Garante que os PRs da sessao chegaram a loja records antes do backup automatico.
+    try {
+      await reconcilePersonalRecords();
+    } catch (error) {
+      console.warn('[PR] Reconciliacao adiada:', error);
+    }
     // Cópia automática útil: é o estado logo após concluir um treino.
     createAutomaticDataBackup();
     setSummarySession(null);

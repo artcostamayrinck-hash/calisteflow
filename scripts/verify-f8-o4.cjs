@@ -431,6 +431,114 @@ async function main() {
     const isoSaved = await evalJs(ws, `(() => { const hist = JSON.parse(localStorage.getItem('calistheflow_history_v1') || '[]'); const s = hist.find(x => x.routineId === 'r-iso'); if (!s) return null; return { totalSetsCompleted: s.totalSetsCompleted, totalIsometricSeconds: s.totalIsometricSeconds, sets: s.exercises[0].sets.map(st => ({ sec: st.completedSeconds, reps: st.completedReps })) }; })()`);
     check('F3 isometrico: pilula concluida mostra 18 s, editor corrige para 25 s e o resumo/historico salva 2 series com 25+18=43 s', isoOpen && isoSecond && /18 s/.test(isoPillText) && isoEditorOpen && isoEditor.value === '18' && /segundos/.test(isoEditor.label || '') && /25 s/.test(isoAfter.aria) && /S1 25 s/.test(isoAfter.summary) && isoSummary && Boolean(isoSaved) && isoSaved.totalSetsCompleted === 2 && isoSaved.totalIsometricSeconds === 43 && isoSaved.sets.length === 2 && isoSaved.sets[0].sec === 25 && isoSaved.sets[1].sec === 18, JSON.stringify({ pill: isoPillText, editor: isoEditor, after: isoAfter, saved: isoSaved }));
 
+    // ===== B1/B2/B3 (reauditoria): PR real no IDB, correcao refletida no PR, vazio honesto =====
+    const startRevisaoF3 = async () => {
+      await openShortcut('routines', '[data-view="routines"]');
+      const started = await evalJs(ws, `(() => { const art = [...document.querySelectorAll('[data-view="routines"] article')].find(a => a.innerText.includes('Revisao F3')); if (!art) return false; const b = [...art.querySelectorAll('button')].find(x => /^Treinar$/.test(x.textContent.trim())); if (!b) return false; b.click(); return true; })()`);
+      const open = started && await waitFor(ws, `Boolean(document.querySelector('[data-player-root="workout"]'))`, 10000);
+      await wait(450);
+      return open;
+    };
+    const skipRest = async () => {
+      const shown = await waitFor(ws, `[...document.querySelectorAll('button')].some(b => /^Pular$/i.test((b.innerText || '').trim()))`, 5000);
+      if (shown) await evalJs(ws, `(() => { const b = [...document.querySelectorAll('button')].find(x => /^Pular$/i.test((x.innerText || '').trim())); if (b) b.click(); return true; })()`);
+      return shown;
+    };
+    const saveSummary = async () => {
+      const shown = await waitFor(ws, `[...document.querySelectorAll('button')].some(b => b.textContent.includes('Salvar no Histórico'))`, 8000);
+      await wait(250);
+      if (shown) await evalJs(ws, `(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Salvar no Histórico')); if (b) b.click(); return true; })()`);
+      await wait(650);
+      return shown;
+    };
+    const readIdbRecords = () => evalJs(ws, `new Promise(resolve => { const req = indexedDB.open('calisteflow_db_v2', 4); req.onerror = () => resolve([]); req.onsuccess = () => { const db = req.result; const tx = db.transaction('records', 'readonly'); const rq = tx.objectStore('records').getAll(); rq.onsuccess = () => resolve(rq.result || []); rq.onerror = () => resolve([]); }; })`);
+
+    // Base limpa para B1/B2: sem records no IDB e PR local apenas legado (so em localStorage).
+    await evalJs(ws, `new Promise(resolve => { const req = indexedDB.open('calisteflow_db_v2', 4); req.onerror = () => resolve(false); req.onsuccess = () => { const db = req.result; const tx = db.transaction('records', 'readwrite'); tx.objectStore('records').clear(); tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(false); }; })`);
+    await evalJs(ws, `(() => { const legacy = { 'ex-002': { exerciseId: 'ex-002', exerciseName: 'Flexão Inclinada', type: 'reps', value: 9, achievedAt: new Date(Date.now() - 10 * 86400000).toISOString(), sessionId: 'legacy-s1' } }; localStorage.setItem('calistheflow_prs_v1', JSON.stringify(legacy)); return true; })()`);
+    await openHome();
+    await wait(700);
+    const legacySynced = await readIdbRecords();
+    check('B1 compat: PR que so existia em localStorage (Onda 4) e migrado para a loja records do IDB sem perder dado', Array.isArray(legacySynced) && legacySynced.some(r => r.exerciseId === 'ex-002' && r.type === 'reps' && r.value === 9) && legacySynced.length === 1, JSON.stringify(legacySynced));
+
+    // B1: rotina real 2x8 (ex-001) concluida pelo CTA -> PR 8 gravado tambem no IDB.
+    const b1Open = await startRevisaoF3();
+    const b1First = b1Open && await clickCta();
+    const b1Rest = b1First && await skipRest();
+    const b1SecondReady = b1Rest && await waitFor(ws, `Boolean([...document.querySelectorAll('footer button')].find(x => /^CONCLUIR SÉRIE/i.test(x.textContent.trim())))`, 5000);
+    await wait(250);
+    const b1Second = b1SecondReady && await clickCta();
+    const b1SummaryShown = b1Second && await saveSummary();
+    const b1AfterSave = await evalJs(ws, `(() => { const prs = JSON.parse(localStorage.getItem('calistheflow_prs_v1') || '{}'); const hist = JSON.parse(localStorage.getItem('calistheflow_history_v1') || '[]'); const s = hist.find(x => x.routineId === 'r-f3'); return { pr: prs['ex-001'] || null, sessionId: s?.id || null, sets: s?.exercises?.[0]?.sets?.length || 0, reps: s?.totalRepsCompleted || 0 }; })()`);
+    const b1Records = await readIdbRecords();
+    const b1Entry = Array.isArray(b1Records) ? b1Records.find(r => r.exerciseId === 'ex-001' && r.type === 'reps') : null;
+    check('B1: rotina real 2x8 grava o PR 8 na loja records do IDB (mesma sessao do historico), alem do localStorage', b1SummaryShown && b1AfterSave.pr && b1AfterSave.pr.value === 8 && b1AfterSave.sets === 2 && b1AfterSave.reps === 16 && Boolean(b1Entry) && b1Entry.value === 8 && b1Entry.unit === 'reps' && b1Entry.sessionId === b1AfterSave.sessionId && b1Entry.id.includes(b1AfterSave.sessionId), JSON.stringify({ pr: b1AfterSave, entry: b1Entry }));
+
+    // Reload real: Meu fisico > Recordes mostra o PR novo e o legado migrado.
+    await send(ws, 'Page.reload');
+    await wait(900);
+    const b1Reloaded = await waitFor(ws, `document.readyState === 'complete' && Boolean(document.querySelector('nav')) && !document.querySelector('[data-player-root]')`, 25000);
+    await wait(700);
+    const b1Fisico = await navToFisico();
+    await wait(500);
+    const b1Recordes = await evalJs(ws, `(() => { const root = document.querySelector('[data-view="fisico"] [data-block="recordes"]'); if (!root) return { error: 'no-recordes' }; return { text: root.innerText.replace(/\\s+/g, ' ').trim(), empty: Boolean(root.querySelector('[data-empty="recordes"]')), rows: [...root.querySelectorAll('li[data-record-key]')].map(li => li.innerText.replace(/\\s+/g, ' ').trim()) }; })()`);
+    check('B1 reload: Meu fisico > Recordes exibe o PR novo (Remada Invertida 8 reps) e o PR legado migrado (Flexão Inclinada 9 reps)', b1Reloaded && b1Fisico && !b1Recordes.empty && /Remada Invertida na Barra/.test(b1Recordes.text) && /8\s*reps/.test(b1Recordes.text) && /Flexão Inclinada/.test(b1Recordes.text) && /9\s*reps/.test(b1Recordes.text), JSON.stringify(b1Recordes));
+
+    // B2: corrigir a serie 1 de 8 para 11 pela pilula -> PR vira 11 (local + IDB) e nasce do registro corrigido.
+    const b2Open = await startRevisaoF3();
+    const b2First = b2Open && await clickCta();
+    const b2Rest = b2First && await skipRest();
+    const b2SecondReady = b2Rest && await waitFor(ws, `Boolean(document.querySelector('[data-set-pill="1"][data-set-state="concluida"]'))`, 5000);
+    await wait(250);
+    await evalJs(ws, `(() => { const p = document.querySelector('[data-player-root="workout"] [data-set-pill="1"]'); if (p) p.click(); return true; })()`);
+    const b2EditorOpen = await waitFor(ws, `Boolean(document.querySelector('[data-block="editar-serie"]'))`, 3000);
+    await wait(150);
+    await evalJs(ws, `(() => { const input = document.querySelector('[data-block="editar-serie"] input'); const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, '11'); input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await wait(120);
+    await evalJs(ws, `(() => { const b = document.querySelector('[data-block="editar-serie"] [data-action="salvar-correcao"]'); if (b) b.click(); return true; })()`);
+    await wait(500);
+    const b2Mid = await evalJs(ws, `(() => { const prs = JSON.parse(localStorage.getItem('calistheflow_prs_v1') || '{}'); const root = document.querySelector('[data-player-root="workout"]'); return { pr: prs['ex-001'] || null, pill: root?.querySelector('[data-set-pill="1"]')?.getAttribute('aria-label') || '', summary: root?.querySelector('[data-block="series-feitas"]')?.innerText.replace(/\\s+/g, ' ').trim() || '' }; })()`);
+    const b2MidRecords = await readIdbRecords();
+    const b2MidEntries = Array.isArray(b2MidRecords) ? b2MidRecords.filter(r => r.exerciseId === 'ex-001' && r.type === 'reps').sort((a, b) => b.value - a.value) : [];
+    check('B2: corrigir a serie 1 de 8 para 11 atualiza o PR (localStorage e IDB) para 11 antes mesmo de finalizar', b2SecondReady && b2EditorOpen && Boolean(b2Mid.pr) && b2Mid.pr.value === 11 && b2Mid.pr.previousValue === 8 && b2MidEntries.length === 2 && b2MidEntries[0].value === 11 && /11 reps/.test(b2Mid.pill) && /S1 11 reps/.test(b2Mid.summary), JSON.stringify({ mid: b2Mid, entries: b2MidEntries.map(e => ({ value: e.value, sessionId: e.sessionId })) }));
+
+    const b2Second = await clickCta();
+    const b2Summary = b2Second && await waitFor(ws, `[...document.querySelectorAll('button')].some(b => b.textContent.includes('Salvar no Histórico'))`, 8000);
+    await wait(250);
+    const b2SummaryText = await evalJs(ws, `document.body.innerText.replace(/\\s+/g, ' ').slice(0, 1200)`);
+    const b2Saved = b2Summary && await saveSummary();
+    const b2History = await evalJs(ws, `(() => { const hist = JSON.parse(localStorage.getItem('calistheflow_history_v1') || '[]'); const s = hist.find(x => x.routineId === 'r-f3'); if (!s) return null; return { totalSetsCompleted: s.totalSetsCompleted, totalRepsCompleted: s.totalRepsCompleted, newPRs: (s.newPRs || []).map(p => p.value), firstReps: s.exercises?.[0]?.sets?.[0]?.completedReps }; })()`);
+    check('B2: resumo e historico guardam 11+8=19 reps e o newPR da sessao e 11', b2Saved && Boolean(b2History) && b2History.totalSetsCompleted === 2 && b2History.totalRepsCompleted === 19 && b2History.firstReps === 11 && b2History.newPRs.length === 1 && b2History.newPRs[0] === 11 && /11 reps/.test(b2SummaryText), JSON.stringify({ history: b2History, summary: b2SummaryText.slice(0, 260) }));
+
+    await send(ws, 'Page.reload');
+    await wait(900);
+    const b2Reloaded = await waitFor(ws, `document.readyState === 'complete' && Boolean(document.querySelector('nav')) && !document.querySelector('[data-player-root]')`, 25000);
+    await wait(700);
+    const b2Fisico = await navToFisico();
+    await wait(500);
+    const b2Recordes = await evalJs(ws, `(() => { const root = document.querySelector('[data-view="fisico"] [data-block="recordes"]'); if (!root) return { error: 'no-recordes' }; const row = root.querySelector('li[data-record-key="ex-001:reps"]'); return { rowText: row?.innerText.replace(/\\s+/g, ' ').trim() || '', evoText: row?.querySelector('[data-record-evolution]')?.innerText.replace(/\\s+/g, ' ').trim() || '', text: root.innerText.replace(/\\s+/g, ' ').trim() }; })()`);
+    check('B2 reload: Meu fisico > Recordes mostra a evolucao do PR corrigido (anterior 8 -> atual 11, +3 reps)', b2Reloaded && b2Fisico && /Remada Invertida na Barra/.test(b2Recordes.rowText) && /anterior 8/.test(b2Recordes.evoText) && /atual 11/.test(b2Recordes.evoText) && /\(\+3 reps\)/.test(b2Recordes.evoText) && /11\s*reps/.test(b2Recordes.rowText), JSON.stringify(b2Recordes));
+
+    // B3: ExerciseHistorySheet com 0 sessoes tem UMA frase honesta + icone 24 px + acao.
+    await openShortcut('exercises', '[data-view="exercises"]');
+    const b3Card = await evalJs(ws, `(() => { const b = [...document.querySelectorAll('[data-view="exercises"] li button')].find(x => x.innerText.includes(${JSON.stringify(EX_NAMES['ex-003'])})); if (!b) return false; b.click(); return true; })()`);
+    const b3Detail = b3Card && await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-label=${JSON.stringify(EX_NAMES['ex-003'])}]'))`, 5000);
+    await wait(250);
+    const b3Btn = await evalJs(ws, `(() => { const b = document.querySelector('[data-view="exercises"] [data-action="ver-historico-exercicio"]'); if (!b) return false; b.click(); return true; })()`);
+    const b3SheetOpen = b3Btn && await waitFor(ws, `Boolean(document.querySelector('[role="dialog"][aria-labelledby="cf-sheet-title"] [data-empty="historico-exercicio"]'))`, 5000);
+    await wait(300);
+    const b3 = await evalJs(ws, `(() => {
+      const d = document.querySelector('[role="dialog"][aria-labelledby="cf-sheet-title"]'); if (!d) return { error: 'no-sheet' };
+      const empty = d.querySelector('[data-empty="historico-exercicio"]'); if (!empty) return { error: 'no-empty' };
+      const svg = empty.querySelector('svg'); const sr = svg?.getBoundingClientRect();
+      const ps = [...empty.querySelectorAll('p')].map(p => p.innerText.replace(/\\s+/g, ' ').trim());
+      const btn = empty.querySelector('button'); const br = btn?.getBoundingClientRect();
+      return { title: d.querySelector('#cf-sheet-title')?.innerText.trim() || '', subtitle: d.querySelector('header p')?.innerText.trim() || '', icon: sr ? [Math.round(sr.width), Math.round(sr.height)] : null, iconColor: svg ? getComputedStyle(svg).color : '', ps, text: d.innerText.replace(/\\s+/g, ' ').trim(), btnText: btn?.innerText.trim() || '', btnH: br ? Math.round(br.height) : 0, small: window.__o4.smallTargets('[role="dialog"][aria-labelledby="cf-sheet-title"]'), c: window.__o4.contrast('[role="dialog"][aria-labelledby="cf-sheet-title"]'), overflow: window.__o4.overflow() };
+    })()`);
+    check('B3: exercicio com 0 sessoes mostra vazio honesto (icone 24 px --cf-muted, 1 frase coerente, botao >=44) sem a frase contraditoria', b3Detail && b3SheetOpen && Boolean(b3.title) && /^Histórico de /.test(b3.title) && /^0 sessões no período$/.test(b3.subtitle) && b3.icon && b3.icon[0] === 24 && b3.icon[1] === 24 && b3.iconColor === 'rgb(163, 163, 163)' && b3.ps.length === 1 && /Nenhuma sessão registrada ainda\./.test(b3.ps[0]) && !/Só uma sessão registrada/.test(b3.text) && /^Voltar$/.test(b3.btnText) && b3.btnH >= 44 && b3.small.length === 0 && b3.c.fails.length === 0 && !b3.overflow, JSON.stringify(b3));
+    await evalJs(ws, `(() => { const b = document.querySelector('[data-empty="historico-exercicio"] button'); if (b) b.click(); return true; })()`);
+    await wait(200);
+
     // ===== 3 temas: contraste, overflow e alvos nas superficies novas =====
     for (const theme of ['dark', 'light', 'high-contrast']) {
       await setSettings({ theme, largeText: false });

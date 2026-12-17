@@ -311,6 +311,9 @@ async function main() {
     await wait(350); await clearBackup();
 
     // ===== 7. R1: vazio de Recordes com icone 24 px, frase e botao =====
+    // Onda 4 (B1): treino real agora grava PR na loja records; limpa recordes para medir o vazio.
+    await evalJs(ws, `new Promise(resolve => { const r = indexedDB.open('calisteflow_db_v2', 4); r.onerror = () => resolve(false); r.onsuccess = () => { const db = r.result; const tx = db.transaction('records', 'readwrite'); tx.objectStore('records').clear(); tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(false); }; })`);
+    await evalJs(ws, `(() => { localStorage.removeItem('calistheflow_prs_v1'); return true; })()`);
     await openHome();
     await navTo('Aba Meu físico', 'fisico');
     await waitFor(ws, `Boolean(document.querySelector('[data-view="fisico"] [data-block="recordes"]'))`, 12000);
